@@ -72,8 +72,8 @@ exports.razorpayWebhook = catchAsyncError(async (req, res, next) => {
 
             // 5. Amount & Currency Validation
             const expectedAmountMap = {
-                monthly: 24900,
-                quarterly: 66000,
+                monthly: 39900,
+                quarterly: 110400,
                 lifetime: 99900
             };
             const expectedAmount = expectedAmountMap[normalizedPlan];
