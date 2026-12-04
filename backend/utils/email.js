@@ -31,7 +31,8 @@ const sendEmail = async (options) => {
         }
 
         const resend = new Resend(process.env.RESEND_API_KEY);
-        const safeUrl = sanitizeUrl(safeOptions.message);
+        // const safeUrl = sanitizeUrl(safeOptions.message);
+        const safeUrl = sanitizeUrl(safeOptions.resetUrl);
         const safeHref = escapeHtml(safeUrl);
         const safeSubject = String(safeOptions.subject).trim();
 
