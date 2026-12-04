@@ -193,7 +193,7 @@ export default function Subscription() {
                 <div className="switcher-wrapper">
                     <button className="switcher-pill" onClick={() => switchPlan('trial')}>Trial</button>
                     <button className="switcher-pill active-pill" onClick={() => switchPlan('monthly')}>Monthly</button>
-                    <button className="switcher-pill" onClick={() => switchPlan('annual')}>Yearly</button>
+                    <button className="switcher-pill" onClick={() => switchPlan('annual')}>Quarterly</button>
                 </div>
 
                 <div className="pricing-deck display-monthly" id="pricingDeckContainer">
@@ -230,7 +230,7 @@ export default function Subscription() {
                             <h3 className="tier-title">Monthly</h3>
                         </div>
                         <div className="cost-section">
-                            <div className="cost-display"><i className="fa-solid fa-indian-rupee-sign" style={{fontSize: '28px'}}></i> 249<span>/ month</span></div>
+                            <div className="cost-display"><i className="fa-solid fa-indian-rupee-sign" style={{fontSize: '28px'}}></i> 399<span>/ month</span></div>
                         </div>
                         <p className="tier-summary"></p>
                         
@@ -255,9 +255,9 @@ export default function Subscription() {
                             <h3 className="tier-title">Quarterly Plan</h3>
                         </div>
                         <div className="cost-section">
-                            <div className="cost-display"><i className="fa-solid fa-indian-rupee-sign" style={{fontSize: '24px'}}></i> 673<span>/ 3 month</span></div>
+                            <div className="cost-display"><i className="fa-solid fa-indian-rupee-sign" style={{fontSize: '24px'}}></i>1104<span>/ 3 month</span></div>
                         </div>
-                        <p className="tier-summary">Save more compared to monthly payments (rs 747 - 10% Discount).</p>
+                        <p className="tier-summary">Save more compared to monthly payments (rs 1200 - 8% Discount).</p>
                         
                         <ul className="perks-checklist">
                             <li className="perk-row"><span className="perk-badge"><i className="fa-solid fa-check"></i></span>Full quarter of smooth POS and inventory management.</li>

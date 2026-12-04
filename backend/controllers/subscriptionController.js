@@ -7,8 +7,8 @@ const ErrorHandler = require('../utils/ErrorHandler');
 
 // Added 'lifetime' back with its amount mapping
 const PLAN = { 
-    monthly: 24900, 
-    quarterly: 66000, 
+    monthly: 39900, 
+    quarterly: 110400, 
     lifetime: 99900 // Update this amount to whatever your lifetime plan costs
 };
 
