@@ -143,7 +143,7 @@ exports.forgotPassword = catchAsyncError(async (req, res, next) => {
     const resetToken = user.getResetToken();
     await user.save({ validateBeforeSave: false });
 
-    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://www.myentribook.in/').replace(/\/+$/, '');
     const resetUrl = `${frontendUrl}/password/reset/${resetToken}`;
 
     const message = `You requested a password reset. Open this link to reset your password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.`;
