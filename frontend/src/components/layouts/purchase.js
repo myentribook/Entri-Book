@@ -256,7 +256,7 @@ export default function Purchase() {
                                                 type="text"
                                                 value={productSearch}
                                                 onChange={(e) => setProductSearch(e.target.value)}
-                                                placeholder="Type to search item..."
+                                                placeholder="search item..."
                                                 autoFocus
                                                 style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
                                             />

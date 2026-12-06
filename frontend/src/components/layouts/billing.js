@@ -20,18 +20,24 @@ function FloatingField({ label, helperText, hasValue, children, className = '' }
   );
 }
 
-function FloatingSelect({ label, value, onChange, options, placeholderOption }) {
+function FloatingSelect({ label, value, onChange, options, placeholderOption, searchable = false }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setIsOpen(false);
+        setSearchTerm('');
       }
     };
     const handleEscape = (e) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
     };
     document.addEventListener('mousedown', handleOutsideClick);
     document.addEventListener('keydown', handleEscape);
@@ -41,7 +47,18 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption }) 
     };
   }, []);
 
+  useEffect(() => {
+    if (isOpen && searchable && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isOpen, searchable]);
+
   const safeOptions = Array.isArray(options) ? options : [];
+  const filteredOptions = searchable && searchTerm.trim()
+    ? safeOptions.filter((opt) =>
+        String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
+      )
+    : safeOptions;
   const selectedOption = safeOptions.find((opt) => String(opt.value) === String(value));
   const hasValue = Boolean(selectedOption) || (Boolean(placeholderOption) && value !== '');
 
@@ -50,6 +67,7 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption }) 
       onChange({ target: { value: nextValue } });
     }
     setIsOpen(false);
+    setSearchTerm('');
   };
 
   return (
@@ -62,7 +80,11 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption }) 
           type="button"
           className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger"
           aria-expanded={isOpen}
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() => setIsOpen((prev) => {
+            const next = !prev;
+            if (!next) setSearchTerm('');
+            return next;
+          })}
         >
           <span className={`bill-mgr-custom-select-text ${!selectedOption ? 'is-placeholder' : ''}`}>
             {selectedOption ? selectedOption.label : (placeholderOption || '')}
@@ -74,7 +96,19 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption }) 
 
         {isOpen && (
           <div className="bill-mgr-custom-dropdown-menu" role="listbox">
-            {placeholderOption && (
+            {searchable && (
+              <div className="bill-mgr-custom-search-wrap" onClick={(e) => e.stopPropagation()}>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  className="bill-mgr-custom-search-input"
+                  placeholder="Type to search product..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            )}
+            {placeholderOption && !searchTerm.trim() && (
               <button
                 type="button"
                 role="option"
@@ -85,18 +119,22 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption }) 
                 {placeholderOption}
               </button>
             )}
-            {safeOptions.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={String(opt.value) === String(value)}
-                className={`bill-mgr-custom-dropdown-item ${String(opt.value) === String(value) ? 'is-selected' : ''}`}
-                onClick={() => emitChange(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={String(opt.value) === String(value)}
+                  className={`bill-mgr-custom-dropdown-item ${String(opt.value) === String(value) ? 'is-selected' : ''}`}
+                  onClick={() => emitChange(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))
+            ) : (
+              <div className="bill-mgr-custom-dropdown-item is-empty">No matching product</div>
+            )}
           </div>
         )}
       </div>
@@ -350,6 +388,7 @@ export default function Billing() {
                 value={selectedProductId}
                 onChange={(e) => setSelectedProductId(e.target.value)}
                 placeholderOption="Select Item"
+                searchable={true}
                 options={safeProducts.map(p => ({ value: p._id, label: p.name }))}
               />
 
@@ -510,7 +549,7 @@ export default function Billing() {
                     <strong>Items:</strong>
                     {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
                       <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
-                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+- {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
                       </div>
                     ))}
                   </div>
