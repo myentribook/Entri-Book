@@ -608,3 +608,22 @@ body {
         width: 100%;
     }
 }
+
+
+
+
+
+/* =============================== animation for that select item long name slide */
+
+.purchase-sliding-option-text {
+    display: inline-block;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(0);
+    transition: transform 0.25s ease;
+}
+
+.bill-mgr-custom-option.can-slide-left:hover .purchase-sliding-option-text {
+    transform: translateX(var(--slide-left-distance, 0px));
+    transition: transform 1.6s ease-in-out;
+}

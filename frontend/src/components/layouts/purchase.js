@@ -7,6 +7,45 @@ import toast, { Toaster } from "react-hot-toast";
 import Loader from '../layouts/loader';
 import '../styles/purchase.css';
 
+function SlidingSelectOption({ label, className = '', onClick, style = {} }) {
+    const containerRef = useRef(null);
+    const textRef = useRef(null);
+    const [slidePx, setSlidePx] = useState(0);
+
+    useEffect(() => {
+        const measure = () => {
+            const container = containerRef.current;
+            const text = textRef.current;
+            if (!container || !text) return;
+
+            const overflow = text.scrollWidth - container.clientWidth;
+            setSlidePx(overflow > 2 ? overflow + 10 : 0);
+        };
+
+        measure();
+        window.addEventListener('resize', measure);
+        return () => window.removeEventListener('resize', measure);
+    }, [label]);
+
+    return (
+        <div
+            ref={containerRef}
+            className={`${className} ${slidePx > 0 ? 'can-slide-left' : ''}`}
+            style={{
+                ...style,
+                overflow: 'hidden',
+                whiteSpace: 'nowrap',
+                '--slide-left-distance': `-${slidePx}px`,
+            }}
+            onClick={onClick}
+        >
+            <span ref={textRef} className="purchase-sliding-option-text">
+                {label}
+            </span>
+        </div>
+    );
+}
+
 export default function Purchase() {
     const dispatch = useDispatch();
 
@@ -261,18 +300,17 @@ export default function Purchase() {
                                                 style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
                                             />
                                         </div>
-                                        <div
+                                        <SlidingSelectOption
                                             className={`bill-mgr-custom-option ${selectedProductId === '' ? 'is-active' : ''}`}
                                             onClick={() => {
                                                 setSelectedProductId('');
                                                 setProductSearch('');
                                                 setDropdownOpen(false);
                                             }}
-                                        >
-                                            Select Item
-                                        </div>
+                                            label="Select Item"
+                                        />
                                         {filteredProductsList.length > 0 ? filteredProductsList.map((p, index) => (
-                                            <div
+                                            <SlidingSelectOption
                                                 key={p?._id || p?.id || index}
                                                 className={`bill-mgr-custom-option ${String(selectedProductId) === String(p?._id) ? 'is-active' : ''}`}
                                                 onClick={() => {
@@ -280,9 +318,8 @@ export default function Purchase() {
                                                     setProductSearch(p?.name || '');
                                                     setDropdownOpen(false);
                                                 }}
-                                            >
-                                                {p?.name || 'Product'}
-                                            </div>
+                                                label={p?.name || 'Product'}
+                                            />
                                         )) : (
                                             <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
                                                 No matching item
