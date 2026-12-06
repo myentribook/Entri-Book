@@ -243,7 +243,10 @@ export default function Purchase() {
                         <div className="bill-mgr-title-group">
                             <h1 className="bill-mgr-title">Purchase Management</h1>
                             <p className="bill-mgr-subtitle">
-                                Create, manage, and track your supplier purchases and stock inventories seamlessly.
+                                Create, manage, and track your supplier purchases and stock inventories seamlessly. 
+                            </p>
+                            <p className="bill-mgr-subtitle">
+                               Read it before create purchases - Don't enter the weight for bottled items, and put the price of 1 piece with GST. 
                             </p>
                         </div>
                     </div>
