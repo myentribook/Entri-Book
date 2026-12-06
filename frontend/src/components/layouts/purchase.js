@@ -30,6 +30,7 @@ export default function Purchase() {
     const [supplierName, setSupplierName] = useState('');
     const [supplierBillNo, setSupplierBillNo] = useState('');
     const [selectedProductId, setSelectedProductId] = useState('');
+    const [productSearch, setProductSearch] = useState('');
     const [quantity, setQuantity] = useState('');
     const [conversionFactor, setConversionFactor] = useState('');
     const [purchasePrice, setPurchasePrice] = useState('');
@@ -44,6 +45,7 @@ export default function Purchase() {
             setSupplierName('');
             setSupplierBillNo('');
             setSelectedProductId('');
+            setProductSearch('');
             setQuantity('');
             setConversionFactor('');
             setPurchasePrice('');
@@ -91,7 +93,7 @@ export default function Purchase() {
         };
 
         setTempItems([...tempItems, newItem]);
-        setQuantity(''); setConversionFactor(''); setPurchasePrice(''); setSelectedProductId('');
+        setQuantity(''); setConversionFactor(''); setPurchasePrice(''); setSelectedProductId(''); setProductSearch('');
     };
 
     const handleSavePurchase = () => {
@@ -140,6 +142,9 @@ export default function Purchase() {
     const computedAmount = hasValidNumbers ? (numericQty * numericPrice).toFixed(2) : "0.00";
     const hasActiveAmount = Boolean(hasValidNumbers && numericQty * numericPrice > 0);
     const selectedProductObj = safeProductsList.find(p => String(p?._id) === String(selectedProductId));
+    const filteredProductsList = safeProductsList.filter(p =>
+        String(p?.name || '').toLowerCase().includes(String(productSearch || '').toLowerCase())
+    );
     const safeKeyword = String(keyword || '').toLowerCase();
 
     return (
@@ -245,28 +250,44 @@ export default function Purchase() {
                                 <label className={`bill-mgr-label bill-mgr-label-static ${dropdownOpen ? 'is-focused' : ''}`}>Product</label>
 
                                 {dropdownOpen && (
-                                    <div className="bill-mgr-custom-menu">
+                                    <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+                                        <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
+                                            <input
+                                                type="text"
+                                                value={productSearch}
+                                                onChange={(e) => setProductSearch(e.target.value)}
+                                                placeholder="Type to search item..."
+                                                autoFocus
+                                                style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
+                                            />
+                                        </div>
                                         <div
                                             className={`bill-mgr-custom-option ${selectedProductId === '' ? 'is-active' : ''}`}
                                             onClick={() => {
                                                 setSelectedProductId('');
+                                                setProductSearch('');
                                                 setDropdownOpen(false);
                                             }}
                                         >
                                             Select Item
                                         </div>
-                                        {safeProductsList.map((p, index) => (
+                                        {filteredProductsList.length > 0 ? filteredProductsList.map((p, index) => (
                                             <div
                                                 key={p?._id || p?.id || index}
                                                 className={`bill-mgr-custom-option ${String(selectedProductId) === String(p?._id) ? 'is-active' : ''}`}
                                                 onClick={() => {
                                                     setSelectedProductId(p?._id || '');
+                                                    setProductSearch(p?.name || '');
                                                     setDropdownOpen(false);
                                                 }}
                                             >
                                                 {p?.name || 'Product'}
                                             </div>
-                                        ))}
+                                        )) : (
+                                            <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                                No matching item
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
