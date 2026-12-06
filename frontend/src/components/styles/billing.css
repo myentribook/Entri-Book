@@ -718,3 +718,20 @@
     border-color: #4BB38A;
     color: #146C46;
 }
+
+
+
+/* ===========================animation for select item input box */
+
+.bill-mgr-sliding-option-text {
+  display: inline-block;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform 0.25s ease;
+}
+
+.bill-mgr-custom-option.can-slide-left:hover .bill-mgr-sliding-option-text {
+  transform: translateX(var(--slide-left-distance, 0px));
+  transition: transform 1.6s ease-in-out;
+}

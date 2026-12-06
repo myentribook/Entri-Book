@@ -20,6 +20,45 @@ function FloatingField({ label, helperText, hasValue, children, className = '' }
   );
 }
 
+function SlidingOption({ label, className = '', onClick, style = {} }) {
+  const containerRef = useRef(null);
+  const textRef = useRef(null);
+  const [slidePx, setSlidePx] = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const container = containerRef.current;
+      const text = textRef.current;
+      if (!container || !text) return;
+
+      const overflow = text.scrollWidth - container.clientWidth;
+      setSlidePx(overflow > 2 ? overflow + 10 : 0);
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [label]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`${className} ${slidePx > 0 ? 'can-slide-left' : ''}`}
+      style={{
+        ...style,
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        '--slide-left-distance': `-${slidePx}px`,
+      }}
+      onClick={onClick}
+    >
+      <span ref={textRef} className="bill-mgr-sliding-option-text">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 function FloatingSelect({ label, value, onChange, options, placeholderOption, searchable = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -109,22 +148,20 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
               </div>
             )}
             {placeholderOption && !searchTerm.trim() && (
-              <div
+              <SlidingOption
                 className={`bill-mgr-custom-option ${value === '' ? 'is-active' : ''}`}
                 onClick={() => emitChange('')}
-              >
-                {placeholderOption}
-              </div>
+                label={placeholderOption}
+              />
             )}
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt) => (
-                <div
+                <SlidingOption
                   key={opt.value}
                   className={`bill-mgr-custom-option ${String(opt.value) === String(value) ? 'is-active' : ''}`}
                   onClick={() => emitChange(opt.value)}
-                >
-                  {opt.label}
-                </div>
+                  label={opt.label}
+                />
               ))
             ) : (
               <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
