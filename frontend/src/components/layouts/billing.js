@@ -95,45 +95,41 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
         <label className="bill-mgr-floating-label">{label}</label>
 
         {isOpen && (
-          <div className="bill-mgr-custom-dropdown-menu" role="listbox">
+          <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
             {searchable && (
-              <div className="bill-mgr-custom-search-wrap" onClick={(e) => e.stopPropagation()}>
+              <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
                 <input
                   ref={searchInputRef}
                   type="text"
-                  className="bill-mgr-custom-search-input"
-                  placeholder="Type to search product..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="search item..."
+                  style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
                 />
               </div>
             )}
             {placeholderOption && !searchTerm.trim() && (
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === ''}
-                className={`bill-mgr-custom-dropdown-item is-placeholder-item ${value === '' ? 'is-selected' : ''}`}
+              <div
+                className={`bill-mgr-custom-option ${value === '' ? 'is-active' : ''}`}
                 onClick={() => emitChange('')}
               >
                 {placeholderOption}
-              </button>
+              </div>
             )}
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt) => (
-                <button
+                <div
                   key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={String(opt.value) === String(value)}
-                  className={`bill-mgr-custom-dropdown-item ${String(opt.value) === String(value) ? 'is-selected' : ''}`}
+                  className={`bill-mgr-custom-option ${String(opt.value) === String(value) ? 'is-active' : ''}`}
                   onClick={() => emitChange(opt.value)}
                 >
                   {opt.label}
-                </button>
+                </div>
               ))
             ) : (
-              <div className="bill-mgr-custom-dropdown-item is-empty">No matching product</div>
+              <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                No matching item
+              </div>
             )}
           </div>
         )}
