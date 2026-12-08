@@ -191,10 +191,10 @@ export default function Credit() {
             groupedStatementData.length === 0
                 ? `<div class="tpl-empty">No data</div>`
                 : groupedStatementData
-                      .map((cust) => {
-                          const rowsHtml = cust.bills
-                              .map(
-                                  (bl) => `
+                    .map((cust) => {
+                        const rowsHtml = cust.bills
+                            .map(
+                                (bl) => `
                                   <tr>
                                       <td>
                                           <div class="tpl-item-main">${bl.customerName} (${bl.invoiceNo})</div>
@@ -205,10 +205,10 @@ export default function Credit() {
                                       <td class="tpl-num">₹${bl.balanceAmount}</td>
                                   </tr>
                               `
-                              )
-                              .join('');
+                            )
+                            .join('');
 
-                          return `
+                        return `
                               <section class="tpl-customer-block">
                                   <div class="tpl-parties-row">
                                       <div class="tpl-party-col">
@@ -253,8 +253,8 @@ export default function Credit() {
                                   </div>
                               </section>
                           `;
-                      })
-                      .join('');
+                    })
+                    .join('');
 
         return `<!DOCTYPE html>
 <html lang="en">
@@ -490,6 +490,13 @@ export default function Credit() {
                                 <span>Credit Bills</span>
                             </div>
                             <div className="credit-toolbar-actions">
+                                <button
+                                    type="button"
+                                    className="credit-pay-button credit-statement-trigger"
+                                    onClick={openStatementPopup}
+                                >
+                                    <i className="fa-solid fa-file-lines"></i> Statement
+                                </button>
                                 <div className="credit-search-box">
                                     <i className="fa-solid fa-magnifying-glass credit-search-icon"></i>
                                     <input
@@ -500,13 +507,6 @@ export default function Credit() {
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                     />
                                 </div>
-                                <button
-                                    type="button"
-                                    className="credit-pay-button credit-statement-trigger"
-                                    onClick={openStatementPopup}
-                                >
-                                    <i className="fa-solid fa-file-lines"></i> Statement
-                                </button>
                             </div>
                         </div>
 

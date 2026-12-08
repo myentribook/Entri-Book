@@ -87,12 +87,21 @@ function SlidingSelectOption({ label, className = '', onClick, style = {} }) {
 export default function Purchase() {
     const dispatch = useDispatch();
 
-    const { isAuthenticated } = useSelector((state) => state?.authState || {});
+    const { isAuthenticated, user } = useSelector((state) => state?.authState || {});
     const { purchase = [], loading, error, message } = useSelector(state => state?.purchaseState || {});
     const { products = [] } = useSelector(state => state?.productState || { products: [] });
 
     const safePurchaseList = Array.isArray(purchase) ? purchase : [];
     const safeProductsList = Array.isArray(products) ? products : [];
+
+    const loggedUserName =
+        user && typeof user.name === 'string' && user.name.trim() !== ''
+            ? user.name.trim()
+            : 'User';
+    const loggedUserGst =
+        user?.gstin || user?.GSTIN || user?.gstNumber || 'N/A';
+    const loggedUserMobile =
+        user?.mobile || user?.phone || user?.contact || user?.customerMobile || 'N/A';
 
     // Toast logic
     useEffect(() => {
@@ -305,10 +314,6 @@ export default function Purchase() {
         });
     };
 
-    const handlePrintStatement = () => {
-        window.print();
-    };
-
     const tempBillTotal = tempItems.reduce((sum, row) => sum + (Number(row?.amount) || 0), 0);
     const previewPaid = paymentStatus === 'Paid'
         ? tempBillTotal
@@ -370,6 +375,307 @@ export default function Purchase() {
         },
         { totalPurchase: 0, totalPaid: 0, totalDue: 0 }
     );
+
+    const buildPurchaseStatementTemplateHtml = () => {
+        const statementDateStr = formatDisplayDate(new Date());
+        const refNoStr = `PUR-STMT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+
+        const groupedBySupplierMap = new Map();
+        filteredStatementRows.forEach((item) => {
+            const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
+            const fin = getPurchaseFinancials(item);
+            if (!groupedBySupplierMap.has(supName)) {
+                groupedBySupplierMap.set(supName, {
+                    supplierName: supName,
+                    totalAmount: 0,
+                    totalPaid: 0,
+                    totalDue: 0,
+                    rows: []
+                });
+            }
+            const grp = groupedBySupplierMap.get(supName);
+            grp.totalAmount = Number((grp.totalAmount + fin.total).toFixed(2));
+            grp.totalPaid = Number((grp.totalPaid + fin.paid).toFixed(2));
+            grp.totalDue = Number((grp.totalDue + fin.due).toFixed(2));
+            grp.rows.push({
+                dateStr: formatDisplayDate(item?.purchaseDate || item?.createdAt),
+                billNo: item?.supplierBillNo || '-',
+                status: fin.status,
+                total: fin.total.toFixed(2),
+                paid: fin.paid.toFixed(2),
+                due: fin.due.toFixed(2)
+            });
+        });
+
+        const groupedSuppliers = Array.from(groupedBySupplierMap.values());
+
+        const suppliersHtml =
+            groupedSuppliers.length === 0
+                ? `<div class="tpl-empty">No data</div>`
+                : groupedSuppliers
+                      .map((sup) => {
+                          const rowsHtml = sup.rows
+                              .map(
+                                  (r) => `
+                                  <tr>
+                                      <td>
+                                          <div class="tpl-item-main">Bill No: ${r.billNo}</div>
+                                          <div class="tpl-item-sub">Date: ${r.dateStr} • Status: ${r.status}</div>
+                                      </td>
+                                      <td class="tpl-num">₹${r.total}</td>
+                                      <td class="tpl-num">₹${r.paid}</td>
+                                      <td class="tpl-num">₹${r.due}</td>
+                                  </tr>
+                              `
+                              )
+                              .join('');
+
+                          return `
+                              <section class="tpl-customer-block">
+                                  <div class="tpl-parties-row">
+                                      <div class="tpl-party-col">
+                                          <div class="tpl-party-title">${sup.supplierName}</div>
+                                          <div class="tpl-party-line">Supplier</div>
+                                          <div class="tpl-party-line">Purchase Bills: ${sup.rows.length}</div>
+                                      </div>
+                                      <div class="tpl-party-col tpl-right">
+                                          <div class="tpl-party-title">${loggedUserName}</div>
+                                          <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
+                                          <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
+                                      </div>
+                                  </div>
+
+                                  <table class="tpl-table">
+                                      <thead>
+                                          <tr>
+                                              <th class="tpl-left">Description</th>
+                                              <th class="tpl-num">Total</th>
+                                              <th class="tpl-num">Paid</th>
+                                              <th class="tpl-num">Due</th>
+                                          </tr>
+                                      </thead>
+                                      <tbody>
+                                          ${rowsHtml}
+                                      </tbody>
+                                  </table>
+
+                                  <div class="tpl-summary-wrap">
+                                      <div class="tpl-summary-row">
+                                          <span class="tpl-summary-label">Total Purchase</span>
+                                          <span class="tpl-summary-val">₹${sup.totalAmount.toFixed(2)}</span>
+                                      </div>
+                                      <div class="tpl-summary-row">
+                                          <span class="tpl-summary-label">Total Paid</span>
+                                          <span class="tpl-summary-val">₹${sup.totalPaid.toFixed(2)}</span>
+                                      </div>
+                                      <div class="tpl-total-row">
+                                          <span class="tpl-total-label">Total Amount Due</span>
+                                          <span class="tpl-total-val">₹${sup.totalDue.toFixed(2)}</span>
+                                      </div>
+                                  </div>
+                              </section>
+                          `;
+                      })
+                      .join('');
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Purchase Statement - ${refNoStr}</title>
+<style>
+- { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 48px;
+    background: #ececec;
+    color: #262626;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .tpl-sheet {
+    max-width: 780px;
+    margin: 0 auto;
+    background: #ececec;
+    padding: 12px 16px;
+  }
+  .tpl-doc-title {
+    font-size: 46px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: #2b2b2b;
+    margin: 0 0 12px 0;
+    line-height: 1.05;
+  }
+  .tpl-meta-row {
+    display: flex;
+    gap: 44px;
+    font-size: 12.5px;
+    color: #525252;
+    margin-bottom: 34px;
+  }
+  .tpl-customer-block {
+    margin-bottom: 36px;
+  }
+  .tpl-parties-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 34px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #3f3f46;
+  }
+  .tpl-party-title {
+    font-weight: 500;
+    color: #262626;
+  }
+  .tpl-party-line {
+    color: #525252;
+  }
+  .tpl-right {
+    text-align: right;
+  }
+  .tpl-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .tpl-table th {
+    font-size: 12px;
+    font-weight: 500;
+    color: #525252;
+    padding: 10px 4px;
+    border-bottom: 1px solid #c9c9c9;
+  }
+  .tpl-table td {
+    padding: 14px 4px;
+    border-bottom: 1px solid #cfcfcf;
+    vertical-align: top;
+    font-size: 12.5px;
+    color: #2b2b2b;
+  }
+  .tpl-left {
+    text-align: left;
+  }
+  .tpl-num {
+    text-align: right;
+    white-space: nowrap;
+    width: 110px;
+  }
+  .tpl-item-main {
+    font-weight: 400;
+    color: #262626;
+    margin-bottom: 3px;
+  }
+  .tpl-item-sub {
+    font-size: 11.5px;
+    color: #6b7280;
+  }
+  .tpl-summary-wrap {
+    margin-top: 12px;
+  }
+  .tpl-summary-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 56px;
+    padding: 10px 4px;
+    font-size: 12.5px;
+    color: #3f3f46;
+  }
+  .tpl-summary-label {
+    color: #525252;
+  }
+  .tpl-summary-val {
+    min-width: 110px;
+    text-align: right;
+    color: #262626;
+  }
+  .tpl-total-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 44px;
+    padding: 16px 4px 8px 4px;
+    border-top: 1px solid #c9c9c9;
+    margin-top: 6px;
+  }
+  .tpl-total-label {
+    font-size: 12.5px;
+    color: #3f3f46;
+  }
+  .tpl-total-val {
+    font-size: 24px;
+    font-weight: 500;
+    color: #262626;
+    min-width: 110px;
+    text-align: right;
+  }
+  .tpl-empty {
+    border-top: 1px solid #c9c9c9;
+    border-bottom: 1px solid #c9c9c9;
+    padding: 28px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: #525252;
+  }
+  @media print {
+    body {
+      padding: 16px 24px;
+      background: #ffffff;
+    }
+    .tpl-sheet {
+      background: #ffffff;
+      padding: 0;
+      max-width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="tpl-sheet">
+    <h1 class="tpl-doc-title">Statement</h1>
+    <div class="tpl-meta-row">
+      <span>no. ${refNoStr}</span>
+      <span>${statementDateStr}</span>
+    </div>
+    ${suppliersHtml}
+  </div>
+</body>
+</html>`;
+    };
+
+    const handlePrintStatement = () => {
+        const htmlContent = buildPurchaseStatementTemplateHtml();
+        const printWindow = window.open('', '_blank', 'width=860,height=700');
+        if (!printWindow) {
+            window.print();
+            return;
+        }
+        printWindow.document.open();
+        printWindow.document.write(htmlContent);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.onload = () => {
+            printWindow.print();
+        };
+        setTimeout(() => {
+            if (!printWindow.closed) {
+                printWindow.print();
+            }
+        }, 250);
+    };
+
+    const handleDownloadStatement = () => {
+        const htmlContent = buildPurchaseStatementTemplateHtml();
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `purchase-statement-${new Date().toISOString().slice(0, 10)}.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
 
     return (
         <div className="bill-mgr-wrapper">
@@ -542,14 +848,22 @@ export default function Purchase() {
                     <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '96%', maxWidth: '860px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
                             <h3 style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Statement</h3>
-                            <div style={{ display: 'flex', gap: '8px' }}>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={handleDownloadStatement}
+                                >
+                                    <i className="fa-solid fa-download"></i> Download
+                                </button>
                                 <button
                                     type="button"
                                     className="bill-mgr-btn bill-mgr-btn-primary"
                                     style={{ cursor: 'pointer' }}
                                     onClick={handlePrintStatement}
                                 >
-                                    <i className="fa-solid fa-print"></i> Print / PDF
+                                    <i className="fa-solid fa-print"></i> Print
                                 </button>
                                 <button
                                     type="button"
