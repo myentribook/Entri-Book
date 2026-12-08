@@ -79,6 +79,10 @@ export default function Purchase() {
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
 
+    const [supplierDropdownOpen, setSupplierDropdownOpen] = useState(false);
+    const [supplierSearch, setSupplierSearch] = useState('');
+    const supplierDropdownRef = useRef(null);
+
     useEffect(() => {
         if (isAuthenticated === false) {
             setSupplierName('');
@@ -92,6 +96,8 @@ export default function Purchase() {
             setKeyword('');
             setSelectedView(null);
             setDropdownOpen(false);
+            setSupplierDropdownOpen(false);
+            setSupplierSearch('');
             dispatch(clearPurchaseState());
         }
     }, [isAuthenticated, dispatch]);
@@ -100,6 +106,9 @@ export default function Purchase() {
         const handleClickOutside = (e) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
                 setDropdownOpen(false);
+            }
+            if (supplierDropdownRef.current && !supplierDropdownRef.current.contains(e.target)) {
+                setSupplierDropdownOpen(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -184,6 +193,16 @@ export default function Purchase() {
     const filteredProductsList = safeProductsList.filter(p =>
         String(p?.name || '').toLowerCase().includes(String(productSearch || '').toLowerCase())
     );
+    const supplierNamesList = Array.from(
+        new Set(
+            safePurchaseList
+                .map(item => String(item?.supplierName ?? '').trim())
+                .filter(name => name.length > 0)
+        )
+    );
+    const filteredSuppliersList = supplierNamesList.filter(name =>
+        name.toLowerCase().includes(String(supplierSearch || '').toLowerCase())
+    );
     const safeKeyword = String(keyword || '').toLowerCase();
 
     return (
@@ -254,15 +273,58 @@ export default function Purchase() {
                     {/* Main Card */}
                     <div className="bill-mgr-card">
                         <div className="bill-mgr-grid-form">
-                            <div className="bill-mgr-input-group">
-                                <input 
-                                    type="text" 
-                                    className="bill-mgr-input" 
-                                    value={supplierName} 
-                                    onChange={(e) => setSupplierName(e.target.value)} 
-                                    placeholder=" " 
-                                />
-                                <label className="bill-mgr-label">Supplier Name</label>
+                            <div className="bill-mgr-input-group" ref={supplierDropdownRef}>
+                                <button
+                                    type="button"
+                                    className={`bill-mgr-custom-select-btn ${supplierDropdownOpen ? 'is-open' : ''}`}
+                                    onClick={() => setSupplierDropdownOpen(prev => !prev)}
+                                >
+                                    <span className={supplierName ? 'selected-text' : 'placeholder-text'}>
+                                        {supplierName || 'Select Supplier'}
+                                    </span>
+                                    <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-chevron`}></i>
+                                </button>
+                                <label className={`bill-mgr-label bill-mgr-label-static ${supplierDropdownOpen ? 'is-focused' : ''}`}>Supplier Name</label>
+
+                                {supplierDropdownOpen && (
+                                    <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+                                        <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
+                                            <input
+                                                type="text"
+                                                value={supplierSearch}
+                                                onChange={(e) => setSupplierSearch(e.target.value)}
+                                                placeholder="search supplier..."
+                                                autoFocus
+                                                style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
+                                            />
+                                        </div>
+                                        <SlidingSelectOption
+                                            className={`bill-mgr-custom-option ${supplierName === '' ? 'is-active' : ''}`}
+                                            onClick={() => {
+                                                setSupplierName('');
+                                                setSupplierSearch('');
+                                                setSupplierDropdownOpen(false);
+                                            }}
+                                            label="Select Supplier"
+                                        />
+                                        {filteredSuppliersList.length > 0 ? filteredSuppliersList.map((name, index) => (
+                                            <SlidingSelectOption
+                                                key={`${name}-${index}`}
+                                                className={`bill-mgr-custom-option ${supplierName === name ? 'is-active' : ''}`}
+                                                onClick={() => {
+                                                    setSupplierName(name);
+                                                    setSupplierSearch('');
+                                                    setSupplierDropdownOpen(false);
+                                                }}
+                                                label={name}
+                                            />
+                                        )) : (
+                                            <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                                No matching supplier
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <div className="bill-mgr-input-group">
                                 <input 
@@ -442,7 +504,7 @@ export default function Purchase() {
                                                 <td className="bill-mgr-td" data-label="Items">{Array.isArray(item?.items) ? item.items.length : 0}</td>
                                                 <td className="bill-mgr-td bill-mgr-action-td" data-label="Actions">
                                                     <button type="button" className="bill-mgr-btn bill-mgr-btn-view" onClick={() => setSelectedView(item)}>
-                                                        <i className="fa-solid fa-eye"></i> View
+                                                        <i className="fa-solid fa-eye"></i> Detail
                                                     </button>
                                                 </td>
                                             </tr>
