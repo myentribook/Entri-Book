@@ -19,6 +19,15 @@ export default function Credit() {
 
     const isLoggedIn = isAuthenticated !== false && Boolean(user || isAuthenticated === undefined);
 
+    const loggedUserName =
+        user && typeof user.name === 'string' && user.name.trim() !== ''
+            ? user.name.trim()
+            : 'User';
+    const loggedUserGst =
+        user?.gstin || user?.GSTIN || user?.gstNumber || 'N/A';
+    const loggedUserMobile =
+        user?.mobile || user?.phone || user?.contact || user?.customerMobile || 'N/A';
+
     useEffect(() => {
         if (isLoggedIn) {
             dispatch(getCreditBills());
@@ -70,10 +79,16 @@ export default function Credit() {
 
     const openStatementPopup = () => {
         if (!isLoggedIn) return;
+        setStatementCustomerQuery('');
+        setFromDate('');
+        setToDate('');
         setIsStatementOpen(true);
     };
 
     const closeStatementPopup = () => {
+        setStatementCustomerQuery('');
+        setFromDate('');
+        setToDate('');
         setIsStatementOpen(false);
     };
 
@@ -158,17 +173,21 @@ export default function Credit() {
 
     const handleDownloadStatement = () => {
         const lines = [];
-        lines.push('CREDIT BILLS STATEMENT');
+        lines.push('CREDIT STATEMENT');
+        lines.push(`Business Name: ${loggedUserName}`);
+        lines.push(`GST Number: ${loggedUserGst}`);
+        lines.push(`Mobile Number: ${loggedUserMobile}`);
+        lines.push(`Statement Date: ${formatDateDisplay(new Date())}`);
         lines.push(`Customer Filter: ${statementCustomerQuery || 'All Customers'}`);
         lines.push(`Date Range: ${fromDate || 'Beginning'} to ${toDate || 'Present'}`);
         lines.push('====================================');
 
         if (groupedStatementData.length === 0) {
-            lines.push('No data');
+            lines.push('no data');
         } else {
             groupedStatementData.forEach((cust) => {
                 lines.push(`Customer: ${cust.customerName} (${cust.customerMobile})`);
-                lines.push(`Total Credit: ₹${cust.totalAmount} | Paid: ₹${cust.totalPaid} | Due: ₹${cust.totalDue}`);
+                lines.push(`Total: ₹${cust.totalAmount} | Paid: ₹${cust.totalPaid} | Due: ₹${cust.totalDue}`);
                 cust.bills.forEach((bl) => {
                     lines.push(
                         `  - Date: ${formatDateDisplay(bl.date)} | Name: ${bl.customerName} | Total: ₹${bl.grandTotal} | Paid: ₹${bl.paidAmount} | Due: ₹${bl.balanceAmount} | Status: ${bl.status}`
@@ -199,6 +218,34 @@ export default function Credit() {
 
     return (
         <>
+            <style>{`
+                @media print {
+                    body * {
+                        visibility: hidden !important;
+                    }
+                    #creditStatementPrintableArea,
+                    #creditStatementPrintableArea * {
+                        visibility: visible !important;
+                    }
+                    #creditStatementPrintableArea {
+                        position: fixed !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        max-height: none !important;
+                        overflow: visible !important;
+                        box-shadow: none !important;
+                        border-radius: 0 !important;
+                        padding: 24px 32px !important;
+                        margin: 0 !important;
+                        background: #ffffff !important;
+                    }
+                    .statement-no-print {
+                        display: none !important;
+                    }
+                }
+            `}</style>
             {loading ? <Loader /> : (
                 <div className="credit-page-container">
                     <div className="credit-header-row">
@@ -338,6 +385,7 @@ export default function Credit() {
                     {isStatementOpen && (
                         <div className="credit-modal-overlay" style={{ display: 'flex' }}>
                             <div
+                                id="creditStatementPrintableArea"
                                 className="credit-modal-window"
                                 style={{
                                     maxWidth: '860px',
@@ -352,44 +400,83 @@ export default function Credit() {
                                     style={{
                                         display: 'flex',
                                         justifyContent: 'space-between',
-                                        alignItems: 'center',
+                                        alignItems: 'flex-start',
                                         gap: '12px',
                                         flexWrap: 'wrap',
-                                        marginBottom: '18px'
+                                        paddingBottom: '14px',
+                                        borderBottom: '1px solid #e2e8f0',
+                                        marginBottom: '16px'
                                     }}
                                 >
-                                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
-                                        Credit Statement
-                                    </h2>
-                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                                        <button
-                                            type="button"
-                                            className="credit-modal-action-btn"
-                                            style={{ background: '#062c54', color: 'white', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
-                                            onClick={handleDownloadStatement}
-                                        >
-                                            Download
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="credit-modal-action-btn"
-                                            style={{ background: '#062c54', color: 'white', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
-                                            onClick={handlePrintStatement}
-                                        >
-                                            Print
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="credit-modal-action-btn"
-                                            style={{ background: '#f1f5f9', color: '#64748b', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
-                                            onClick={closeStatementPopup}
-                                        >
-                                            Close
-                                        </button>
+                                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                                        <div
+                                            style={{
+                                                width: '34px',
+                                                height: '34px',
+                                                background: '#0f172a',
+                                                flexShrink: 0,
+                                                marginTop: '2px'
+                                            }}
+                                        />
+                                        <div>
+                                            <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
+                                                {loggedUserName}
+                                            </div>
+                                            <div style={{ fontSize: '12px', color: '#475569', marginTop: '3px' }}>
+                                                GST No: {loggedUserGst} | Mobile: {loggedUserMobile}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div style={{ textAlign: 'right' }}>
+                                        <div style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a', letterSpacing: '0.5px', lineHeight: 1.1 }}>
+                                            CREDIT STATEMENT
+                                        </div>
+                                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                                            DATE: {formatDateDisplay(new Date())}
+                                        </div>
                                     </div>
                                 </div>
 
                                 <div
+                                    className="statement-no-print"
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'flex-end',
+                                        gap: '8px',
+                                        alignItems: 'center',
+                                        flexWrap: 'wrap',
+                                        marginBottom: '14px'
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        className="credit-modal-action-btn"
+                                        style={{ background: '#062c54', color: 'white', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
+                                        onClick={handleDownloadStatement}
+                                    >
+                                        Download
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="credit-modal-action-btn"
+                                        style={{ background: '#062c54', color: 'white', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
+                                        onClick={handlePrintStatement}
+                                    >
+                                        Print
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="credit-modal-action-btn"
+                                        style={{ background: '#f1f5f9', color: '#64748b', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
+                                        onClick={closeStatementPopup}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+
+                                <div
+                                    className="statement-no-print"
                                     style={{
                                         display: 'grid',
                                         gridTemplateColumns: 'minmax(180px, 1.4fr) repeat(2, minmax(150px, 1fr))',
@@ -471,19 +558,26 @@ export default function Credit() {
                                         >
                                             <div
                                                 style={{
-                                                    display: 'flex',
-                                                    justifyContent: 'space-between',
-                                                    alignItems: 'center',
-                                                    flexWrap: 'wrap',
-                                                    gap: '8px',
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                                                    gap: '12px',
+                                                    padding: '12px 14px',
+                                                    borderRadius: '8px',
+                                                    background: '#f8fafc',
                                                     marginBottom: '12px'
                                                 }}
                                             >
-                                                <div style={{ fontSize: '15px', color: '#0f172a' }}>
-                                                    <strong>{cust.customerName}</strong>{' '}
-                                                    <span style={{ color: '#64748b', fontSize: '13px' }}>({cust.customerMobile})</span>
-                                                </div>
                                                 <div style={{ fontSize: '13px', color: '#0f172a' }}>
+                                                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '2px' }}>
+                                                        STATEMENT FOR
+                                                    </div>
+                                                    <strong>{cust.customerName}</strong>{' '}
+                                                    <span style={{ color: '#64748b', fontSize: '12px' }}>({cust.customerMobile})</span>
+                                                </div>
+                                                <div style={{ fontSize: '13px', color: '#0f172a', textAlign: 'right' }}>
+                                                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '2px' }}>
+                                                        ACCOUNT SUMMARY
+                                                    </div>
                                                     Total: <strong>₹{cust.totalAmount}</strong> | Paid: <strong>₹{cust.totalPaid}</strong> | Due: <strong>₹{cust.totalDue}</strong>
                                                 </div>
                                             </div>
@@ -513,6 +607,24 @@ export default function Credit() {
                                                         ))}
                                                     </tbody>
                                                 </table>
+                                            </div>
+
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'flex-end',
+                                                    gap: '20px',
+                                                    flexWrap: 'wrap',
+                                                    marginTop: '12px',
+                                                    paddingTop: '10px',
+                                                    borderTop: '1px solid #e2e8f0',
+                                                    fontSize: '13px',
+                                                    color: '#0f172a'
+                                                }}
+                                            >
+                                                <span>TOTAL: <strong>₹{cust.totalAmount}</strong></span>
+                                                <span>PAID: <strong>₹{cust.totalPaid}</strong></span>
+                                                <span>DUE: <strong>₹{cust.totalDue}</strong></span>
                                             </div>
                                         </div>
                                     ))
