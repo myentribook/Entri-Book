@@ -80,7 +80,6 @@ export default function Purchase() {
     const dropdownRef = useRef(null);
 
     const [supplierDropdownOpen, setSupplierDropdownOpen] = useState(false);
-    const [supplierSearch, setSupplierSearch] = useState('');
     const supplierDropdownRef = useRef(null);
 
     useEffect(() => {
@@ -97,7 +96,6 @@ export default function Purchase() {
             setSelectedView(null);
             setDropdownOpen(false);
             setSupplierDropdownOpen(false);
-            setSupplierSearch('');
             dispatch(clearPurchaseState());
         }
     }, [isAuthenticated, dispatch]);
@@ -201,7 +199,7 @@ export default function Purchase() {
         )
     );
     const filteredSuppliersList = supplierNamesList.filter(name =>
-        name.toLowerCase().includes(String(supplierSearch || '').toLowerCase())
+        name.toLowerCase().includes(String(supplierName || '').toLowerCase())
     );
     const safeKeyword = String(keyword || '').toLowerCase();
 
@@ -274,46 +272,27 @@ export default function Purchase() {
                     <div className="bill-mgr-card">
                         <div className="bill-mgr-grid-form">
                             <div className="bill-mgr-input-group" ref={supplierDropdownRef}>
-                                <button
-                                    type="button"
-                                    className={`bill-mgr-custom-select-btn ${supplierDropdownOpen ? 'is-open' : ''}`}
-                                    onClick={() => setSupplierDropdownOpen(prev => !prev)}
-                                >
-                                    <span className={supplierName ? 'selected-text' : 'placeholder-text'}>
-                                        {supplierName || 'Select Supplier'}
-                                    </span>
-                                    <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-chevron`}></i>
-                                </button>
-                                <label className={`bill-mgr-label bill-mgr-label-static ${supplierDropdownOpen ? 'is-focused' : ''}`}>Supplier Name</label>
+                                <input
+                                    type="text"
+                                    className="bill-mgr-input"
+                                    value={supplierName}
+                                    onFocus={() => setSupplierDropdownOpen(true)}
+                                    onChange={(e) => {
+                                        setSupplierName(e.target.value);
+                                        setSupplierDropdownOpen(true);
+                                    }}
+                                    placeholder=" "
+                                />
+                                <label className="bill-mgr-label">Supplier Name</label>
 
                                 {supplierDropdownOpen && (
                                     <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
-                                        <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
-                                            <input
-                                                type="text"
-                                                value={supplierSearch}
-                                                onChange={(e) => setSupplierSearch(e.target.value)}
-                                                placeholder="search supplier..."
-                                                autoFocus
-                                                style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
-                                            />
-                                        </div>
-                                        <SlidingSelectOption
-                                            className={`bill-mgr-custom-option ${supplierName === '' ? 'is-active' : ''}`}
-                                            onClick={() => {
-                                                setSupplierName('');
-                                                setSupplierSearch('');
-                                                setSupplierDropdownOpen(false);
-                                            }}
-                                            label="Select Supplier"
-                                        />
                                         {filteredSuppliersList.length > 0 ? filteredSuppliersList.map((name, index) => (
                                             <SlidingSelectOption
                                                 key={`${name}-${index}`}
                                                 className={`bill-mgr-custom-option ${supplierName === name ? 'is-active' : ''}`}
                                                 onClick={() => {
                                                     setSupplierName(name);
-                                                    setSupplierSearch('');
                                                     setSupplierDropdownOpen(false);
                                                 }}
                                                 label={name}
