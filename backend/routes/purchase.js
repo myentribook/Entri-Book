@@ -18,4 +18,6 @@ Router.route('/purchase/:id').put(isAuthenticatedUser, isSubscribed, updatePurch
 
 Router.route('/purchase/:id').delete(isAuthenticatedUser, isSubscribed, deletePurchase)
 
+Router.route('/purchase/:id/pay-due').put(isAuthenticatedUser,isSubscribed, payPurchaseDue);
+
 module.exports = Router

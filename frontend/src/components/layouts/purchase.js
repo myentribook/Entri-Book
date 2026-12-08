@@ -428,8 +428,16 @@ export default function Purchase() {
                                 {viewFin.due > 0 && (
                                     <button
                                         type="button"
-                                        className="bill-mgr-btn bill-mgr-btn-primary"
-                                        style={{ flex: 1, cursor: 'pointer' }}
+                                        style={{
+                                            flex: 1,
+                                            cursor: 'pointer',
+                                            background: '#fef08a',
+                                            color: '#854d0e',
+                                            border: '2px dotted #eab308',
+                                            borderRadius: '10px',
+                                            padding: '10px 14px',
+                                            fontWeight: 700
+                                        }}
                                         onClick={() => {
                                             const target = selectedView;
                                             setSelectedView(null);
@@ -500,8 +508,16 @@ export default function Purchase() {
                             <div style={{ display: 'flex', gap: '10px' }}>
                                 <button
                                     type="button"
-                                    className="bill-mgr-btn bill-mgr-btn-primary"
-                                    style={{ flex: 1, cursor: 'pointer' }}
+                                    style={{
+                                        flex: 1,
+                                        cursor: 'pointer',
+                                        background: '#fef08a',
+                                        color: '#854d0e',
+                                        border: '2px dotted #eab308',
+                                        borderRadius: '10px',
+                                        padding: '10px 14px',
+                                        fontWeight: 700
+                                    }}
                                     onClick={handleConfirmPayDue}
                                 >
                                     Save Payment
@@ -614,13 +630,13 @@ export default function Purchase() {
                             <table className="bill-mgr-table">
                                 <thead>
                                     <tr>
-                                        <th className="bill-mgr-th">DATE</th>
-                                        <th className="bill-mgr-th">SUPPLIER</th>
-                                        <th className="bill-mgr-th">BILL NO</th>
-                                        <th className="bill-mgr-th">BILL AMOUNT</th>
-                                        <th className="bill-mgr-th">PAID AMOUNT</th>
-                                        <th className="bill-mgr-th">DUE AMOUNT</th>
-                                        <th className="bill-mgr-th">STATUS</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>BILL AMOUNT</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>PAID AMOUNT</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>DUE AMOUNT</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -628,18 +644,19 @@ export default function Purchase() {
                                         const fin = getPurchaseFinancials(row);
                                         return (
                                             <tr key={row?._id || row?.id || idx}>
-                                                <td className="bill-mgr-td" data-label="Date">{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
-                                                <td className="bill-mgr-td" data-label="Supplier">{row?.supplierName}</td>
-                                                <td className="bill-mgr-td" data-label="Bill No">{row?.supplierBillNo}</td>
-                                                <td className="bill-mgr-td" data-label="Bill Amount">₹{fin.total.toFixed(2)}</td>
-                                                <td className="bill-mgr-td" data-label="Paid Amount">₹{fin.paid.toFixed(2)}</td>
-                                                <td className="bill-mgr-td" data-label="Due Amount">₹{fin.due.toFixed(2)}</td>
-                                                <td className="bill-mgr-td" data-label="Status">
+                                                <td className="bill-mgr-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
+                                                <td className="bill-mgr-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName}</td>
+                                                <td className="bill-mgr-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo}</td>
+                                                <td className="bill-mgr-td" data-label="Bill Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
+                                                <td className="bill-mgr-td" data-label="Paid Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.paid.toFixed(2)}</td>
+                                                <td className="bill-mgr-td" data-label="Due Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.due.toFixed(2)}</td>
+                                                <td className="bill-mgr-td" data-label="Status" style={{ whiteSpace: 'nowrap' }}>
                                                     <span style={{
                                                         padding: '2px 8px',
                                                         borderRadius: '999px',
                                                         fontSize: '12px',
                                                         fontWeight: 600,
+                                                        whiteSpace: 'nowrap',
                                                         background: fin.status === 'Paid' ? '#dcfce7' : '#fee2e2',
                                                         color: fin.status === 'Paid' ? '#166534' : '#991b1b'
                                                     }}>
@@ -936,7 +953,7 @@ export default function Purchase() {
                                 <button
                                     type="button"
                                     className="bill-mgr-btn bill-mgr-btn-primary"
-                                    style={{ cursor: 'pointer' }}
+                                    style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
                                     onClick={() => setStatementOpen(true)}
                                 >
                                     <i className="fa-solid fa-file-lines"></i> Purchase Statement
@@ -954,17 +971,17 @@ export default function Purchase() {
                             </div>
                         </div>
 
-                        <div className="bill-mgr-table-wrapper" style={{ margin: 0 }}>
-                            <table className="bill-mgr-table">
+                        <div className="bill-mgr-table-wrapper" style={{ margin: 0, overflowX: 'auto' }}>
+                            <table className="bill-mgr-table" style={{ minWidth: '720px' }}>
                                 <thead>
                                     <tr>
-                                        <th className="bill-mgr-th">DATE</th>
-                                        <th className="bill-mgr-th">SUPPLIER</th>
-                                        <th className="bill-mgr-th">BILL NO</th>
-                                        <th className="bill-mgr-th">ITEMS</th>
-                                        <th className="bill-mgr-th">TOTAL</th>
-                                        <th className="bill-mgr-th">STATUS / DUE</th>
-                                        <th className="bill-mgr-th" style={{ textAlign: "right" }}>ACTIONS</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>ITEMS</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>TOTAL</th>
+                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>STATUS / DUE</th>
+                                        <th className="bill-mgr-th" style={{ textAlign: "right", whiteSpace: 'nowrap' }}>ACTIONS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -974,18 +991,19 @@ export default function Purchase() {
                                             const fin = getPurchaseFinancials(item);
                                             return (
                                                 <tr key={item?._id || item?.id || index}>
-                                                    <td className="bill-mgr-td" data-label="Date">{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
-                                                    <td className="bill-mgr-td" data-label="Supplier">{item?.supplierName}</td>
-                                                    <td className="bill-mgr-td" data-label="Bill No">{item?.supplierBillNo}</td>
-                                                    <td className="bill-mgr-td" data-label="Items">{Array.isArray(item?.items) ? item.items.length : 0}</td>
-                                                    <td className="bill-mgr-td" data-label="Total">₹{fin.total.toFixed(2)}</td>
-                                                    <td className="bill-mgr-td" data-label="Status / Due">
+                                                    <td className="bill-mgr-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
+                                                    <td className="bill-mgr-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName}</td>
+                                                    <td className="bill-mgr-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td>
+                                                    <td className="bill-mgr-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td>
+                                                    <td className="bill-mgr-td" data-label="Total" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
+                                                    <td className="bill-mgr-td" data-label="Status / Due" style={{ whiteSpace: 'nowrap' }}>
                                                         {fin.status === 'Paid' ? (
                                                             <span style={{
                                                                 padding: '2px 8px',
                                                                 borderRadius: '999px',
                                                                 fontSize: '12px',
                                                                 fontWeight: 600,
+                                                                whiteSpace: 'nowrap',
                                                                 background: '#dcfce7',
                                                                 color: '#166534'
                                                             }}>
@@ -997,6 +1015,7 @@ export default function Purchase() {
                                                                 borderRadius: '999px',
                                                                 fontSize: '12px',
                                                                 fontWeight: 600,
+                                                                whiteSpace: 'nowrap',
                                                                 background: '#fee2e2',
                                                                 color: '#991b1b'
                                                             }}>
@@ -1004,21 +1023,10 @@ export default function Purchase() {
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="bill-mgr-td bill-mgr-action-td" data-label="Actions">
-                                                        <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                                                            {fin.due > 0 && (
-                                                                <button
-                                                                    type="button"
-                                                                    className="bill-mgr-btn bill-mgr-btn-primary"
-                                                                    onClick={() => openPayDueModal(item)}
-                                                                >
-                                                                    Pay Due
-                                                                </button>
-                                                            )}
-                                                            <button type="button" className="bill-mgr-btn bill-mgr-btn-view" onClick={() => setSelectedView(item)}>
-                                                                <i className="fa-solid fa-eye"></i> Detail
-                                                            </button>
-                                                        </div>
+                                                    <td className="bill-mgr-td bill-mgr-action-td" data-label="Actions" style={{ whiteSpace: 'nowrap' }}>
+                                                        <button type="button" className="bill-mgr-btn bill-mgr-btn-view" onClick={() => setSelectedView(item)}>
+                                                            <i className="fa-solid fa-eye"></i> Detail
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             );
