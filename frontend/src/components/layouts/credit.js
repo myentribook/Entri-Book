@@ -77,6 +77,16 @@ export default function Credit() {
         });
     };
 
+    const formatLongDate = (d) => {
+        const dt = d ? new Date(d) : new Date();
+        if (Number.isNaN(dt.getTime())) return '-';
+        return dt.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
+
     const openStatementPopup = () => {
         if (!isLoggedIn) return;
         setStatementCustomerQuery('');
@@ -173,41 +183,272 @@ export default function Credit() {
 
     const groupedStatementData = isStatementOpen ? buildGroupedStatementCustomers() : [];
 
+    const buildStatementTemplateHtml = () => {
+        const statementDateStr = formatLongDate(new Date());
+        const refNoStr = `STMT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+
+        const customersHtml =
+            groupedStatementData.length === 0
+                ? `<div class="tpl-empty">No data</div>`
+                : groupedStatementData
+                      .map((cust) => {
+                          const rowsHtml = cust.bills
+                              .map(
+                                  (bl) => `
+                                  <tr>
+                                      <td>
+                                          <div class="tpl-item-main">${bl.customerName} (${bl.invoiceNo})</div>
+                                          <div class="tpl-item-sub">Date: ${formatDateDisplay(bl.date)} • Status: ${bl.status}</div>
+                                      </td>
+                                      <td class="tpl-num">₹${bl.grandTotal}</td>
+                                      <td class="tpl-num">₹${bl.paidAmount}</td>
+                                      <td class="tpl-num">₹${bl.balanceAmount}</td>
+                                  </tr>
+                              `
+                              )
+                              .join('');
+
+                          return `
+                              <section class="tpl-customer-block">
+                                  <div class="tpl-parties-row">
+                                      <div class="tpl-party-col">
+                                          <div class="tpl-party-title">${cust.customerName}</div>
+                                          <div class="tpl-party-line">Mobile: ${cust.customerMobile}</div>
+                                          <div class="tpl-party-line">Credit Bills: ${cust.bills.length}</div>
+                                      </div>
+                                      <div class="tpl-party-col tpl-right">
+                                          <div class="tpl-party-title">${loggedUserName}</div>
+                                          <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
+                                          <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
+                                      </div>
+                                  </div>
+
+                                  <table class="tpl-table">
+                                      <thead>
+                                          <tr>
+                                              <th class="tpl-left">Description</th>
+                                              <th class="tpl-num">Total</th>
+                                              <th class="tpl-num">Paid</th>
+                                              <th class="tpl-num">Due</th>
+                                          </tr>
+                                      </thead>
+                                      <tbody>
+                                          ${rowsHtml}
+                                      </tbody>
+                                  </table>
+
+                                  <div class="tpl-summary-wrap">
+                                      <div class="tpl-summary-row">
+                                          <span class="tpl-summary-label">Total Billed</span>
+                                          <span class="tpl-summary-val">₹${cust.totalAmount}</span>
+                                      </div>
+                                      <div class="tpl-summary-row">
+                                          <span class="tpl-summary-label">Total Paid</span>
+                                          <span class="tpl-summary-val">₹${cust.totalPaid}</span>
+                                      </div>
+                                      <div class="tpl-total-row">
+                                          <span class="tpl-total-label">Total Amount Due</span>
+                                          <span class="tpl-total-val">₹${cust.totalDue}</span>
+                                      </div>
+                                  </div>
+                              </section>
+                          `;
+                      })
+                      .join('');
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Credit Statement - ${refNoStr}</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 48px;
+    background: #ececec;
+    color: #262626;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .tpl-sheet {
+    max-width: 780px;
+    margin: 0 auto;
+    background: #ececec;
+    padding: 12px 16px;
+  }
+  .tpl-doc-title {
+    font-size: 46px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: #2b2b2b;
+    margin: 0 0 12px 0;
+    line-height: 1.05;
+  }
+  .tpl-meta-row {
+    display: flex;
+    gap: 44px;
+    font-size: 12.5px;
+    color: #525252;
+    margin-bottom: 34px;
+  }
+  .tpl-customer-block {
+    margin-bottom: 36px;
+  }
+  .tpl-parties-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 34px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #3f3f46;
+  }
+  .tpl-party-title {
+    font-weight: 500;
+    color: #262626;
+  }
+  .tpl-party-line {
+    color: #525252;
+  }
+  .tpl-right {
+    text-align: right;
+  }
+  .tpl-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .tpl-table th {
+    font-size: 12px;
+    font-weight: 500;
+    color: #525252;
+    padding: 10px 4px;
+    border-bottom: 1px solid #c9c9c9;
+  }
+  .tpl-table td {
+    padding: 14px 4px;
+    border-bottom: 1px solid #cfcfcf;
+    vertical-align: top;
+    font-size: 12.5px;
+    color: #2b2b2b;
+  }
+  .tpl-left {
+    text-align: left;
+  }
+  .tpl-num {
+    text-align: right;
+    white-space: nowrap;
+    width: 110px;
+  }
+  .tpl-item-main {
+    font-weight: 400;
+    color: #262626;
+    margin-bottom: 3px;
+  }
+  .tpl-item-sub {
+    font-size: 11.5px;
+    color: #6b7280;
+  }
+  .tpl-summary-wrap {
+    margin-top: 12px;
+  }
+  .tpl-summary-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 56px;
+    padding: 10px 4px;
+    font-size: 12.5px;
+    color: #3f3f46;
+  }
+  .tpl-summary-label {
+    color: #525252;
+  }
+  .tpl-summary-val {
+    min-width: 110px;
+    text-align: right;
+    color: #262626;
+  }
+  .tpl-total-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 44px;
+    padding: 16px 4px 8px 4px;
+    border-top: 1px solid #c9c9c9;
+    margin-top: 6px;
+  }
+  .tpl-total-label {
+    font-size: 12.5px;
+    color: #3f3f46;
+  }
+  .tpl-total-val {
+    font-size: 24px;
+    font-weight: 500;
+    color: #262626;
+    min-width: 110px;
+    text-align: right;
+  }
+  .tpl-empty {
+    border-top: 1px solid #c9c9c9;
+    border-bottom: 1px solid #c9c9c9;
+    padding: 28px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: #525252;
+  }
+  @media print {
+    body {
+      padding: 16px 24px;
+      background: #ffffff;
+    }
+    .tpl-sheet {
+      background: #ffffff;
+      padding: 0;
+      max-width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="tpl-sheet">
+    <h1 class="tpl-doc-title">Statement</h1>
+    <div class="tpl-meta-row">
+      <span>no. ${refNoStr}</span>
+      <span>${statementDateStr}</span>
+    </div>
+    ${customersHtml}
+  </div>
+</body>
+</html>`;
+    };
+
     const handlePrintStatement = () => {
-        window.print();
+        const htmlContent = buildStatementTemplateHtml();
+        const printWindow = window.open('', '_blank', 'width=860,height=700');
+        if (!printWindow) {
+            window.print();
+            return;
+        }
+        printWindow.document.open();
+        printWindow.document.write(htmlContent);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.onload = () => {
+            printWindow.print();
+        };
+        setTimeout(() => {
+            if (!printWindow.closed) {
+                printWindow.print();
+            }
+        }, 250);
     };
 
     const handleDownloadStatement = () => {
-        const lines = [];
-        lines.push('CREDIT STATEMENT');
-        lines.push(`Business Name: ${loggedUserName}`);
-        lines.push(`GST Number: ${loggedUserGst}`);
-        lines.push(`Mobile Number: ${loggedUserMobile}`);
-        lines.push(`Statement Date: ${formatDateDisplay(new Date())}`);
-        lines.push(`Customer Filter: ${statementCustomerQuery || 'None'}`);
-        lines.push(`Date Range: ${fromDate || '-'} to ${toDate || '-'}`);
-        lines.push('====================================');
-
-        if (groupedStatementData.length === 0) {
-            lines.push('no data');
-        } else {
-            groupedStatementData.forEach((cust) => {
-                lines.push(`Customer: ${cust.customerName} (${cust.customerMobile})`);
-                lines.push(`Total: ₹${cust.totalAmount} | Paid: ₹${cust.totalPaid} | Due: ₹${cust.totalDue}`);
-                cust.bills.forEach((bl) => {
-                    lines.push(
-                        `  - Date: ${formatDateDisplay(bl.date)} | Name: ${bl.customerName} | Total: ₹${bl.grandTotal} | Paid: ₹${bl.paidAmount} | Due: ₹${bl.balanceAmount} | Status: ${bl.status}`
-                    );
-                });
-                lines.push('------------------------------------');
-            });
-        }
-
-        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const htmlContent = buildStatementTemplateHtml();
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `credit-statement-${new Date().toISOString().slice(0, 10)}.txt`;
+        link.download = `credit-statement-${new Date().toISOString().slice(0, 10)}.html`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
