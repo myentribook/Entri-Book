@@ -1,6 +1,6 @@
 const express = require('express')
 
-const { createPurchase, getPurchase, getSinglePurchase, updatePurchase, deletePurchase } = require('../controllers/purchaseController')
+const { createPurchase, getPurchase, getSinglePurchase, updatePurchase, deletePurchase , payPurchaseDue } = require('../controllers/purchaseController')
 
 const { isAuthenticatedUser } = require('../middlewares/authenticate')
 
