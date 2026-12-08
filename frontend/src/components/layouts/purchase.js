@@ -1231,7 +1231,7 @@ export default function Purchase() {
                         </div>
 
                         {/* Payment Status (Paid / Due) & Due Calculation */}
-                        <div className="bill-mgr-grid-form" style={{ marginTop: '14px' }}>
+                        <div className="bill-mgr-grid-form bill-mgr-payment-grid" style={{ marginTop: '14px' }}>
                             <div className="bill-mgr-input-group">
                                 <select
                                     className="bill-mgr-input"
@@ -1276,10 +1276,10 @@ export default function Purchase() {
                                 <label className="bill-mgr-label">Payment Mode</label>
                             </div>
 
-                            <div className="bill-mgr-input-group">
+                            <div className="bill-mgr-input-group bill-mgr-summary-group">
                                 <input
                                     type="text"
-                                    className="bill-mgr-input bill-mgr-amount-input"
+                                    className="bill-mgr-input bill-mgr-amount-input bill-mgr-summary-input"
                                     readOnly
                                     value={`Total: ₹${tempBillTotal.toFixed(2)} | Due: ₹${previewDue.toFixed(2)}`}
                                 />
@@ -1304,7 +1304,7 @@ export default function Purchase() {
                                 </span>
                                 <span>History</span>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', width: '100%', justifyContent: 'flex-end' }}>
                                 <button
                                     type="button"
                                     className="bill-mgr-btn bill-mgr-btn-primary"
