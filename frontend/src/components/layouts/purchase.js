@@ -142,6 +142,9 @@ export default function Purchase() {
     // Purchase Statement Modal State
     const [statementOpen, setStatementOpen] = useState(false);
     const [stmtSupplier, setStmtSupplier] = useState('ALL');
+    const [stmtSupplierInput, setStmtSupplierInput] = useState('');
+    const [stmtSupplierDropdownOpen, setStmtSupplierDropdownOpen] = useState(false);
+    const stmtSupplierDropdownRef = useRef(null);
     const [stmtFromDate, setStmtFromDate] = useState('');
     const [stmtToDate, setStmtToDate] = useState('');
     const [stmtStatus, setStmtStatus] = useState('ALL');
@@ -164,6 +167,9 @@ export default function Purchase() {
             setSelectedView(null);
             setDueModalPurchase(null);
             setStatementOpen(false);
+            setStmtSupplier('ALL');
+            setStmtSupplierInput('');
+            setStmtSupplierDropdownOpen(false);
             setDropdownOpen(false);
             setSupplierDropdownOpen(false);
             dispatch(clearPurchaseState());
@@ -177,6 +183,9 @@ export default function Purchase() {
             }
             if (supplierDropdownRef.current && !supplierDropdownRef.current.contains(e.target)) {
                 setSupplierDropdownOpen(false);
+            }
+            if (stmtSupplierDropdownRef.current && !stmtSupplierDropdownRef.current.contains(e.target)) {
+                setStmtSupplierDropdownOpen(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -339,12 +348,21 @@ export default function Purchase() {
     const filteredSuppliersList = supplierNamesList.filter(name =>
         name.toLowerCase().includes(String(supplierName || '').toLowerCase())
     );
+    const filteredStmtSuppliersList = supplierNamesList.filter(name =>
+        name.toLowerCase().includes(String(stmtSupplierInput || '').trim().toLowerCase())
+    );
     const safeKeyword = String(keyword || '').toLowerCase();
 
     // Statement filtered rows & summary
     const filteredStatementRows = safePurchaseList.filter((item) => {
         const fin = getPurchaseFinancials(item);
-        if (stmtSupplier !== 'ALL' && String(item?.supplierName || '').trim() !== stmtSupplier) {
+        const itemSupplier = String(item?.supplierName || '').trim();
+        const typedSupplier = String(stmtSupplierInput || '').trim().toLowerCase();
+
+        if (stmtSupplier !== 'ALL' && itemSupplier !== stmtSupplier) {
+            return false;
+        }
+        if (stmtSupplier === 'ALL' && typedSupplier && !itemSupplier.toLowerCase().includes(typedSupplier)) {
             return false;
         }
         if (stmtStatus !== 'ALL' && fin.status !== stmtStatus) {
@@ -379,104 +397,68 @@ export default function Purchase() {
     const buildPurchaseStatementTemplateHtml = () => {
         const statementDateStr = formatDisplayDate(new Date());
         const refNoStr = `PUR-STMT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+        const supplierScopeLabel =
+            stmtSupplier !== 'ALL'
+                ? stmtSupplier
+                : (String(stmtSupplierInput || '').trim() || 'All Suppliers');
 
-        const groupedBySupplierMap = new Map();
-        filteredStatementRows.forEach((item) => {
-            const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
-            const fin = getPurchaseFinancials(item);
-            if (!groupedBySupplierMap.has(supName)) {
-                groupedBySupplierMap.set(supName, {
-                    supplierName: supName,
-                    totalAmount: 0,
-                    totalPaid: 0,
-                    totalDue: 0,
-                    rows: []
-                });
-            }
-            const grp = groupedBySupplierMap.get(supName);
-            grp.totalAmount = Number((grp.totalAmount + fin.total).toFixed(2));
-            grp.totalPaid = Number((grp.totalPaid + fin.paid).toFixed(2));
-            grp.totalDue = Number((grp.totalDue + fin.due).toFixed(2));
-            grp.rows.push({
-                dateStr: formatDisplayDate(item?.purchaseDate || item?.createdAt),
-                billNo: item?.supplierBillNo || '-',
-                status: fin.status,
-                total: fin.total.toFixed(2),
-                paid: fin.paid.toFixed(2),
-                due: fin.due.toFixed(2)
-            });
-        });
-
-        const groupedSuppliers = Array.from(groupedBySupplierMap.values());
-
-        const suppliersHtml =
-            groupedSuppliers.length === 0
-                ? `<div class="tpl-empty">No data</div>`
-                : groupedSuppliers
-                      .map((sup) => {
-                          const rowsHtml = sup.rows
-                              .map(
-                                  (r) => `
-                                  <tr>
-                                      <td>
-                                          <div class="tpl-item-main">Bill No: ${r.billNo}</div>
-                                          <div class="tpl-item-sub">Date: ${r.dateStr} • Status: ${r.status}</div>
-                                      </td>
-                                      <td class="tpl-num">₹${r.total}</td>
-                                      <td class="tpl-num">₹${r.paid}</td>
-                                      <td class="tpl-num">₹${r.due}</td>
-                                  </tr>
-                              `
-                              )
-                              .join('');
+        const rowsHtml =
+            filteredStatementRows.length === 0
+                ? ''
+                : filteredStatementRows
+                      .map((item) => {
+                          const fin = getPurchaseFinancials(item);
+                          const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
+                          const billNo = item?.supplierBillNo || '-';
+                          const dateStr = formatDisplayDate(item?.purchaseDate || item?.createdAt);
 
                           return `
-                              <section class="tpl-customer-block">
-                                  <div class="tpl-parties-row">
-                                      <div class="tpl-party-col">
-                                          <div class="tpl-party-title">${sup.supplierName}</div>
-                                          <div class="tpl-party-line">Supplier</div>
-                                          <div class="tpl-party-line">Purchase Bills: ${sup.rows.length}</div>
-                                      </div>
-                                      <div class="tpl-party-col tpl-right">
-                                          <div class="tpl-party-title">${loggedUserName}</div>
-                                          <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
-                                          <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
-                                      </div>
-                                  </div>
-
-                                  <table class="tpl-table">
-                                      <thead>
-                                          <tr>
-                                              <th class="tpl-left">Description</th>
-                                              <th class="tpl-num">Total</th>
-                                              <th class="tpl-num">Paid</th>
-                                              <th class="tpl-num">Due</th>
-                                          </tr>
-                                      </thead>
-                                      <tbody>
-                                          ${rowsHtml}
-                                      </tbody>
-                                  </table>
-
-                                  <div class="tpl-summary-wrap">
-                                      <div class="tpl-summary-row">
-                                          <span class="tpl-summary-label">Total Purchase</span>
-                                          <span class="tpl-summary-val">₹${sup.totalAmount.toFixed(2)}</span>
-                                      </div>
-                                      <div class="tpl-summary-row">
-                                          <span class="tpl-summary-label">Total Paid</span>
-                                          <span class="tpl-summary-val">₹${sup.totalPaid.toFixed(2)}</span>
-                                      </div>
-                                      <div class="tpl-total-row">
-                                          <span class="tpl-total-label">Total Amount Due</span>
-                                          <span class="tpl-total-val">₹${sup.totalDue.toFixed(2)}</span>
-                                      </div>
-                                  </div>
-                              </section>
+                              <tr>
+                                  <td>
+                                      <div class="tpl-item-main">${supName} • Bill No: ${billNo}</div>
+                                      <div class="tpl-item-sub">Date: ${dateStr} • Status: ${fin.status}</div>
+                                  </td>
+                                  <td class="tpl-num">₹${fin.total.toFixed(2)}</td>
+                                  <td class="tpl-num">₹${fin.paid.toFixed(2)}</td>
+                                  <td class="tpl-num">₹${fin.due.toFixed(2)}</td>
+                              </tr>
                           `;
                       })
                       .join('');
+
+        const statementBodyHtml =
+            filteredStatementRows.length === 0
+                ? `<div class="tpl-empty">No data</div>`
+                : `
+                    <table class="tpl-table">
+                        <thead>
+                            <tr>
+                                <th class="tpl-left">Description</th>
+                                <th class="tpl-num">Total</th>
+                                <th class="tpl-num">Paid</th>
+                                <th class="tpl-num">Due</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+
+                    <div class="tpl-summary-wrap">
+                        <div class="tpl-summary-row">
+                            <span class="tpl-summary-label">Total Purchase</span>
+                            <span class="tpl-summary-val">₹${statementSummary.totalPurchase.toFixed(2)}</span>
+                        </div>
+                        <div class="tpl-summary-row">
+                            <span class="tpl-summary-label">Total Paid</span>
+                            <span class="tpl-summary-val">₹${statementSummary.totalPaid.toFixed(2)}</span>
+                        </div>
+                        <div class="tpl-total-row">
+                            <span class="tpl-total-label">Total Amount Due</span>
+                            <span class="tpl-total-val">₹${statementSummary.totalDue.toFixed(2)}</span>
+                        </div>
+                    </div>
+                `;
 
         return `<!DOCTYPE html>
 <html lang="en">
@@ -484,7 +466,7 @@ export default function Purchase() {
 <meta charset="UTF-8" />
 <title>Purchase Statement - ${refNoStr}</title>
 <style>
-- { box-sizing: border-box; }
+  * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 40px 48px;
@@ -512,9 +494,6 @@ export default function Purchase() {
     font-size: 12.5px;
     color: #525252;
     margin-bottom: 34px;
-  }
-  .tpl-customer-block {
-    margin-bottom: 36px;
   }
   .tpl-parties-row {
     display: flex;
@@ -637,7 +616,21 @@ export default function Purchase() {
       <span>no. ${refNoStr}</span>
       <span>${statementDateStr}</span>
     </div>
-    ${suppliersHtml}
+
+    <div class="tpl-parties-row">
+      <div class="tpl-party-col">
+        <div class="tpl-party-title">${supplierScopeLabel}</div>
+        <div class="tpl-party-line">Purchase Statement</div>
+        <div class="tpl-party-line">Purchase Bills: ${filteredStatementRows.length}</div>
+      </div>
+      <div class="tpl-party-col tpl-right">
+        <div class="tpl-party-title">${loggedUserName}</div>
+        <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
+        <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
+      </div>
+    </div>
+
+    ${statementBodyHtml}
   </div>
 </body>
 </html>`;
@@ -878,18 +871,72 @@ export default function Purchase() {
 
                         {/* Statement Filters */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
-                            <div className="bill-mgr-input-group">
-                                <select
-                                    className="bill-mgr-input"
-                                    value={stmtSupplier}
-                                    onChange={(e) => setStmtSupplier(e.target.value)}
-                                >
-                                    <option value="ALL">All Suppliers</option>
-                                    {supplierNamesList.map((name, idx) => (
-                                        <option key={`${name}-${idx}`} value={name}>{name}</option>
-                                    ))}
-                                </select>
+                            <div className="bill-mgr-input-group" ref={stmtSupplierDropdownRef}>
+                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                                    <input
+                                        type="text"
+                                        className="bill-mgr-input"
+                                        style={{ paddingRight: '34px' }}
+                                        value={stmtSupplierInput}
+                                        onFocus={() => setStmtSupplierDropdownOpen(true)}
+                                        onChange={(e) => {
+                                            setStmtSupplierInput(e.target.value);
+                                            setStmtSupplier('ALL');
+                                            setStmtSupplierDropdownOpen(true);
+                                        }}
+                                        placeholder=" "
+                                    />
+                                    <button
+                                        type="button"
+                                        aria-label="Toggle supplier dropdown"
+                                        onClick={() => setStmtSupplierDropdownOpen(prev => !prev)}
+                                        style={{
+                                            position: 'absolute',
+                                            right: '10px',
+                                            background: 'transparent',
+                                            border: 'none',
+                                            color: '#64748b',
+                                            cursor: 'pointer',
+                                            padding: '4px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center'
+                                        }}
+                                    >
+                                        <i className={`fa-solid ${stmtSupplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                                    </button>
+                                </div>
                                 <label className="bill-mgr-label">Supplier</label>
+
+                                {stmtSupplierDropdownOpen && (
+                                    <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+                                        <SlidingSelectOption
+                                            className={`bill-mgr-custom-option ${stmtSupplier === 'ALL' && !stmtSupplierInput ? 'is-active' : ''}`}
+                                            onClick={() => {
+                                                setStmtSupplier('ALL');
+                                                setStmtSupplierInput('');
+                                                setStmtSupplierDropdownOpen(false);
+                                            }}
+                                            label="All Suppliers"
+                                        />
+                                        {filteredStmtSuppliersList.length > 0 ? filteredStmtSuppliersList.map((name, idx) => (
+                                            <SlidingSelectOption
+                                                key={`${name}-${idx}`}
+                                                className={`bill-mgr-custom-option ${stmtSupplier === name || stmtSupplierInput === name ? 'is-active' : ''}`}
+                                                onClick={() => {
+                                                    setStmtSupplier(name);
+                                                    setStmtSupplierInput(name);
+                                                    setStmtSupplierDropdownOpen(false);
+                                                }}
+                                                label={name}
+                                            />
+                                        )) : (
+                                            <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                                No matching supplier
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <div className="bill-mgr-input-group">
                                 <input
@@ -929,13 +976,13 @@ export default function Purchase() {
                                 <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Purchase</div>
                                 <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalPurchase.toFixed(2)}</div>
                             </div>
-                            <div style={{ background: '#f0fdf4', padding: '14px', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
-                                <div style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }}>Total Paid</div>
-                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#166534', marginTop: '4px' }}>₹{statementSummary.totalPaid.toFixed(2)}</div>
+                            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Paid</div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalPaid.toFixed(2)}</div>
                             </div>
-                            <div style={{ background: '#fef2f2', padding: '14px', borderRadius: '12px', border: '1px solid #fecaca' }}>
-                                <div style={{ fontSize: '12px', color: '#b91c1c', fontWeight: 600 }}>Total Due</div>
-                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#991b1b', marginTop: '4px' }}>₹{statementSummary.totalDue.toFixed(2)}</div>
+                            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Due</div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalDue.toFixed(2)}</div>
                             </div>
                         </div>
 
@@ -1018,17 +1065,39 @@ export default function Purchase() {
                     <div className="bill-mgr-card">
                         <div className="bill-mgr-grid-form">
                             <div className="bill-mgr-input-group" ref={supplierDropdownRef}>
-                                <input
-                                    type="text"
-                                    className="bill-mgr-input"
-                                    value={supplierName}
-                                    onFocus={() => setSupplierDropdownOpen(true)}
-                                    onChange={(e) => {
-                                        setSupplierName(e.target.value);
-                                        setSupplierDropdownOpen(true);
-                                    }}
-                                    placeholder=" "
-                                />
+                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                                    <input
+                                        type="text"
+                                        className="bill-mgr-input"
+                                        style={{ paddingRight: '34px' }}
+                                        value={supplierName}
+                                        onFocus={() => setSupplierDropdownOpen(true)}
+                                        onChange={(e) => {
+                                            setSupplierName(e.target.value);
+                                            setSupplierDropdownOpen(true);
+                                        }}
+                                        placeholder=" "
+                                    />
+                                    <button
+                                        type="button"
+                                        aria-label="Toggle supplier dropdown"
+                                        onClick={() => setSupplierDropdownOpen(prev => !prev)}
+                                        style={{
+                                            position: 'absolute',
+                                            right: '10px',
+                                            background: 'transparent',
+                                            border: 'none',
+                                            color: '#64748b',
+                                            cursor: 'pointer',
+                                            padding: '4px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center'
+                                        }}
+                                    >
+                                        <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                                    </button>
+                                </div>
                                 <label className="bill-mgr-label">Supplier Name</label>
 
                                 {supplierDropdownOpen && (
