@@ -511,9 +511,9 @@ export default function Purchase() {
                                     style={{
                                         flex: 1,
                                         cursor: 'pointer',
-                                        background: '#fef08a',
-                                        color: '#854d0e',
-                                        border: '2px dotted #eab308',
+                                        background: '#EAE0F5',
+                                        color: '#8C52E5',
+                                        border: '1px dotted #8C52E5',
                                         borderRadius: '10px',
                                         padding: '10px 14px',
                                         fontWeight: 700

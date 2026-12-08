@@ -211,7 +211,81 @@ exports.getCreditBills = catchAsyncError(async (req, res, next) => {
 
     const creditBills = await apiFeatures.query.sort({ balanceAmount: -1, createdAt: -1 });
 
-    res.status(200).json({ success: true, count: creditBills.length, creditBills });
+    // Build customer-wise credit statement strictly from CREDIT type bills
+    const allCreditBills = await billModel
+        .find({ user: req.user.id, paymentType: "CREDIT" })
+        .sort({ createdAt: 1 });
+
+    const statementMap = new Map();
+
+    for (const b of allCreditBills) {
+        const billDate = b.createdAt ? new Date(b.createdAt) : new Date();
+        const mobileKey = String(b.customerMobile || "").replace(/\D/g, "") || String(b.customerName || "").trim().toLowerCase();
+
+        if (!statementMap.has(mobileKey)) {
+            statementMap.set(mobileKey, {
+                customerName: b.customerName || "Customer",
+                customerMobile: b.customerMobile || "",
+                totalCredit: 0,
+                totalSettled: 0,
+                balanceDue: 0,
+                rawEvents: []
+            });
+        }
+
+        const group = statementMap.get(mobileKey);
+        const creditAmt = roundTwo(b.grandTotal || 0);
+        group.totalCredit = roundTwo(group.totalCredit + creditAmt);
+
+        group.rawEvents.push({
+            date: billDate,
+            details: b.invoiceNo ? `Credit Bill #${b.invoiceNo}` : "Credit Bill",
+            credit: creditAmt,
+            settled: 0
+        });
+
+        if (Array.isArray(b.paymentHistory)) {
+            for (const p of b.paymentHistory) {
+                const paidAmt = roundTwo(p?.amount || 0);
+                if (paidAmt > 0) {
+                    const paidDate = p?.date ? new Date(p.date) : billDate;
+                    group.totalSettled = roundTwo(group.totalSettled + paidAmt);
+                    group.rawEvents.push({
+                        date: paidDate,
+                        details: b.invoiceNo ? `Payment Settled (${b.invoiceNo})` : "Payment Settled",
+                        credit: 0,
+                        settled: paidAmt
+                    });
+                }
+            }
+        }
+    }
+
+    const customerStatements = Array.from(statementMap.values()).map((grp) => {
+        grp.rawEvents.sort((a, b) => new Date(a.date) - new Date(b.date));
+        let runningBalance = 0;
+        const entries = grp.rawEvents.map((ev) => {
+            runningBalance = roundTwo(runningBalance + Number(ev.credit || 0) - Number(ev.settled || 0));
+            return {
+                date: ev.date,
+                details: ev.details,
+                credit: ev.credit,
+                settled: ev.settled,
+                balance: runningBalance
+            };
+        });
+        grp.balanceDue = roundTwo(Math.max(0, grp.totalCredit - grp.totalSettled));
+        return {
+            customerName: grp.customerName,
+            customerMobile: grp.customerMobile,
+            totalCredit: grp.totalCredit,
+            totalSettled: grp.totalSettled,
+            balanceDue: grp.balanceDue,
+            entries
+        };
+    });
+
+    res.status(200).json({ success: true, count: creditBills.length, creditBills, customerStatements });
 });
 
 // ===================== UPDATE CREDIT BILL PAYMENT =====================
