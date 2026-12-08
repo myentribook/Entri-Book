@@ -211,79 +211,60 @@ exports.getCreditBills = catchAsyncError(async (req, res, next) => {
 
     const creditBills = await apiFeatures.query.sort({ balanceAmount: -1, createdAt: -1 });
 
-    // Build customer-wise credit statement strictly from CREDIT type bills
+    // Group CREDIT bills by customer once with dated bill & payment entries
     const allCreditBills = await billModel
         .find({ user: req.user.id, paymentType: "CREDIT" })
         .sort({ createdAt: 1 });
 
-    const statementMap = new Map();
+    const customerMap = new Map();
 
     for (const b of allCreditBills) {
         const billDate = b.createdAt ? new Date(b.createdAt) : new Date();
-        const mobileKey = String(b.customerMobile || "").replace(/\D/g, "") || String(b.customerName || "").trim().toLowerCase();
+        const custName = String(b.customerName || "Customer").trim() || "Customer";
+        const custMobile = String(b.customerMobile || "").trim();
+        const mobileDigits = custMobile.replace(/\D/g, "");
+        const key = mobileDigits || custName.toLowerCase();
 
-        if (!statementMap.has(mobileKey)) {
-            statementMap.set(mobileKey, {
-                customerName: b.customerName || "Customer",
-                customerMobile: b.customerMobile || "",
+        if (!customerMap.has(key)) {
+            customerMap.set(key, {
+                customerName: custName,
+                customerMobile: custMobile,
                 totalCredit: 0,
-                totalSettled: 0,
+                totalPaid: 0,
                 balanceDue: 0,
-                rawEvents: []
+                bills: []
             });
         }
 
-        const group = statementMap.get(mobileKey);
-        const creditAmt = roundTwo(b.grandTotal || 0);
-        group.totalCredit = roundTwo(group.totalCredit + creditAmt);
+        const grp = customerMap.get(key);
+        const billTotal = roundTwo(b.grandTotal || 0);
+        const billPaid = roundTwo(b.paidAmount || 0);
+        const billBalance = roundTwo(b.balanceAmount ?? Math.max(0, billTotal - billPaid));
 
-        group.rawEvents.push({
+        grp.totalCredit = roundTwo(grp.totalCredit + billTotal);
+        grp.totalPaid = roundTwo(grp.totalPaid + billPaid);
+        grp.balanceDue = roundTwo(grp.balanceDue + billBalance);
+
+        const datedPayments = Array.isArray(b.paymentHistory)
+            ? b.paymentHistory.map((ph) => ({
+                amount: roundTwo(ph?.amount || 0),
+                date: ph?.date ? new Date(ph.date) : billDate
+            }))
+            : [];
+
+        grp.bills.push({
+            _id: b._id,
+            invoiceNo: b.invoiceNo,
             date: billDate,
-            details: b.invoiceNo ? `Credit Bill #${b.invoiceNo}` : "Credit Bill",
-            credit: creditAmt,
-            settled: 0
+            grandTotal: billTotal,
+            paidAmount: billPaid,
+            balanceAmount: billBalance,
+            status: b.status,
+            paymentHistory: datedPayments
         });
-
-        if (Array.isArray(b.paymentHistory)) {
-            for (const p of b.paymentHistory) {
-                const paidAmt = roundTwo(p?.amount || 0);
-                if (paidAmt > 0) {
-                    const paidDate = p?.date ? new Date(p.date) : billDate;
-                    group.totalSettled = roundTwo(group.totalSettled + paidAmt);
-                    group.rawEvents.push({
-                        date: paidDate,
-                        details: b.invoiceNo ? `Payment Settled (${b.invoiceNo})` : "Payment Settled",
-                        credit: 0,
-                        settled: paidAmt
-                    });
-                }
-            }
-        }
     }
 
-    const customerStatements = Array.from(statementMap.values()).map((grp) => {
-        grp.rawEvents.sort((a, b) => new Date(a.date) - new Date(b.date));
-        let runningBalance = 0;
-        const entries = grp.rawEvents.map((ev) => {
-            runningBalance = roundTwo(runningBalance + Number(ev.credit || 0) - Number(ev.settled || 0));
-            return {
-                date: ev.date,
-                details: ev.details,
-                credit: ev.credit,
-                settled: ev.settled,
-                balance: runningBalance
-            };
-        });
-        grp.balanceDue = roundTwo(Math.max(0, grp.totalCredit - grp.totalSettled));
-        return {
-            customerName: grp.customerName,
-            customerMobile: grp.customerMobile,
-            totalCredit: grp.totalCredit,
-            totalSettled: grp.totalSettled,
-            balanceDue: grp.balanceDue,
-            entries
-        };
-    });
+    const customerStatements = Array.from(customerMap.values());
 
     res.status(200).json({ success: true, count: creditBills.length, creditBills, customerStatements });
 });
