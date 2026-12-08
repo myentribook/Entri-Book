@@ -141,6 +141,26 @@ body {
     transition: var(--transition);
 }
 
+.bill-mgr-combo-input {
+    padding-right: 36px;
+}
+
+.bill-mgr-combo-toggle-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+}
+
 /* Custom Floating Dropdown Trigger & Menu */
 .bill-mgr-custom-select-btn {
     height: 48px;

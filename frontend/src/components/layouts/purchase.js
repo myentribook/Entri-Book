@@ -872,40 +872,26 @@ export default function Purchase() {
                         {/* Statement Filters */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
                             <div className="bill-mgr-input-group" ref={stmtSupplierDropdownRef}>
-                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                                    <input
-                                        type="text"
-                                        className="bill-mgr-input"
-                                        style={{ paddingRight: '34px' }}
-                                        value={stmtSupplierInput}
-                                        onFocus={() => setStmtSupplierDropdownOpen(true)}
-                                        onChange={(e) => {
-                                            setStmtSupplierInput(e.target.value);
-                                            setStmtSupplier('ALL');
-                                            setStmtSupplierDropdownOpen(true);
-                                        }}
-                                        placeholder=" "
-                                    />
-                                    <button
-                                        type="button"
-                                        aria-label="Toggle supplier dropdown"
-                                        onClick={() => setStmtSupplierDropdownOpen(prev => !prev)}
-                                        style={{
-                                            position: 'absolute',
-                                            right: '10px',
-                                            background: 'transparent',
-                                            border: 'none',
-                                            color: '#64748b',
-                                            cursor: 'pointer',
-                                            padding: '4px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                        }}
-                                    >
-                                        <i className={`fa-solid ${stmtSupplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
-                                    </button>
-                                </div>
+                                <input
+                                    type="text"
+                                    className="bill-mgr-input bill-mgr-combo-input"
+                                    value={stmtSupplierInput}
+                                    onFocus={() => setStmtSupplierDropdownOpen(true)}
+                                    onChange={(e) => {
+                                        setStmtSupplierInput(e.target.value);
+                                        setStmtSupplier('ALL');
+                                        setStmtSupplierDropdownOpen(true);
+                                    }}
+                                    placeholder=" "
+                                />
+                                <button
+                                    type="button"
+                                    aria-label="Toggle supplier dropdown"
+                                    className="bill-mgr-combo-toggle-btn"
+                                    onClick={() => setStmtSupplierDropdownOpen(prev => !prev)}
+                                >
+                                    <i className={`fa-solid ${stmtSupplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                                </button>
                                 <label className="bill-mgr-label">Supplier</label>
 
                                 {stmtSupplierDropdownOpen && (
@@ -1065,39 +1051,25 @@ export default function Purchase() {
                     <div className="bill-mgr-card">
                         <div className="bill-mgr-grid-form">
                             <div className="bill-mgr-input-group" ref={supplierDropdownRef}>
-                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                                    <input
-                                        type="text"
-                                        className="bill-mgr-input"
-                                        style={{ paddingRight: '34px' }}
-                                        value={supplierName}
-                                        onFocus={() => setSupplierDropdownOpen(true)}
-                                        onChange={(e) => {
-                                            setSupplierName(e.target.value);
-                                            setSupplierDropdownOpen(true);
-                                        }}
-                                        placeholder=" "
-                                    />
-                                    <button
-                                        type="button"
-                                        aria-label="Toggle supplier dropdown"
-                                        onClick={() => setSupplierDropdownOpen(prev => !prev)}
-                                        style={{
-                                            position: 'absolute',
-                                            right: '10px',
-                                            background: 'transparent',
-                                            border: 'none',
-                                            color: '#64748b',
-                                            cursor: 'pointer',
-                                            padding: '4px',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                        }}
-                                    >
-                                        <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
-                                    </button>
-                                </div>
+                                <input
+                                    type="text"
+                                    className="bill-mgr-input bill-mgr-combo-input"
+                                    value={supplierName}
+                                    onFocus={() => setSupplierDropdownOpen(true)}
+                                    onChange={(e) => {
+                                        setSupplierName(e.target.value);
+                                        setSupplierDropdownOpen(true);
+                                    }}
+                                    placeholder=" "
+                                />
+                                <button
+                                    type="button"
+                                    aria-label="Toggle supplier dropdown"
+                                    className="bill-mgr-combo-toggle-btn"
+                                    onClick={() => setSupplierDropdownOpen(prev => !prev)}
+                                >
+                                    <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                                </button>
                                 <label className="bill-mgr-label">Supplier Name</label>
 
                                 {supplierDropdownOpen && (
