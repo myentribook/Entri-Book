@@ -1,11 +1,49 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { useState, useEffect, useRef } from 'react';
-import { getPurchase, createPurchase } from '../../actions/purchaseActions';
+import { getPurchase, createPurchase, payPurchaseDue } from '../../actions/purchaseActions';
 import { clearPurchaseState } from '../../slices/purchaseSlices';
 import { getProducts } from '../../actions/productAction';
 import toast, { Toaster } from "react-hot-toast";
 import Loader from '../layouts/loader';
 import '../styles/purchase.css';
+
+const getTodayDateInput = () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const localDate = new Date(now.getTime() - offset * 60 * 1000);
+    return localDate.toISOString().split('T')[0];
+};
+
+const formatDisplayDate = (dateValue) => {
+    if (!dateValue) return '-';
+    const d = new Date(dateValue);
+    if (Number.isNaN(d.getTime())) return '-';
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+const getPurchaseFinancials = (item) => {
+    const itemsTotal = (Array.isArray(item?.items) ? item.items : []).reduce(
+        (acc, row) => acc + ((Number(row?.quantity) || 0) * (Number(row?.purchasePrice) || 0)),
+        0
+    );
+    const total = Number.isFinite(Number(item?.grandTotal)) && Number(item?.grandTotal) > 0
+        ? Number(item.grandTotal)
+        : itemsTotal;
+    const paid = item?.paidAmount !== undefined && item?.paidAmount !== null
+        ? Number(item.paidAmount)
+        : (item?.paymentStatus === 'Due' ? 0 : total);
+    const due = item?.dueAmount !== undefined && item?.dueAmount !== null
+        ? Math.max(0, Number(item.dueAmount))
+        : Math.max(0, total - paid);
+    const status = due <= 0.009 ? 'Paid' : 'Due';
+
+    return {
+        total: Number(total.toFixed(2)),
+        paid: Number(paid.toFixed(2)),
+        due: Number(due.toFixed(2)),
+        status
+    };
+};
 
 function SlidingSelectOption({ label, className = '', onClick, style = {} }) {
     const containerRef = useRef(null);
@@ -68,6 +106,10 @@ export default function Purchase() {
 
     const [supplierName, setSupplierName] = useState('');
     const [supplierBillNo, setSupplierBillNo] = useState('');
+    const [purchaseDate, setPurchaseDate] = useState(getTodayDateInput);
+    const [paymentStatus, setPaymentStatus] = useState('Paid');
+    const [paidAmountInput, setPaidAmountInput] = useState('');
+    const [paymentMode, setPaymentMode] = useState('Cash');
     const [selectedProductId, setSelectedProductId] = useState('');
     const [productSearch, setProductSearch] = useState('');
     const [quantity, setQuantity] = useState('');
@@ -82,10 +124,27 @@ export default function Purchase() {
     const [supplierDropdownOpen, setSupplierDropdownOpen] = useState(false);
     const supplierDropdownRef = useRef(null);
 
+    // Pay Due Modal State
+    const [dueModalPurchase, setDueModalPurchase] = useState(null);
+    const [payDueAmount, setPayDueAmount] = useState('');
+    const [payDueMode, setPayDueMode] = useState('Cash');
+    const [payDueDate, setPayDueDate] = useState(getTodayDateInput);
+
+    // Purchase Statement Modal State
+    const [statementOpen, setStatementOpen] = useState(false);
+    const [stmtSupplier, setStmtSupplier] = useState('ALL');
+    const [stmtFromDate, setStmtFromDate] = useState('');
+    const [stmtToDate, setStmtToDate] = useState('');
+    const [stmtStatus, setStmtStatus] = useState('ALL');
+
     useEffect(() => {
         if (isAuthenticated === false) {
             setSupplierName('');
             setSupplierBillNo('');
+            setPurchaseDate(getTodayDateInput());
+            setPaymentStatus('Paid');
+            setPaidAmountInput('');
+            setPaymentMode('Cash');
             setSelectedProductId('');
             setProductSearch('');
             setQuantity('');
@@ -94,6 +153,8 @@ export default function Purchase() {
             setTempItems([]);
             setKeyword('');
             setSelectedView(null);
+            setDueModalPurchase(null);
+            setStatementOpen(false);
             setDropdownOpen(false);
             setSupplierDropdownOpen(false);
             dispatch(clearPurchaseState());
@@ -160,10 +221,33 @@ export default function Purchase() {
         });
 
         const finalItems = Object.values(mergedItemsMap);
+        const billTotal = finalItems.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+
+        let computedPaid = billTotal;
+        let computedDue = 0;
+        let finalStatus = 'Paid';
+
+        if (paymentStatus === 'Due') {
+            const enteredPaid = paidAmountInput === '' ? 0 : Number(paidAmountInput);
+            if (!Number.isFinite(enteredPaid) || enteredPaid < 0) {
+                return toast.error("Enter a valid paid amount");
+            }
+            if (enteredPaid > billTotal) {
+                return toast.error("Paid amount cannot exceed total bill amount");
+            }
+            computedPaid = enteredPaid;
+            computedDue = Math.max(0, billTotal - computedPaid);
+            finalStatus = computedDue <= 0 ? 'Paid' : 'Due';
+        }
 
         const purchaseData = {
             supplierName,
             supplierBillNo,
+            purchaseDate: purchaseDate || getTodayDateInput(),
+            paymentStatus: finalStatus,
+            paidAmount: computedPaid,
+            dueAmount: computedDue,
+            paymentMode,
             items: finalItems.map(item => ({
                 product: item.product,
                 quantity: item.quantity,
@@ -180,7 +264,56 @@ export default function Purchase() {
         setTempItems([]);
         setSupplierName('');
         setSupplierBillNo('');
+        setPurchaseDate(getTodayDateInput());
+        setPaymentStatus('Paid');
+        setPaidAmountInput('');
+        setPaymentMode('Cash');
     };
+
+    const openPayDueModal = (purchaseItem) => {
+        const fin = getPurchaseFinancials(purchaseItem);
+        setDueModalPurchase(purchaseItem);
+        setPayDueAmount(fin.due > 0 ? String(fin.due) : '');
+        setPayDueMode(purchaseItem?.paymentMode || 'Cash');
+        setPayDueDate(getTodayDateInput());
+    };
+
+    const handleConfirmPayDue = () => {
+        if (!dueModalPurchase?._id) return;
+        const fin = getPurchaseFinancials(dueModalPurchase);
+        const amt = Number(payDueAmount);
+
+        if (!Number.isFinite(amt) || amt <= 0) {
+            return toast.error("Enter a valid payment amount");
+        }
+        if (amt > fin.due) {
+            return toast.error(`Amount cannot exceed due (₹${fin.due.toFixed(2)})`);
+        }
+
+        Promise.resolve(
+            dispatch(
+                payPurchaseDue(dueModalPurchase._id, {
+                    payAmount: amt,
+                    paymentMode: payDueMode,
+                    paidDate: payDueDate || getTodayDateInput()
+                })
+            )
+        ).then(() => {
+            dispatch(getPurchase());
+            setDueModalPurchase(null);
+            setPayDueAmount('');
+        });
+    };
+
+    const handlePrintStatement = () => {
+        window.print();
+    };
+
+    const tempBillTotal = tempItems.reduce((sum, row) => sum + (Number(row?.amount) || 0), 0);
+    const previewPaid = paymentStatus === 'Paid'
+        ? tempBillTotal
+        : Math.min(tempBillTotal, Math.max(0, Number(paidAmountInput) || 0));
+    const previewDue = Math.max(0, tempBillTotal - previewPaid);
 
     const numericQty = Number(quantity);
     const numericPrice = Number(purchasePrice);
@@ -203,49 +336,331 @@ export default function Purchase() {
     );
     const safeKeyword = String(keyword || '').toLowerCase();
 
+    // Statement filtered rows & summary
+    const filteredStatementRows = safePurchaseList.filter((item) => {
+        const fin = getPurchaseFinancials(item);
+        if (stmtSupplier !== 'ALL' && String(item?.supplierName || '').trim() !== stmtSupplier) {
+            return false;
+        }
+        if (stmtStatus !== 'ALL' && fin.status !== stmtStatus) {
+            return false;
+        }
+        const rawDate = item?.purchaseDate || item?.createdAt;
+        if (rawDate && (stmtFromDate || stmtToDate)) {
+            const itemTime = new Date(rawDate).setHours(0, 0, 0, 0);
+            if (stmtFromDate) {
+                const fromTime = new Date(stmtFromDate).setHours(0, 0, 0, 0);
+                if (itemTime < fromTime) return false;
+            }
+            if (stmtToDate) {
+                const toTime = new Date(stmtToDate).setHours(23, 59, 59, 999);
+                if (itemTime > toTime) return false;
+            }
+        }
+        return true;
+    });
+
+    const statementSummary = filteredStatementRows.reduce(
+        (acc, item) => {
+            const fin = getPurchaseFinancials(item);
+            acc.totalPurchase += fin.total;
+            acc.totalPaid += fin.paid;
+            acc.totalDue += fin.due;
+            return acc;
+        },
+        { totalPurchase: 0, totalPaid: 0, totalDue: 0 }
+    );
+
     return (
         <div className="bill-mgr-wrapper">
             <Toaster />
 
             {/* Modal Setup - Controlled via selectedView state */}
-            {selectedView && (
-                <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-                    <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
-                        <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
-                        <>
-                            <p><strong>Supplier:</strong> {selectedView.supplierName}</p>
-                            <p><strong>Bill No:</strong> {selectedView.supplierBillNo}</p>
-                            <p><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>
-                            <ul style={{ listStyle: "none", padding: 0, maxHeight: '200px', overflowY: 'auto' }}>
-                                {Array.isArray(selectedView.items) && selectedView.items.map((item, index) => {
-                                    const productDetail = safeProductsList.find(p => String(p?._id) === String(item?.product));
-                                    const finalProductName = item?.productName && item.productName !== "Unknown"
-                                        ? item.productName
-                                        : (productDetail?.name || "Product Name Not Found");
+            {selectedView && (() => {
+                const viewFin = getPurchaseFinancials(selectedView);
+                return (
+                    <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                        <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '420px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
+                            <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
+                            <>
+                                <p><strong>Date:</strong> {formatDisplayDate(selectedView.purchaseDate || selectedView.createdAt)}</p>
+                                <p><strong>Supplier:</strong> {selectedView.supplierName}</p>
+                                <p><strong>Bill No:</strong> {selectedView.supplierBillNo}</p>
+                                <p><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>
+                                <ul style={{ listStyle: "none", padding: 0, maxHeight: '200px', overflowY: 'auto' }}>
+                                    {Array.isArray(selectedView.items) && selectedView.items.map((item, index) => {
+                                        const productDetail = safeProductsList.find(p => String(p?._id) === String(item?.product));
+                                        const finalProductName = item?.productName && item.productName !== "Unknown"
+                                            ? item.productName
+                                            : (productDetail?.name || "Product Name Not Found");
 
-                                    const itemQty = Number(item?.quantity) || 0;
-                                    const itemPrice = Number(item?.purchasePrice) || 0;
-                                    const subTotal = itemQty * itemPrice;
+                                        const itemQty = Number(item?.quantity) || 0;
+                                        const itemPrice = Number(item?.purchasePrice) || 0;
+                                        const subTotal = itemQty * itemPrice;
 
-                                    return (
-                                        <li key={item?._id || item?.product || index} style={{ marginBottom: "8px", borderBottom: "1px solid #f0f0f0", paddingBottom: "4px" }}>
-                                            <strong>{finalProductName}</strong><br />
-                                            {itemQty} x {itemPrice} = {subTotal.toFixed(2)}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                            <p style={{ marginTop: "15px" }}>
-                                <strong>Grand Total: ₹{(Array.isArray(selectedView.items) ? selectedView.items : []).reduce((acc, item) => acc + ((Number(item?.quantity) || 0) * (Number(item?.purchasePrice) || 0)), 0).toFixed(2)}</strong>
-                            </p>
-                        </>
-                        <button 
-                            className="bill-mgr-btn bill-mgr-btn-primary" 
-                            style={{ marginTop: "15px", width: '100%', cursor: 'pointer' }}
-                            onClick={() => setSelectedView(null)}
-                        >
-                            Close
-                        </button>
+                                        return (
+                                            <li key={item?._id || item?.product || index} style={{ marginBottom: "8px", borderBottom: "1px solid #f0f0f0", paddingBottom: "4px" }}>
+                                                <strong>{finalProductName}</strong><br />
+                                                {itemQty} x {itemPrice} = {subTotal.toFixed(2)}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                                <p style={{ marginTop: "15px" }}>
+                                    <strong>Grand Total: ₹{viewFin.total.toFixed(2)}</strong>
+                                </p>
+                                <p style={{ marginTop: "6px" }}>
+                                    <strong>Status:</strong>{' '}
+                                    <span style={{
+                                        padding: '2px 8px',
+                                        borderRadius: '999px',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        background: viewFin.status === 'Paid' ? '#dcfce7' : '#fee2e2',
+                                        color: viewFin.status === 'Paid' ? '#166534' : '#991b1b'
+                                    }}>
+                                        {viewFin.status}
+                                    </span>
+                                    {' '}— Paid: ₹{viewFin.paid.toFixed(2)} | Due: ₹{viewFin.due.toFixed(2)}
+                                </p>
+                            </>
+                            <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
+                                {viewFin.due > 0 && (
+                                    <button
+                                        type="button"
+                                        className="bill-mgr-btn bill-mgr-btn-primary"
+                                        style={{ flex: 1, cursor: 'pointer' }}
+                                        onClick={() => {
+                                            const target = selectedView;
+                                            setSelectedView(null);
+                                            openPayDueModal(target);
+                                        }}
+                                    >
+                                        Pay Due
+                                    </button>
+                                )}
+                                <button 
+                                    className="bill-mgr-btn bill-mgr-btn-primary" 
+                                    style={{ flex: 1, cursor: 'pointer' }}
+                                    onClick={() => setSelectedView(null)}
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
+
+            {/* Pay Due Modal */}
+            {dueModalPurchase && (() => {
+                const dueFin = getPurchaseFinancials(dueModalPurchase);
+                return (
+                    <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+                        <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
+                            <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Pay / Edit Due</h3>
+                            <p style={{ margin: '6px 0' }}><strong>Supplier:</strong> {dueModalPurchase.supplierName} ({dueModalPurchase.supplierBillNo})</p>
+                            <p style={{ margin: '6px 0' }}><strong>Total:</strong> ₹{dueFin.total.toFixed(2)} | <strong>Paid:</strong> ₹{dueFin.paid.toFixed(2)}</p>
+                            <p style={{ margin: '6px 0 14px' }}><strong>Pending Due:</strong> <span style={{ color: '#b91c1c', fontWeight: 700 }}>₹{dueFin.due.toFixed(2)}</span></p>
+
+                            <div className="bill-mgr-input-group" style={{ marginBottom: '12px' }}>
+                                <input
+                                    type="number"
+                                    className="bill-mgr-input"
+                                    value={payDueAmount}
+                                    onChange={(e) => setPayDueAmount(e.target.value)}
+                                    placeholder=" "
+                                />
+                                <label className="bill-mgr-label">Pay Amount (₹)</label>
+                            </div>
+
+                            <div className="bill-mgr-input-group" style={{ marginBottom: '12px' }}>
+                                <select
+                                    className="bill-mgr-input"
+                                    value={payDueMode}
+                                    onChange={(e) => setPayDueMode(e.target.value)}
+                                >
+                                    <option value="Cash">Cash</option>
+                                    <option value="UPI">UPI</option>
+                                    <option value="Bank">Bank</option>
+                                </select>
+                                <label className="bill-mgr-label">Payment Mode</label>
+                            </div>
+
+                            <div className="bill-mgr-input-group" style={{ marginBottom: '16px' }}>
+                                <input
+                                    type="date"
+                                    className="bill-mgr-input"
+                                    value={payDueDate}
+                                    onChange={(e) => setPayDueDate(e.target.value)}
+                                />
+                                <label className="bill-mgr-label">Paid Date</label>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <button
+                                    type="button"
+                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                    style={{ flex: 1, cursor: 'pointer' }}
+                                    onClick={handleConfirmPayDue}
+                                >
+                                    Save Payment
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bill-mgr-btn bill-mgr-btn-view"
+                                    style={{ flex: 1, cursor: 'pointer' }}
+                                    onClick={() => setDueModalPurchase(null)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
+
+            {/* Purchase Statement Modal */}
+            {statementOpen && (
+                <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100, padding: '16px' }}>
+                    <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '96%', maxWidth: '860px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                            <h3 style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Statement</h3>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <button
+                                    type="button"
+                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={handlePrintStatement}
+                                >
+                                    <i className="fa-solid fa-print"></i> Print / PDF
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bill-mgr-btn bill-mgr-btn-view"
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={() => setStatementOpen(false)}
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Statement Filters */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                            <div className="bill-mgr-input-group">
+                                <select
+                                    className="bill-mgr-input"
+                                    value={stmtSupplier}
+                                    onChange={(e) => setStmtSupplier(e.target.value)}
+                                >
+                                    <option value="ALL">All Suppliers</option>
+                                    {supplierNamesList.map((name, idx) => (
+                                        <option key={`${name}-${idx}`} value={name}>{name}</option>
+                                    ))}
+                                </select>
+                                <label className="bill-mgr-label">Supplier</label>
+                            </div>
+                            <div className="bill-mgr-input-group">
+                                <input
+                                    type="date"
+                                    className="bill-mgr-input"
+                                    value={stmtFromDate}
+                                    onChange={(e) => setStmtFromDate(e.target.value)}
+                                />
+                                <label className="bill-mgr-label">From Date</label>
+                            </div>
+                            <div className="bill-mgr-input-group">
+                                <input
+                                    type="date"
+                                    className="bill-mgr-input"
+                                    value={stmtToDate}
+                                    onChange={(e) => setStmtToDate(e.target.value)}
+                                />
+                                <label className="bill-mgr-label">To Date</label>
+                            </div>
+                            <div className="bill-mgr-input-group">
+                                <select
+                                    className="bill-mgr-input"
+                                    value={stmtStatus}
+                                    onChange={(e) => setStmtStatus(e.target.value)}
+                                >
+                                    <option value="ALL">All Status</option>
+                                    <option value="Paid">Paid</option>
+                                    <option value="Due">Due</option>
+                                </select>
+                                <label className="bill-mgr-label">Status</label>
+                            </div>
+                        </div>
+
+                        {/* Summary Cards */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Purchase</div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalPurchase.toFixed(2)}</div>
+                            </div>
+                            <div style={{ background: '#f0fdf4', padding: '14px', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
+                                <div style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }}>Total Paid</div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#166534', marginTop: '4px' }}>₹{statementSummary.totalPaid.toFixed(2)}</div>
+                            </div>
+                            <div style={{ background: '#fef2f2', padding: '14px', borderRadius: '12px', border: '1px solid #fecaca' }}>
+                                <div style={{ fontSize: '12px', color: '#b91c1c', fontWeight: 600 }}>Total Due</div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#991b1b', marginTop: '4px' }}>₹{statementSummary.totalDue.toFixed(2)}</div>
+                            </div>
+                        </div>
+
+                        {/* Statement Table */}
+                        <div className="bill-mgr-table-wrapper" style={{ margin: 0 }}>
+                            <table className="bill-mgr-table">
+                                <thead>
+                                    <tr>
+                                        <th className="bill-mgr-th">DATE</th>
+                                        <th className="bill-mgr-th">SUPPLIER</th>
+                                        <th className="bill-mgr-th">BILL NO</th>
+                                        <th className="bill-mgr-th">BILL AMOUNT</th>
+                                        <th className="bill-mgr-th">PAID AMOUNT</th>
+                                        <th className="bill-mgr-th">DUE AMOUNT</th>
+                                        <th className="bill-mgr-th">STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredStatementRows.length > 0 ? filteredStatementRows.map((row, idx) => {
+                                        const fin = getPurchaseFinancials(row);
+                                        return (
+                                            <tr key={row?._id || row?.id || idx}>
+                                                <td className="bill-mgr-td" data-label="Date">{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
+                                                <td className="bill-mgr-td" data-label="Supplier">{row?.supplierName}</td>
+                                                <td className="bill-mgr-td" data-label="Bill No">{row?.supplierBillNo}</td>
+                                                <td className="bill-mgr-td" data-label="Bill Amount">₹{fin.total.toFixed(2)}</td>
+                                                <td className="bill-mgr-td" data-label="Paid Amount">₹{fin.paid.toFixed(2)}</td>
+                                                <td className="bill-mgr-td" data-label="Due Amount">₹{fin.due.toFixed(2)}</td>
+                                                <td className="bill-mgr-td" data-label="Status">
+                                                    <span style={{
+                                                        padding: '2px 8px',
+                                                        borderRadius: '999px',
+                                                        fontSize: '12px',
+                                                        fontWeight: 600,
+                                                        background: fin.status === 'Paid' ? '#dcfce7' : '#fee2e2',
+                                                        color: fin.status === 'Paid' ? '#166534' : '#991b1b'
+                                                    }}>
+                                                        {fin.status}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    }) : (
+                                        <tr>
+                                            <td colSpan="7" className="bill-mgr-td bill-mgr-empty-cell">
+                                                <div className="bill-mgr-empty-state">
+                                                    <i className="fa-regular fa-file-lines"></i>
+                                                    <span>No statement records found</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             )}
@@ -314,6 +729,15 @@ export default function Purchase() {
                                     placeholder=" " 
                                 />
                                 <label className="bill-mgr-label">Supplier Bill No</label>
+                            </div>
+                            <div className="bill-mgr-input-group">
+                                <input
+                                    type="date"
+                                    className="bill-mgr-input"
+                                    value={purchaseDate}
+                                    onChange={(e) => setPurchaseDate(e.target.value)}
+                                />
+                                <label className="bill-mgr-label">Purchase Date</label>
                             </div>
                         </div>
 
@@ -434,6 +858,63 @@ export default function Purchase() {
                             </table>
                         </div>
 
+                        {/* Payment Status (Paid / Due) & Due Calculation */}
+                        <div className="bill-mgr-grid-form" style={{ marginTop: '14px' }}>
+                            <div className="bill-mgr-input-group">
+                                <select
+                                    className="bill-mgr-input"
+                                    value={paymentStatus}
+                                    onChange={(e) => {
+                                        const nextStatus = e.target.value;
+                                        setPaymentStatus(nextStatus);
+                                        if (nextStatus === 'Paid') {
+                                            setPaidAmountInput('');
+                                        }
+                                    }}
+                                >
+                                    <option value="Paid">Paid</option>
+                                    <option value="Due">Due</option>
+                                </select>
+                                <label className="bill-mgr-label">Payment Status</label>
+                            </div>
+
+                            {paymentStatus === 'Due' && (
+                                <div className="bill-mgr-input-group">
+                                    <input
+                                        type="number"
+                                        className="bill-mgr-input"
+                                        value={paidAmountInput}
+                                        onChange={(e) => setPaidAmountInput(e.target.value)}
+                                        placeholder=" "
+                                    />
+                                    <label className="bill-mgr-label">Paid Amount (₹)</label>
+                                </div>
+                            )}
+
+                            <div className="bill-mgr-input-group">
+                                <select
+                                    className="bill-mgr-input"
+                                    value={paymentMode}
+                                    onChange={(e) => setPaymentMode(e.target.value)}
+                                >
+                                    <option value="Cash">Cash</option>
+                                    <option value="UPI">UPI</option>
+                                    <option value="Bank">Bank</option>
+                                </select>
+                                <label className="bill-mgr-label">Payment Mode</label>
+                            </div>
+
+                            <div className="bill-mgr-input-group">
+                                <input
+                                    type="text"
+                                    className="bill-mgr-input bill-mgr-amount-input"
+                                    readOnly
+                                    value={`Total: ₹${tempBillTotal.toFixed(2)} | Due: ₹${previewDue.toFixed(2)}`}
+                                />
+                                <label className="bill-mgr-label">Bill & Due Summary</label>
+                            </div>
+                        </div>
+
                         {/* Save Purchase Wrapper */}
                         <div className="bill-mgr-save-wrapper">
                             <button className="bill-mgr-save-btn" onClick={handleSavePurchase}>
@@ -451,15 +932,25 @@ export default function Purchase() {
                                 </span>
                                 <span>History</span>
                             </div>
-                            <div className="bill-mgr-search-box">
-                                <i className="fa-solid fa-magnifying-glass bill-mgr-search-icon"></i>
-                                <input 
-                                    type="text" 
-                                    placeholder="Search purchase..." 
-                                    value={keyword} 
-                                    onChange={(e) => setKeyword(e.target.value)} 
-                                    className="bill-mgr-search-input"
-                                />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={() => setStatementOpen(true)}
+                                >
+                                    <i className="fa-solid fa-file-lines"></i> Purchase Statement
+                                </button>
+                                <div className="bill-mgr-search-box">
+                                    <i className="fa-solid fa-magnifying-glass bill-mgr-search-icon"></i>
+                                    <input 
+                                        type="text" 
+                                        placeholder="Search purchase..." 
+                                        value={keyword} 
+                                        onChange={(e) => setKeyword(e.target.value)} 
+                                        className="bill-mgr-search-input"
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -467,29 +958,73 @@ export default function Purchase() {
                             <table className="bill-mgr-table">
                                 <thead>
                                     <tr>
+                                        <th className="bill-mgr-th">DATE</th>
                                         <th className="bill-mgr-th">SUPPLIER</th>
                                         <th className="bill-mgr-th">BILL NO</th>
                                         <th className="bill-mgr-th">ITEMS</th>
+                                        <th className="bill-mgr-th">TOTAL</th>
+                                        <th className="bill-mgr-th">STATUS / DUE</th>
                                         <th className="bill-mgr-th" style={{ textAlign: "right" }}>ACTIONS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {safePurchaseList.length > 0 ? safePurchaseList
                                         .filter(item => String(item?.supplierName ?? "").toLowerCase().includes(safeKeyword))
-                                        .map((item, index) => (
-                                            <tr key={item?._id || item?.id || index}>
-                                                <td className="bill-mgr-td" data-label="Supplier">{item?.supplierName}</td>
-                                                <td className="bill-mgr-td" data-label="Bill No">{item?.supplierBillNo}</td>
-                                                <td className="bill-mgr-td" data-label="Items">{Array.isArray(item?.items) ? item.items.length : 0}</td>
-                                                <td className="bill-mgr-td bill-mgr-action-td" data-label="Actions">
-                                                    <button type="button" className="bill-mgr-btn bill-mgr-btn-view" onClick={() => setSelectedView(item)}>
-                                                        <i className="fa-solid fa-eye"></i> Detail
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        )) : (
+                                        .map((item, index) => {
+                                            const fin = getPurchaseFinancials(item);
+                                            return (
+                                                <tr key={item?._id || item?.id || index}>
+                                                    <td className="bill-mgr-td" data-label="Date">{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
+                                                    <td className="bill-mgr-td" data-label="Supplier">{item?.supplierName}</td>
+                                                    <td className="bill-mgr-td" data-label="Bill No">{item?.supplierBillNo}</td>
+                                                    <td className="bill-mgr-td" data-label="Items">{Array.isArray(item?.items) ? item.items.length : 0}</td>
+                                                    <td className="bill-mgr-td" data-label="Total">₹{fin.total.toFixed(2)}</td>
+                                                    <td className="bill-mgr-td" data-label="Status / Due">
+                                                        {fin.status === 'Paid' ? (
+                                                            <span style={{
+                                                                padding: '2px 8px',
+                                                                borderRadius: '999px',
+                                                                fontSize: '12px',
+                                                                fontWeight: 600,
+                                                                background: '#dcfce7',
+                                                                color: '#166534'
+                                                            }}>
+                                                                Paid
+                                                            </span>
+                                                        ) : (
+                                                            <span style={{
+                                                                padding: '2px 8px',
+                                                                borderRadius: '999px',
+                                                                fontSize: '12px',
+                                                                fontWeight: 600,
+                                                                background: '#fee2e2',
+                                                                color: '#991b1b'
+                                                            }}>
+                                                                Due: ₹{fin.due.toFixed(2)}
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="bill-mgr-td bill-mgr-action-td" data-label="Actions">
+                                                        <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                                            {fin.due > 0 && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                                                    onClick={() => openPayDueModal(item)}
+                                                                >
+                                                                    Pay Due
+                                                                </button>
+                                                            )}
+                                                            <button type="button" className="bill-mgr-btn bill-mgr-btn-view" onClick={() => setSelectedView(item)}>
+                                                                <i className="fa-solid fa-eye"></i> Detail
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        }) : (
                                             <tr>
-                                                <td colSpan="4" className="bill-mgr-td bill-mgr-empty-cell">
+                                                <td colSpan="7" className="bill-mgr-td bill-mgr-empty-cell">
                                                     <div className="bill-mgr-empty-state">
                                                         <i className="fa-regular fa-file-lines"></i>
                                                         <span>No purchase found</span>

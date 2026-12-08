@@ -36,3 +36,14 @@ export const createPurchase = (purchaseData) => async (dispatch) => {
         dispatch(purchaseActionFailure(getErrorMessage(error, "Error creating purchase")));
     }
 };
+
+export const payPurchaseDue = (purchaseId, paymentPayload) => async (dispatch) => {
+    try {
+        dispatch(purchaseActionRequest());
+        const { data } = await axios.put(`/api/v1/purchase/${purchaseId}/pay-due`, paymentPayload, { withCredentials: true });
+        dispatch(purchaseActionSuccess(data));
+        await dispatch(getPurchase());
+    } catch (error) {
+        dispatch(purchaseActionFailure(getErrorMessage(error, "Error updating payment")));
+    }
+};

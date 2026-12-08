@@ -33,6 +33,23 @@ const purchaseItemSchema = new mongoose.Schema({
 
 }, { _id: false });
 
+const paymentHistorySchema = new mongoose.Schema({
+    amount: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+    mode: {
+        type: String,
+        enum: ["Cash", "UPI", "Bank"],
+        default: "Cash"
+    },
+    paidAt: {
+        type: Date,
+        default: Date.now
+    }
+}, { _id: true });
+
 const purchaseSchema = new mongoose.Schema({
 
     supplierName: {
@@ -45,6 +62,12 @@ const purchaseSchema = new mongoose.Schema({
         type: String,
         required: true,
         trim: true
+    },
+
+    purchaseDate: {
+        type: Date,
+        required: true,
+        default: Date.now
     },
 
     items: {
@@ -62,6 +85,37 @@ const purchaseSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0
+    },
+
+    paymentStatus: {
+        type: String,
+        enum: ["Paid", "Due"],
+        default: "Paid"
+    },
+
+    paidAmount: {
+        type: Number,
+        required: true,
+        min: 0,
+        default: 0
+    },
+
+    dueAmount: {
+        type: Number,
+        required: true,
+        min: 0,
+        default: 0
+    },
+
+    paymentMode: {
+        type: String,
+        enum: ["Cash", "UPI", "Bank"],
+        default: "Cash"
+    },
+
+    paymentHistory: {
+        type: [paymentHistorySchema],
+        default: []
     },
 
     user: {
