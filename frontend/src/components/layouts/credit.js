@@ -96,6 +96,7 @@ export default function Credit() {
         });
 
         const customerFilterText = String(statementCustomerQuery || '').trim().toLowerCase();
+        const queryDigits = customerFilterText.replace(/\D/g, '');
         const groupedMap = new Map();
 
         filteredByDate.forEach((b) => {
@@ -106,8 +107,7 @@ export default function Credit() {
 
             if (customerFilterText) {
                 const matchesName = custName.toLowerCase().includes(customerFilterText);
-                const matchesMobile = custMobile.toLowerCase().includes(customerFilterText) ||
-                    (mobileDigits && mobileDigits.includes(customerFilterText.replace(/\D/g, '')));
+                const matchesMobile = queryDigits.length > 0 && mobileDigits.includes(queryDigits);
                 if (!matchesName && !matchesMobile) return;
             }
 
@@ -133,6 +133,7 @@ export default function Credit() {
 
             grp.bills.push({
                 _id: b?._id,
+                customerName: custName,
                 invoiceNo: b?.invoiceNo || '-',
                 date: b?.createdAt || new Date(),
                 grandTotal: billTotal,
@@ -163,14 +164,14 @@ export default function Credit() {
         lines.push('====================================');
 
         if (groupedStatementData.length === 0) {
-            lines.push('No credit bills found for the selected filters.');
+            lines.push('No data');
         } else {
             groupedStatementData.forEach((cust) => {
                 lines.push(`Customer: ${cust.customerName} (${cust.customerMobile})`);
                 lines.push(`Total Credit: ₹${cust.totalAmount} | Paid: ₹${cust.totalPaid} | Due: ₹${cust.totalDue}`);
                 cust.bills.forEach((bl) => {
                     lines.push(
-                        `  - Date: ${formatDateDisplay(bl.date)} | Bill: ${bl.invoiceNo} | Total: ₹${bl.grandTotal} | Paid: ₹${bl.paidAmount} | Due: ₹${bl.balanceAmount} | Status: ${bl.status}`
+                        `  - Date: ${formatDateDisplay(bl.date)} | Name: ${bl.customerName} | Total: ₹${bl.grandTotal} | Paid: ₹${bl.paidAmount} | Due: ₹${bl.balanceAmount} | Status: ${bl.status}`
                     );
                 });
                 lines.push('------------------------------------');
@@ -338,15 +339,33 @@ export default function Credit() {
                         <div className="credit-modal-overlay" style={{ display: 'flex' }}>
                             <div
                                 className="credit-modal-window"
-                                style={{ maxWidth: '820px', width: '95%', maxHeight: '88vh', overflowY: 'auto' }}
+                                style={{
+                                    maxWidth: '860px',
+                                    width: '95%',
+                                    maxHeight: '88vh',
+                                    overflowY: 'auto',
+                                    padding: '24px 28px',
+                                    borderRadius: '18px'
+                                }}
                             >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
-                                    <h2 style={{ margin: 0 }}>Credit Statement</h2>
-                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        flexWrap: 'wrap',
+                                        marginBottom: '18px'
+                                    }}
+                                >
+                                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+                                        Credit Statement
+                                    </h2>
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                                         <button
                                             type="button"
                                             className="credit-modal-action-btn"
-                                            style={{ background: '#062c54', color: 'white' }}
+                                            style={{ background: '#062c54', color: 'white', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
                                             onClick={handleDownloadStatement}
                                         >
                                             Download
@@ -354,7 +373,7 @@ export default function Credit() {
                                         <button
                                             type="button"
                                             className="credit-modal-action-btn"
-                                            style={{ background: '#062c54', color: 'white' }}
+                                            style={{ background: '#062c54', color: 'white', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
                                             onClick={handlePrintStatement}
                                         >
                                             Print
@@ -362,7 +381,7 @@ export default function Credit() {
                                         <button
                                             type="button"
                                             className="credit-modal-action-btn"
-                                            style={{ background: '#f1f5f9', color: '#64748b' }}
+                                            style={{ background: '#f1f5f9', color: '#64748b', padding: '8px 16px', borderRadius: '10px', fontWeight: 600 }}
                                             onClick={closeStatementPopup}
                                         >
                                             Close
@@ -370,30 +389,70 @@ export default function Credit() {
                                     </div>
                                 </div>
 
-                                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', alignItems: 'center' }}>
-                                    <input
-                                        type="text"
-                                        placeholder="Customer name (leave empty for all)"
-                                        value={statementCustomerQuery}
-                                        onChange={(e) => setStatementCustomerQuery(e.target.value)}
-                                        style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', flex: '1 1 220px' }}
-                                    />
-                                    <label style={{ fontSize: '13px', color: '#475569' }}>
-                                        From Date:
+                                <div
+                                    style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: 'minmax(180px, 1.4fr) repeat(2, minmax(150px, 1fr))',
+                                        gap: '12px',
+                                        marginBottom: '18px',
+                                        alignItems: 'end'
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                        <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', visibility: 'hidden' }}>
+                                            Customer
+                                        </span>
+                                        <input
+                                            type="text"
+                                            placeholder="Customer name"
+                                            value={statementCustomerQuery}
+                                            onChange={(e) => setStatementCustomerQuery(e.target.value)}
+                                            style={{
+                                                height: '40px',
+                                                padding: '0 12px',
+                                                borderRadius: '10px',
+                                                border: '1px solid #cbd5e1',
+                                                fontSize: '14px',
+                                                color: '#0f172a',
+                                                background: '#ffffff',
+                                                outline: 'none'
+                                            }}
+                                        />
+                                    </div>
+                                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontWeight: 500, color: '#475569' }}>
+                                        <span>From Date:</span>
                                         <input
                                             type="date"
                                             value={fromDate}
                                             onChange={(e) => setFromDate(e.target.value)}
-                                            style={{ marginLeft: '6px', padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                                            style={{
+                                                height: '40px',
+                                                padding: '0 10px',
+                                                borderRadius: '10px',
+                                                border: '1px solid #cbd5e1',
+                                                fontSize: '13px',
+                                                color: '#0f172a',
+                                                background: '#ffffff',
+                                                outline: 'none'
+                                            }}
                                         />
                                     </label>
-                                    <label style={{ fontSize: '13px', color: '#475569' }}>
-                                        To Date:
+                                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontWeight: 500, color: '#475569' }}>
+                                        <span>To Date:</span>
                                         <input
                                             type="date"
                                             value={toDate}
                                             onChange={(e) => setToDate(e.target.value)}
-                                            style={{ marginLeft: '6px', padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                                            style={{
+                                                height: '40px',
+                                                padding: '0 10px',
+                                                borderRadius: '10px',
+                                                border: '1px solid #cbd5e1',
+                                                fontSize: '13px',
+                                                color: '#0f172a',
+                                                background: '#ffffff',
+                                                outline: 'none'
+                                            }}
                                         />
                                     </label>
                                 </div>
@@ -402,14 +461,29 @@ export default function Credit() {
                                     groupedStatementData.map((cust) => (
                                         <div
                                             key={`${cust.customerName}-${cust.customerMobile}`}
-                                            style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', marginBottom: '14px', background: '#fff' }}
+                                            style={{
+                                                border: '1px solid #e2e8f0',
+                                                borderRadius: '12px',
+                                                padding: '16px',
+                                                marginBottom: '14px',
+                                                background: '#ffffff'
+                                            }}
                                         >
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
-                                                <div>
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                    flexWrap: 'wrap',
+                                                    gap: '8px',
+                                                    marginBottom: '12px'
+                                                }}
+                                            >
+                                                <div style={{ fontSize: '15px', color: '#0f172a' }}>
                                                     <strong>{cust.customerName}</strong>{' '}
                                                     <span style={{ color: '#64748b', fontSize: '13px' }}>({cust.customerMobile})</span>
                                                 </div>
-                                                <div style={{ fontSize: '13px', color: '#334155' }}>
+                                                <div style={{ fontSize: '13px', color: '#0f172a' }}>
                                                     Total: <strong>₹{cust.totalAmount}</strong> | Paid: <strong>₹{cust.totalPaid}</strong> | Due: <strong>₹{cust.totalDue}</strong>
                                                 </div>
                                             </div>
@@ -419,7 +493,7 @@ export default function Credit() {
                                                     <thead>
                                                         <tr>
                                                             <th>DATE</th>
-                                                            <th>BILL NO</th>
+                                                            <th>NAME</th>
                                                             <th>TOTAL</th>
                                                             <th>PAID</th>
                                                             <th>DUE</th>
@@ -430,7 +504,7 @@ export default function Credit() {
                                                         {cust.bills.map((bItem, bIdx) => (
                                                             <tr key={bItem._id || bIdx}>
                                                                 <td>{formatDateDisplay(bItem.date)}</td>
-                                                                <td>{bItem.invoiceNo}</td>
+                                                                <td>{bItem.customerName}</td>
                                                                 <td>₹{bItem.grandTotal}</td>
                                                                 <td>₹{bItem.paidAmount}</td>
                                                                 <td>₹{bItem.balanceAmount}</td>
@@ -443,9 +517,19 @@ export default function Credit() {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="credit-empty-state">
-                                        <i className="fa-regular fa-file-lines"></i>
-                                        <span>No credit bills found for selected filter</span>
+                                    <div
+                                        style={{
+                                            border: '1px solid #e2e8f0',
+                                            borderRadius: '12px',
+                                            padding: '28px 16px',
+                                            textAlign: 'center',
+                                            color: '#64748b',
+                                            background: '#f8fafc',
+                                            fontSize: '14px',
+                                            fontWeight: 500
+                                        }}
+                                    >
+                                        no data
                                     </div>
                                 )}
                             </div>
