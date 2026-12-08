@@ -125,7 +125,6 @@ body {
     display: flex;
     flex-direction: column;
     overflow: visible;
-    min-width: 0;
 }
 
 .bill-mgr-input {
@@ -135,7 +134,6 @@ body {
     border-radius: 12px;
     font-size: 0.9rem;
     width: 100%;
-    min-width: 0;
     box-sizing: border-box;
     font-family: inherit;
     background-color: #ffffff;
@@ -254,11 +252,6 @@ body {
     font-weight: 500;
 }
 
-.bill-mgr-summary-input {
-    font-size: 0.82rem;
-    font-weight: 600;
-}
-
 .bill-mgr-label {
     position: absolute;
     top: 50%;
@@ -290,8 +283,8 @@ body {
 }
 
 /* Float label up on focus or when input has value */
-.bill-mgr-input-group .bill-mgr-input:focus ~ .bill-mgr-label,
-.bill-mgr-input-group .bill-mgr-input:not(:placeholder-shown) ~ .bill-mgr-label {
+.bill-mgr-input-group .bill-mgr-input:focus~.bill-mgr-label,
+.bill-mgr-input-group .bill-mgr-input:not(:placeholder-shown)~.bill-mgr-label {
     top: 0;
     left: 11px;
     transform: translateY(-50%);
@@ -301,7 +294,7 @@ body {
     white-space: nowrap;
 }
 
-.bill-mgr-input-group .bill-mgr-input:focus ~ .bill-mgr-label {
+.bill-mgr-input-group .bill-mgr-input:focus~.bill-mgr-label {
     color: var(--primary);
 }
 
@@ -600,14 +593,15 @@ body {
         margin-top: 2px;
     }
 
-    /* Keep Table Header Row Visible & Clean on Mobile (Override global display: block table rules) */
+    /* Keep Table Header Row Visible & Clean on Mobile */
     .bill-mgr-table-wrapper {
         margin-top: 14px;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
 
-    .bill-mgr-table-wrapper .bill-mgr-table {
+    .bill-mgr-table-wrapper .bill-mgr-table,
+    .bill-mgr-table {
         display: table !important;
         width: 100% !important;
         min-width: 680px !important;
@@ -632,17 +626,26 @@ body {
         box-shadow: none !important;
     }
 
-    .bill-mgr-table-wrapper .bill-mgr-table th {
+    .bill-mgr-table-wrapper .bill-mgr-table th,
+    .bill-mgr-th {
         display: table-cell !important;
         padding: 11px 12px !important;
         font-size: 0.68rem !important;
+        text-align: left !important;
     }
 
-    .bill-mgr-table-wrapper .bill-mgr-table td {
+    .bill-mgr-table-wrapper .bill-mgr-table th[style*="text-align: right"],
+    .bill-mgr-table-wrapper .bill-mgr-table th[style*="text-align:right"] {
+        text-align: right !important;
+    }
+
+    .bill-mgr-table-wrapper .bill-mgr-table td,
+    .bill-mgr-td {
         display: table-cell !important;
         padding: 12px !important;
         font-size: 0.84rem !important;
         text-align: left !important;
+        vertical-align: middle !important;
     }
 
     .bill-mgr-table-wrapper .bill-mgr-table td.bill-mgr-action-td {
@@ -685,7 +688,6 @@ body {
         width: 100%;
     }
 }
-
 
 
 
