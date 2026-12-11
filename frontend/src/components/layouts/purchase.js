@@ -133,6 +133,12 @@ export default function Purchase() {
     const [supplierDropdownOpen, setSupplierDropdownOpen] = useState(false);
     const supplierDropdownRef = useRef(null);
 
+    const [paymentStatusDropdownOpen, setPaymentStatusDropdownOpen] = useState(false);
+    const paymentStatusDropdownRef = useRef(null);
+
+    const [paymentModeDropdownOpen, setPaymentModeDropdownOpen] = useState(false);
+    const paymentModeDropdownRef = useRef(null);
+
     // Pay Due Modal State
     const [dueModalPurchase, setDueModalPurchase] = useState(null);
     const [payDueAmount, setPayDueAmount] = useState('');
@@ -172,6 +178,8 @@ export default function Purchase() {
             setStmtSupplierDropdownOpen(false);
             setDropdownOpen(false);
             setSupplierDropdownOpen(false);
+            setPaymentStatusDropdownOpen(false);
+            setPaymentModeDropdownOpen(false);
             dispatch(clearPurchaseState());
         }
     }, [isAuthenticated, dispatch]);
@@ -186,6 +194,12 @@ export default function Purchase() {
             }
             if (stmtSupplierDropdownRef.current && !stmtSupplierDropdownRef.current.contains(e.target)) {
                 setStmtSupplierDropdownOpen(false);
+            }
+            if (paymentStatusDropdownRef.current && !paymentStatusDropdownRef.current.contains(e.target)) {
+                setPaymentStatusDropdownOpen(false);
+            }
+            if (paymentModeDropdownRef.current && !paymentModeDropdownRef.current.contains(e.target)) {
+                setPaymentModeDropdownOpen(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -334,9 +348,8 @@ export default function Purchase() {
     const hasValidNumbers = quantity !== '' && purchasePrice !== '' && Number.isFinite(numericQty) && Number.isFinite(numericPrice);
     const computedAmount = hasValidNumbers ? (numericQty * numericPrice).toFixed(2) : "0.00";
     const hasActiveAmount = Boolean(hasValidNumbers && numericQty * numericPrice > 0);
-    const selectedProductObj = safeProductsList.find(p => String(p?._id) === String(selectedProductId));
     const filteredProductsList = safeProductsList.filter(p =>
-        String(p?.name || '').toLowerCase().includes(String(productSearch || '').toLowerCase())
+        String(p?.name || '').toLowerCase().includes(String(productSearch || '').trim().toLowerCase())
     );
     const supplierNamesList = Array.from(
         new Set(
@@ -466,7 +479,7 @@ export default function Purchase() {
 <meta charset="UTF-8" />
 <title>Purchase Statement - ${refNoStr}</title>
 <style>
-  * { box-sizing: border-box; }
+- { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 40px 48px;
@@ -1117,39 +1130,31 @@ export default function Purchase() {
                         {/* Entry Box */}
                         <div className="pur-stock-entry-box">
                             <div className="pur-stock-field-group pur-stock-product-group" ref={dropdownRef}>
+                                <input
+                                    type="text"
+                                    className="pur-stock-field-control pur-stock-combo-control"
+                                    value={productSearch}
+                                    onFocus={() => setDropdownOpen(true)}
+                                    onChange={(e) => {
+                                        const nextVal = e.target.value;
+                                        setProductSearch(nextVal);
+                                        setSelectedProductId('');
+                                        setDropdownOpen(true);
+                                    }}
+                                    placeholder=" "
+                                />
                                 <button
                                     type="button"
-                                    className={`pur-stock-select-trigger ${dropdownOpen ? 'is-open' : ''}`}
+                                    aria-label="Toggle product dropdown"
+                                    className="pur-stock-combo-btn"
                                     onClick={() => setDropdownOpen(prev => !prev)}
                                 >
-                                    <span className={selectedProductObj ? 'pur-stock-selected-label' : 'pur-stock-placeholder-label'}>
-                                        {selectedProductObj ? selectedProductObj.name : 'Select Item'}
-                                    </span>
-                                    <i className={`fa-solid ${dropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} pur-stock-chevron`}></i>
+                                    <i className={`fa-solid ${dropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
                                 </button>
-                                <label className={`pur-stock-floating-label pur-stock-label-notched ${dropdownOpen ? 'is-focused' : ''}`}>Product</label>
+                                <label className="pur-stock-floating-label">Product</label>
 
                                 {dropdownOpen && (
                                     <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
-                                        <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
-                                            <input
-                                                type="text"
-                                                value={productSearch}
-                                                onChange={(e) => setProductSearch(e.target.value)}
-                                                placeholder="search item..."
-                                                autoFocus
-                                                style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
-                                            />
-                                        </div>
-                                        <SlidingSelectOption
-                                            className={`pur-stock-dropdown-item ${selectedProductId === '' ? 'is-active' : ''}`}
-                                            onClick={() => {
-                                                setSelectedProductId('');
-                                                setProductSearch('');
-                                                setDropdownOpen(false);
-                                            }}
-                                            label="Select Item"
-                                        />
                                         {filteredProductsList.length > 0 ? filteredProductsList.map((p, index) => (
                                             <SlidingSelectOption
                                                 key={p?._id || p?.id || index}
@@ -1233,22 +1238,35 @@ export default function Purchase() {
 
                         {/* Payment Status (Paid / Due) & Due Calculation */}
                         <div className="pur-stock-form-grid pur-stock-payment-grid" style={{ marginTop: '14px' }}>
-                            <div className="pur-stock-field-group">
-                                <select
-                                    className="pur-stock-field-control"
-                                    value={paymentStatus}
-                                    onChange={(e) => {
-                                        const nextStatus = e.target.value;
-                                        setPaymentStatus(nextStatus);
-                                        if (nextStatus === 'Paid') {
-                                            setPaidAmountInput('');
-                                        }
-                                    }}
+                            <div className="pur-stock-field-group" ref={paymentStatusDropdownRef}>
+                                <button
+                                    type="button"
+                                    className={`pur-stock-select-trigger ${paymentStatusDropdownOpen ? 'is-open' : ''}`}
+                                    onClick={() => setPaymentStatusDropdownOpen(prev => !prev)}
                                 >
-                                    <option value="Paid">Paid</option>
-                                    <option value="Due">Due</option>
-                                </select>
-                                <label className="pur-stock-floating-label">Payment Status</label>
+                                    <span className="pur-stock-selected-label">{paymentStatus}</span>
+                                    <i className={`fa-solid ${paymentStatusDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} pur-stock-chevron`}></i>
+                                </button>
+                                <label className={`pur-stock-floating-label pur-stock-label-notched ${paymentStatusDropdownOpen ? 'is-focused' : ''}`}>Payment Status</label>
+
+                                {paymentStatusDropdownOpen && (
+                                    <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
+                                        {['Paid', 'Due'].map((statusOpt) => (
+                                            <SlidingSelectOption
+                                                key={statusOpt}
+                                                className={`pur-stock-dropdown-item ${paymentStatus === statusOpt ? 'is-active' : ''}`}
+                                                onClick={() => {
+                                                    setPaymentStatus(statusOpt);
+                                                    if (statusOpt === 'Paid') {
+                                                        setPaidAmountInput('');
+                                                    }
+                                                    setPaymentStatusDropdownOpen(false);
+                                                }}
+                                                label={statusOpt}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             {paymentStatus === 'Due' && (
@@ -1264,17 +1282,32 @@ export default function Purchase() {
                                 </div>
                             )}
 
-                            <div className="pur-stock-field-group">
-                                <select
-                                    className="pur-stock-field-control"
-                                    value={paymentMode}
-                                    onChange={(e) => setPaymentMode(e.target.value)}
+                            <div className="pur-stock-field-group" ref={paymentModeDropdownRef}>
+                                <button
+                                    type="button"
+                                    className={`pur-stock-select-trigger ${paymentModeDropdownOpen ? 'is-open' : ''}`}
+                                    onClick={() => setPaymentModeDropdownOpen(prev => !prev)}
                                 >
-                                    <option value="Cash">Cash</option>
-                                    <option value="UPI">UPI</option>
-                                    <option value="Bank">Bank</option>
-                                </select>
-                                <label className="pur-stock-floating-label">Payment Mode</label>
+                                    <span className="pur-stock-selected-label">{paymentMode}</span>
+                                    <i className={`fa-solid ${paymentModeDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} pur-stock-chevron`}></i>
+                                </button>
+                                <label className={`pur-stock-floating-label pur-stock-label-notched ${paymentModeDropdownOpen ? 'is-focused' : ''}`}>Payment Mode</label>
+
+                                {paymentModeDropdownOpen && (
+                                    <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
+                                        {['Cash', 'UPI', 'Bank'].map((modeOpt) => (
+                                            <SlidingSelectOption
+                                                key={modeOpt}
+                                                className={`pur-stock-dropdown-item ${paymentMode === modeOpt ? 'is-active' : ''}`}
+                                                onClick={() => {
+                                                    setPaymentMode(modeOpt);
+                                                    setPaymentModeDropdownOpen(false);
+                                                }}
+                                                label={modeOpt}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="pur-stock-field-group pur-stock-summary-group">
