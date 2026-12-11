@@ -1332,10 +1332,10 @@ export default function Purchase() {
                                     <tr>
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>ITEMS</th>
+                                        {/* <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th> */}
+                                        {/* <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>ITEMS</th> */}
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>TOTAL</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS / DUE</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
                                         <th className="pur-stock-th" style={{ textAlign: "right", whiteSpace: 'nowrap' }}>ACTIONS</th>
                                     </tr>
                                 </thead>
@@ -1348,8 +1348,8 @@ export default function Purchase() {
                                                 <tr key={item?._id || item?.id || index}>
                                                     <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
                                                     <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName}</td>
-                                                    <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td>
-                                                    <td className="pur-stock-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td>
+                                                    {/* <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td> */}
+                                                    {/* <td className="pur-stock-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td> */}
                                                     <td className="pur-stock-td" data-label="Total" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
                                                     <td className="pur-stock-td" data-label="Status / Due" style={{ whiteSpace: 'nowrap' }}>
                                                         {fin.status === 'Paid' ? (
