@@ -743,9 +743,9 @@ export default function Purchase() {
                                         style={{
                                             flex: 1,
                                             cursor: 'pointer',
-                                            background: '#fef08a',
-                                            color: '#854d0e',
-                                            border: '2px dotted #eab308',
+                                            background: '#f6f9ff',
+                                            color: '#6381ae',
+                                            border: '1px dotted #6381ae',
                                             borderRadius: '10px',
                                             padding: '10px 14px',
                                             fontWeight: 700
@@ -779,7 +779,7 @@ export default function Purchase() {
                 return (
                     <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
-                            <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Pay / Edit Due</h3>
+                            <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Pay Due</h3>
                             <p style={{ margin: '6px 0' }}><strong>Supplier:</strong> {dueModalPurchase.supplierName} ({dueModalPurchase.supplierBillNo})</p>
                             <p style={{ margin: '6px 0' }}><strong>Total:</strong> ₹{dueFin.total.toFixed(2)} | <strong>Paid:</strong> ₹{dueFin.paid.toFixed(2)}</p>
                             <p style={{ margin: '6px 0 14px' }}><strong>Pending Due:</strong> <span style={{ color: '#b91c1c', fontWeight: 700 }}>₹{dueFin.due.toFixed(2)}</span></p>
