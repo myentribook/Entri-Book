@@ -68,16 +68,16 @@ function SlidingSelectOption({ label, className = '', onClick, style = {} }) {
     return (
         <div
             ref={containerRef}
-            className={`${className} ${slidePx > 0 ? 'can-slide-left' : ''}`}
+            className={`${className} ${slidePx > 0 ? 'pur-can-slide-left' : ''}`}
             style={{
                 ...style,
                 overflow: 'hidden',
                 whiteSpace: 'nowrap',
-                '--slide-left-distance': `-${slidePx}px`,
+                '--pur-slide-left-distance': `-${slidePx}px`,
             }}
             onClick={onClick}
         >
-            <span ref={textRef} className="purchase-sliding-option-text">
+            <span ref={textRef} className="pur-stock-slide-label">
                 {label}
             </span>
         </div>
@@ -671,14 +671,14 @@ export default function Purchase() {
     };
 
     return (
-        <div className="bill-mgr-wrapper">
+        <div className="pur-stock-shell">
             <Toaster />
 
-            {/* Modal Setup - Controlled via selectedView state */}
+            {/* Detail Modal - Controlled via selectedView state */}
             {selectedView && (() => {
                 const viewFin = getPurchaseFinancials(selectedView);
                 return (
-                    <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                    <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '420px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                             <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
                             <>
@@ -746,8 +746,9 @@ export default function Purchase() {
                                         Pay Due
                                     </button>
                                 )}
-                                <button 
-                                    className="bill-mgr-btn bill-mgr-btn-primary" 
+                                <button
+                                    type="button"
+                                    className="pur-stock-action-btn pur-stock-btn-primary"
                                     style={{ flex: 1, cursor: 'pointer' }}
                                     onClick={() => setSelectedView(null)}
                                 >
@@ -763,27 +764,27 @@ export default function Purchase() {
             {dueModalPurchase && (() => {
                 const dueFin = getPurchaseFinancials(dueModalPurchase);
                 return (
-                    <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+                    <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                             <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Pay / Edit Due</h3>
                             <p style={{ margin: '6px 0' }}><strong>Supplier:</strong> {dueModalPurchase.supplierName} ({dueModalPurchase.supplierBillNo})</p>
                             <p style={{ margin: '6px 0' }}><strong>Total:</strong> ₹{dueFin.total.toFixed(2)} | <strong>Paid:</strong> ₹{dueFin.paid.toFixed(2)}</p>
                             <p style={{ margin: '6px 0 14px' }}><strong>Pending Due:</strong> <span style={{ color: '#b91c1c', fontWeight: 700 }}>₹{dueFin.due.toFixed(2)}</span></p>
 
-                            <div className="bill-mgr-input-group" style={{ marginBottom: '12px' }}>
+                            <div className="pur-stock-field-group" style={{ marginBottom: '12px' }}>
                                 <input
                                     type="number"
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={payDueAmount}
                                     onChange={(e) => setPayDueAmount(e.target.value)}
                                     placeholder=" "
                                 />
-                                <label className="bill-mgr-label">Pay Amount (₹)</label>
+                                <label className="pur-stock-floating-label">Pay Amount (₹)</label>
                             </div>
 
-                            <div className="bill-mgr-input-group" style={{ marginBottom: '12px' }}>
+                            <div className="pur-stock-field-group" style={{ marginBottom: '12px' }}>
                                 <select
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={payDueMode}
                                     onChange={(e) => setPayDueMode(e.target.value)}
                                 >
@@ -791,17 +792,17 @@ export default function Purchase() {
                                     <option value="UPI">UPI</option>
                                     <option value="Bank">Bank</option>
                                 </select>
-                                <label className="bill-mgr-label">Payment Mode</label>
+                                <label className="pur-stock-floating-label">Payment Mode</label>
                             </div>
 
-                            <div className="bill-mgr-input-group" style={{ marginBottom: '16px' }}>
+                            <div className="pur-stock-field-group" style={{ marginBottom: '16px' }}>
                                 <input
                                     type="date"
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={payDueDate}
                                     onChange={(e) => setPayDueDate(e.target.value)}
                                 />
-                                <label className="bill-mgr-label">Paid Date</label>
+                                <label className="pur-stock-floating-label">Paid Date</label>
                             </div>
 
                             <div style={{ display: 'flex', gap: '10px' }}>
@@ -823,7 +824,7 @@ export default function Purchase() {
                                 </button>
                                 <button
                                     type="button"
-                                    className="bill-mgr-btn bill-mgr-btn-view"
+                                    className="pur-stock-action-btn pur-stock-btn-detail"
                                     style={{ flex: 1, cursor: 'pointer' }}
                                     onClick={() => setDueModalPurchase(null)}
                                 >
@@ -837,14 +838,14 @@ export default function Purchase() {
 
             {/* Purchase Statement Modal */}
             {statementOpen && (
-                <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100, padding: '16px' }}>
-                    <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '96%', maxWidth: '860px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
-                            <h3 style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Statement</h3>
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="pur-stock-stmt-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100, padding: '16px' }}>
+                    <div id="purchaseStatementPrintableArea" className="pur-stock-stmt-dialog" style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '96%', maxWidth: '860px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
+                        <div className="pur-stock-stmt-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+                            <h3 className="pur-stock-stmt-company" style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Statement</h3>
+                            <div className="pur-stock-stmt-actions pur-stock-no-print" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: 0 }}>
                                 <button
                                     type="button"
-                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                    className="pur-stock-action-btn pur-stock-btn-primary"
                                     style={{ cursor: 'pointer' }}
                                     onClick={handleDownloadStatement}
                                 >
@@ -852,7 +853,7 @@ export default function Purchase() {
                                 </button>
                                 <button
                                     type="button"
-                                    className="bill-mgr-btn bill-mgr-btn-primary"
+                                    className="pur-stock-action-btn pur-stock-btn-primary"
                                     style={{ cursor: 'pointer' }}
                                     onClick={handlePrintStatement}
                                 >
@@ -860,7 +861,7 @@ export default function Purchase() {
                                 </button>
                                 <button
                                     type="button"
-                                    className="bill-mgr-btn bill-mgr-btn-view"
+                                    className="pur-stock-action-btn pur-stock-btn-detail"
                                     style={{ cursor: 'pointer' }}
                                     onClick={() => setStatementOpen(false)}
                                 >
@@ -870,11 +871,11 @@ export default function Purchase() {
                         </div>
 
                         {/* Statement Filters */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
-                            <div className="bill-mgr-input-group" ref={stmtSupplierDropdownRef}>
+                        <div className="pur-stock-stmt-filters pur-stock-no-print" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                            <div className="pur-stock-field-group" ref={stmtSupplierDropdownRef}>
                                 <input
                                     type="text"
-                                    className="bill-mgr-input bill-mgr-combo-input"
+                                    className="pur-stock-field-control pur-stock-combo-control"
                                     value={stmtSupplierInput}
                                     onFocus={() => setStmtSupplierDropdownOpen(true)}
                                     onChange={(e) => {
@@ -887,17 +888,17 @@ export default function Purchase() {
                                 <button
                                     type="button"
                                     aria-label="Toggle supplier dropdown"
-                                    className="bill-mgr-combo-toggle-btn"
+                                    className="pur-stock-combo-btn"
                                     onClick={() => setStmtSupplierDropdownOpen(prev => !prev)}
                                 >
                                     <i className={`fa-solid ${stmtSupplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
                                 </button>
-                                <label className="bill-mgr-label">Supplier</label>
+                                <label className="pur-stock-floating-label">Supplier</label>
 
                                 {stmtSupplierDropdownOpen && (
-                                    <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+                                    <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
                                         <SlidingSelectOption
-                                            className={`bill-mgr-custom-option ${stmtSupplier === 'ALL' && !stmtSupplierInput ? 'is-active' : ''}`}
+                                            className={`pur-stock-dropdown-item ${stmtSupplier === 'ALL' && !stmtSupplierInput ? 'is-active' : ''}`}
                                             onClick={() => {
                                                 setStmtSupplier('ALL');
                                                 setStmtSupplierInput('');
@@ -908,7 +909,7 @@ export default function Purchase() {
                                         {filteredStmtSuppliersList.length > 0 ? filteredStmtSuppliersList.map((name, idx) => (
                                             <SlidingSelectOption
                                                 key={`${name}-${idx}`}
-                                                className={`bill-mgr-custom-option ${stmtSupplier === name || stmtSupplierInput === name ? 'is-active' : ''}`}
+                                                className={`pur-stock-dropdown-item ${stmtSupplier === name || stmtSupplierInput === name ? 'is-active' : ''}`}
                                                 onClick={() => {
                                                     setStmtSupplier(name);
                                                     setStmtSupplierInput(name);
@@ -917,34 +918,34 @@ export default function Purchase() {
                                                 label={name}
                                             />
                                         )) : (
-                                            <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                            <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
                                                 No matching supplier
                                             </div>
                                         )}
                                     </div>
                                 )}
                             </div>
-                            <div className="bill-mgr-input-group">
+                            <div className="pur-stock-field-group">
                                 <input
                                     type="date"
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={stmtFromDate}
                                     onChange={(e) => setStmtFromDate(e.target.value)}
                                 />
-                                <label className="bill-mgr-label">From Date</label>
+                                <label className="pur-stock-floating-label">From Date</label>
                             </div>
-                            <div className="bill-mgr-input-group">
+                            <div className="pur-stock-field-group">
                                 <input
                                     type="date"
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={stmtToDate}
                                     onChange={(e) => setStmtToDate(e.target.value)}
                                 />
-                                <label className="bill-mgr-label">To Date</label>
+                                <label className="pur-stock-floating-label">To Date</label>
                             </div>
-                            <div className="bill-mgr-input-group">
+                            <div className="pur-stock-field-group">
                                 <select
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={stmtStatus}
                                     onChange={(e) => setStmtStatus(e.target.value)}
                                 >
@@ -952,7 +953,7 @@ export default function Purchase() {
                                     <option value="Paid">Paid</option>
                                     <option value="Due">Due</option>
                                 </select>
-                                <label className="bill-mgr-label">Status</label>
+                                <label className="pur-stock-floating-label">Status</label>
                             </div>
                         </div>
 
@@ -973,17 +974,17 @@ export default function Purchase() {
                         </div>
 
                         {/* Statement Table */}
-                        <div className="bill-mgr-table-wrapper" style={{ margin: 0 }}>
-                            <table className="bill-mgr-table">
+                        <div className="pur-stock-table-scroll pur-stock-stmt-bills-table" style={{ margin: 0 }}>
+                            <table className="pur-stock-grid-table">
                                 <thead>
                                     <tr>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>BILL AMOUNT</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>PAID AMOUNT</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>DUE AMOUNT</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL AMOUNT</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>PAID AMOUNT</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DUE AMOUNT</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -991,13 +992,13 @@ export default function Purchase() {
                                         const fin = getPurchaseFinancials(row);
                                         return (
                                             <tr key={row?._id || row?.id || idx}>
-                                                <td className="bill-mgr-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
-                                                <td className="bill-mgr-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName}</td>
-                                                <td className="bill-mgr-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo}</td>
-                                                <td className="bill-mgr-td" data-label="Bill Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
-                                                <td className="bill-mgr-td" data-label="Paid Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.paid.toFixed(2)}</td>
-                                                <td className="bill-mgr-td" data-label="Due Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.due.toFixed(2)}</td>
-                                                <td className="bill-mgr-td" data-label="Status" style={{ whiteSpace: 'nowrap' }}>
+                                                <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
+                                                <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName}</td>
+                                                <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo}</td>
+                                                <td className="pur-stock-td" data-label="Bill Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
+                                                <td className="pur-stock-td" data-label="Paid Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.paid.toFixed(2)}</td>
+                                                <td className="pur-stock-td" data-label="Due Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.due.toFixed(2)}</td>
+                                                <td className="pur-stock-td" data-label="Status" style={{ whiteSpace: 'nowrap' }}>
                                                     <span style={{
                                                         padding: '2px 8px',
                                                         borderRadius: '999px',
@@ -1014,8 +1015,8 @@ export default function Purchase() {
                                         );
                                     }) : (
                                         <tr>
-                                            <td colSpan="7" className="bill-mgr-td bill-mgr-empty-cell">
-                                                <div className="bill-mgr-empty-state">
+                                            <td colSpan="7" className="pur-stock-td pur-stock-empty-td">
+                                                <div className="pur-stock-empty-box">
                                                     <i className="fa-regular fa-file-lines"></i>
                                                     <span>No statement records found</span>
                                                 </div>
@@ -1032,28 +1033,28 @@ export default function Purchase() {
             {loading ? <Loader /> : (
                 <>
                     {/* Left-Aligned Header Section */}
-                    <div className="bill-mgr-header-left">
-                        <div className="bill-mgr-badge-icon">
+                    <div className="pur-stock-header">
+                        {/* <div className="pur-stock-badge">
                             <i className="fa-solid fa-file-invoice"></i>
-                        </div>
-                        <div className="bill-mgr-title-group">
-                            <h1 className="bill-mgr-title">Purchase Management</h1>
-                            <p className="bill-mgr-subtitle">
-                                Create, manage, and track your supplier purchases and stock inventories seamlessly. 
+                        </div> */}
+                        <div className="pur-stock-title-group">
+                            <h1 className="pur-stock-title">Purchase Management</h1>
+                            <p className="pur-stock-subtitle">
+                                Create, manage, and track your supplier purchases and stock inventories seamlessly.
                             </p>
-                            <p className="bill-mgr-subtitle">
-                               Read it before create purchases - Don't enter the weight for bottled items, and put the price of 1 piece with GST. 
+                            <p className="pur-stock-subtitle">
+                                Read it before create purchases - Don't enter the weight for bottled items, and put the price of 1 piece with GST.
                             </p>
                         </div>
                     </div>
 
                     {/* Main Card */}
-                    <div className="bill-mgr-card">
-                        <div className="bill-mgr-grid-form">
-                            <div className="bill-mgr-input-group" ref={supplierDropdownRef}>
+                    <div className="pur-stock-card">
+                        <div className="pur-stock-form-grid">
+                            <div className="pur-stock-field-group" ref={supplierDropdownRef}>
                                 <input
                                     type="text"
-                                    className="bill-mgr-input bill-mgr-combo-input"
+                                    className="pur-stock-field-control pur-stock-combo-control"
                                     value={supplierName}
                                     onFocus={() => setSupplierDropdownOpen(true)}
                                     onChange={(e) => {
@@ -1065,19 +1066,19 @@ export default function Purchase() {
                                 <button
                                     type="button"
                                     aria-label="Toggle supplier dropdown"
-                                    className="bill-mgr-combo-toggle-btn"
+                                    className="pur-stock-combo-btn"
                                     onClick={() => setSupplierDropdownOpen(prev => !prev)}
                                 >
                                     <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
                                 </button>
-                                <label className="bill-mgr-label">Supplier Name</label>
+                                <label className="pur-stock-floating-label">Supplier Name</label>
 
                                 {supplierDropdownOpen && (
-                                    <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+                                    <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
                                         {filteredSuppliersList.length > 0 ? filteredSuppliersList.map((name, index) => (
                                             <SlidingSelectOption
                                                 key={`${name}-${index}`}
-                                                className={`bill-mgr-custom-option ${supplierName === name ? 'is-active' : ''}`}
+                                                className={`pur-stock-dropdown-item ${supplierName === name ? 'is-active' : ''}`}
                                                 onClick={() => {
                                                     setSupplierName(name);
                                                     setSupplierDropdownOpen(false);
@@ -1085,51 +1086,51 @@ export default function Purchase() {
                                                 label={name}
                                             />
                                         )) : (
-                                            <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                            <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
                                                 No matching supplier
                                             </div>
                                         )}
                                     </div>
                                 )}
                             </div>
-                            <div className="bill-mgr-input-group">
-                                <input 
-                                    type="text" 
-                                    className="bill-mgr-input" 
-                                    value={supplierBillNo} 
-                                    onChange={(e) => setSupplierBillNo(e.target.value)} 
-                                    placeholder=" " 
+                            <div className="pur-stock-field-group">
+                                <input
+                                    type="text"
+                                    className="pur-stock-field-control"
+                                    value={supplierBillNo}
+                                    onChange={(e) => setSupplierBillNo(e.target.value)}
+                                    placeholder=" "
                                 />
-                                <label className="bill-mgr-label">Supplier Bill No</label>
+                                <label className="pur-stock-floating-label">Supplier Bill No</label>
                             </div>
-                            <div className="bill-mgr-input-group">
+                            <div className="pur-stock-field-group">
                                 <input
                                     type="date"
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={purchaseDate}
                                     onChange={(e) => setPurchaseDate(e.target.value)}
                                 />
-                                <label className="bill-mgr-label">Purchase Date</label>
+                                <label className="pur-stock-floating-label">Purchase Date</label>
                             </div>
                         </div>
 
                         {/* Entry Box */}
-                        <div className="bill-mgr-entry-box">
-                            <div className="bill-mgr-input-group bill-mgr-product-group" ref={dropdownRef}>
+                        <div className="pur-stock-entry-box">
+                            <div className="pur-stock-field-group pur-stock-product-group" ref={dropdownRef}>
                                 <button
                                     type="button"
-                                    className={`bill-mgr-custom-select-btn ${dropdownOpen ? 'is-open' : ''}`}
+                                    className={`pur-stock-select-trigger ${dropdownOpen ? 'is-open' : ''}`}
                                     onClick={() => setDropdownOpen(prev => !prev)}
                                 >
-                                    <span className={selectedProductObj ? 'selected-text' : 'placeholder-text'}>
+                                    <span className={selectedProductObj ? 'pur-stock-selected-label' : 'pur-stock-placeholder-label'}>
                                         {selectedProductObj ? selectedProductObj.name : 'Select Item'}
                                     </span>
-                                    <i className={`fa-solid ${dropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-chevron`}></i>
+                                    <i className={`fa-solid ${dropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} pur-stock-chevron`}></i>
                                 </button>
-                                <label className={`bill-mgr-label bill-mgr-label-static ${dropdownOpen ? 'is-focused' : ''}`}>Product</label>
+                                <label className={`pur-stock-floating-label pur-stock-label-notched ${dropdownOpen ? 'is-focused' : ''}`}>Product</label>
 
                                 {dropdownOpen && (
-                                    <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+                                    <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
                                         <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
                                             <input
                                                 type="text"
@@ -1141,7 +1142,7 @@ export default function Purchase() {
                                             />
                                         </div>
                                         <SlidingSelectOption
-                                            className={`bill-mgr-custom-option ${selectedProductId === '' ? 'is-active' : ''}`}
+                                            className={`pur-stock-dropdown-item ${selectedProductId === '' ? 'is-active' : ''}`}
                                             onClick={() => {
                                                 setSelectedProductId('');
                                                 setProductSearch('');
@@ -1152,7 +1153,7 @@ export default function Purchase() {
                                         {filteredProductsList.length > 0 ? filteredProductsList.map((p, index) => (
                                             <SlidingSelectOption
                                                 key={p?._id || p?.id || index}
-                                                className={`bill-mgr-custom-option ${String(selectedProductId) === String(p?._id) ? 'is-active' : ''}`}
+                                                className={`pur-stock-dropdown-item ${String(selectedProductId) === String(p?._id) ? 'is-active' : ''}`}
                                                 onClick={() => {
                                                     setSelectedProductId(p?._id || '');
                                                     setProductSearch(p?.name || '');
@@ -1161,67 +1162,67 @@ export default function Purchase() {
                                                 label={p?.name || 'Product'}
                                             />
                                         )) : (
-                                            <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                            <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
                                                 No matching item
                                             </div>
                                         )}
                                     </div>
                                 )}
                             </div>
-                            <div className="bill-mgr-input-group">
-                                <input type="number" className="bill-mgr-input" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder=" " />
-                                <label className="bill-mgr-label">Qty</label>
+                            <div className="pur-stock-field-group">
+                                <input type="number" className="pur-stock-field-control" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder=" " />
+                                <label className="pur-stock-floating-label">Qty</label>
                             </div>
-                            <div className="bill-mgr-input-group">
-                                <input type="number" className="bill-mgr-input" value={conversionFactor} onChange={(e) => setConversionFactor(e.target.value)} placeholder=" " />
-                                <label className="bill-mgr-label">Bag Weight</label>
+                            <div className="pur-stock-field-group">
+                                <input type="number" className="pur-stock-field-control" value={conversionFactor} onChange={(e) => setConversionFactor(e.target.value)} placeholder=" " />
+                                <label className="pur-stock-floating-label">Bag Weight</label>
                             </div>
-                            <div className="bill-mgr-input-group">
-                                <input type="number" className="bill-mgr-input" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder=" " />
-                                <label className="bill-mgr-label">Price</label>
+                            <div className="pur-stock-field-group">
+                                <input type="number" className="pur-stock-field-control" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder=" " />
+                                <label className="pur-stock-floating-label">Price</label>
                             </div>
-                            <div className="bill-mgr-input-group">
-                                <input 
-                                    type="text" 
-                                    className="bill-mgr-input bill-mgr-amount-input" 
-                                    readOnly 
-                                    value={hasActiveAmount ? computedAmount : ""} 
-                                    placeholder={hasActiveAmount ? "" : "0.00"} 
+                            <div className="pur-stock-field-group">
+                                <input
+                                    type="text"
+                                    className="pur-stock-field-control pur-stock-amount-control"
+                                    readOnly
+                                    value={hasActiveAmount ? computedAmount : ""}
+                                    placeholder={hasActiveAmount ? "" : "0.00"}
                                 />
-                                <label className="bill-mgr-label">Amount</label>
+                                <label className="pur-stock-floating-label">Amount</label>
                             </div>
-                            <button className="bill-mgr-btn bill-mgr-btn-primary" onClick={handleAddTemp}>
+                            <button type="button" className="pur-stock-action-btn pur-stock-btn-primary" onClick={handleAddTemp}>
                                 <i className="fa-solid fa-plus"></i> Add
                             </button>
                         </div>
 
                         {/* Temp Items Table */}
-                        <div className="bill-mgr-table-wrapper">
-                            <table className="bill-mgr-table">
+                        <div className="pur-stock-table-scroll">
+                            <table className="pur-stock-grid-table">
                                 <thead>
                                     <tr>
-                                        <th className="bill-mgr-th">PRODUCT</th>
-                                        <th className="bill-mgr-th">QTY</th>
-                                        <th className="bill-mgr-th">CONV. F.</th>
-                                        <th className="bill-mgr-th">PRICE</th>
-                                        <th className="bill-mgr-th">TOTAL</th>
+                                        <th className="pur-stock-th">PRODUCT</th>
+                                        <th className="pur-stock-th">QTY</th>
+                                        <th className="pur-stock-th">CONV. F.</th>
+                                        <th className="pur-stock-th">PRICE</th>
+                                        <th className="pur-stock-th">TOTAL</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {tempItems.length > 0 ? tempItems.map((item, idx) => (
                                         <tr key={item?.product || idx}>
-                                            <td className="bill-mgr-td" data-label="Product">{item.productName}</td>
-                                            <td className="bill-mgr-td" data-label="Qty">{item.quantity}</td>
-                                            <td className="bill-mgr-td" data-label="Conv. F.">{item.conversionFactor}</td>
-                                            <td className="bill-mgr-td" data-label="Price">{item.purchasePrice}</td>
-                                            <td className="bill-mgr-td" data-label="Total">{(Number(item.amount) || 0).toFixed(2)}</td>
+                                            <td className="pur-stock-td" data-label="Product">{item.productName}</td>
+                                            <td className="pur-stock-td" data-label="Qty">{item.quantity}</td>
+                                            <td className="pur-stock-td" data-label="Conv. F.">{item.conversionFactor}</td>
+                                            <td className="pur-stock-td" data-label="Price">{item.purchasePrice}</td>
+                                            <td className="pur-stock-td" data-label="Total">{(Number(item.amount) || 0).toFixed(2)}</td>
                                         </tr>
                                     )) : (
                                         <tr>
-                                            <td colSpan="5" className="bill-mgr-td bill-mgr-empty-cell">
-                                                <div className="bill-mgr-empty-state">
+                                            <td colSpan="5" className="pur-stock-td pur-stock-empty-td">
+                                                <div className="pur-stock-empty-box">
                                                     <i className="fa-regular fa-file-lines"></i>
-                                                    <span>No items added yet</span>
+                                                    <span>No items added</span>
                                                 </div>
                                             </td>
                                         </tr>
@@ -1231,10 +1232,10 @@ export default function Purchase() {
                         </div>
 
                         {/* Payment Status (Paid / Due) & Due Calculation */}
-                        <div className="bill-mgr-grid-form" style={{ marginTop: '14px' }}>
-                            <div className="bill-mgr-input-group">
+                        <div className="pur-stock-form-grid pur-stock-payment-grid" style={{ marginTop: '14px' }}>
+                            <div className="pur-stock-field-group">
                                 <select
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={paymentStatus}
                                     onChange={(e) => {
                                         const nextStatus = e.target.value;
@@ -1247,25 +1248,25 @@ export default function Purchase() {
                                     <option value="Paid">Paid</option>
                                     <option value="Due">Due</option>
                                 </select>
-                                <label className="bill-mgr-label">Payment Status</label>
+                                <label className="pur-stock-floating-label">Payment Status</label>
                             </div>
 
                             {paymentStatus === 'Due' && (
-                                <div className="bill-mgr-input-group">
+                                <div className="pur-stock-field-group">
                                     <input
                                         type="number"
-                                        className="bill-mgr-input"
+                                        className="pur-stock-field-control"
                                         value={paidAmountInput}
                                         onChange={(e) => setPaidAmountInput(e.target.value)}
                                         placeholder=" "
                                     />
-                                    <label className="bill-mgr-label">Paid Amount (₹)</label>
+                                    <label className="pur-stock-floating-label">Paid Amount (₹)</label>
                                 </div>
                             )}
 
-                            <div className="bill-mgr-input-group">
+                            <div className="pur-stock-field-group">
                                 <select
-                                    className="bill-mgr-input"
+                                    className="pur-stock-field-control"
                                     value={paymentMode}
                                     onChange={(e) => setPaymentMode(e.target.value)}
                                 >
@@ -1273,70 +1274,69 @@ export default function Purchase() {
                                     <option value="UPI">UPI</option>
                                     <option value="Bank">Bank</option>
                                 </select>
-                                <label className="bill-mgr-label">Payment Mode</label>
+                                <label className="pur-stock-floating-label">Payment Mode</label>
                             </div>
 
-                            <div className="bill-mgr-input-group">
+                            <div className="pur-stock-field-group pur-stock-summary-group">
                                 <input
                                     type="text"
-                                    className="bill-mgr-input bill-mgr-amount-input"
+                                    className="pur-stock-field-control pur-stock-amount-control pur-stock-summary-input"
                                     readOnly
                                     value={`Total: ₹${tempBillTotal.toFixed(2)} | Due: ₹${previewDue.toFixed(2)}`}
                                 />
-                                <label className="bill-mgr-label">Bill & Due Summary</label>
+                                <label className="pur-stock-floating-label">Bill & Due Summary</label>
                             </div>
                         </div>
 
                         {/* Save Purchase Wrapper */}
-                        <div className="bill-mgr-save-wrapper">
-                            <button className="bill-mgr-save-btn" onClick={handleSavePurchase}>
+                        <div className="pur-stock-save-bar">
+                            <button type="button" className="pur-stock-save-btn" onClick={handleSavePurchase}>
                                 Save Purchase &rarr;
                             </button>
                         </div>
                     </div>
 
                     {/* Integrated History & Search Card */}
-                    <div className="bill-mgr-card">
-                        <div className="bill-mgr-card-top-bar">
-                            <div className="bill-mgr-section-header">
-                                <span className="bill-mgr-section-icon">
+                    <div className="pur-stock-card">
+                        <div className="pur-stock-card-top">
+                            <div className="pur-stock-section-heading">
+                                <span className="pur-stock-section-icon">
                                     <i className="fa-solid fa-clock-rotate-left"></i>
                                 </span>
                                 <span>History</span>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <div className="pur-stock-toolbar">
                                 <button
                                     type="button"
-                                    className="bill-mgr-btn bill-mgr-btn-primary"
-                                    style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                    className="pur-stock-statement-trigger"
                                     onClick={() => setStatementOpen(true)}
                                 >
                                     <i className="fa-solid fa-file-lines"></i> Purchase Statement
                                 </button>
-                                <div className="bill-mgr-search-box">
-                                    <i className="fa-solid fa-magnifying-glass bill-mgr-search-icon"></i>
-                                    <input 
-                                        type="text" 
-                                        placeholder="Search purchase..." 
-                                        value={keyword} 
-                                        onChange={(e) => setKeyword(e.target.value)} 
-                                        className="bill-mgr-search-input"
+                                <div className="pur-stock-search-wrap">
+                                    <i className="fa-solid fa-magnifying-glass pur-stock-search-icon"></i>
+                                    <input
+                                        type="text"
+                                        placeholder="Search purchase..."
+                                        value={keyword}
+                                        onChange={(e) => setKeyword(e.target.value)}
+                                        className="pur-stock-search-input"
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bill-mgr-table-wrapper" style={{ margin: 0, overflowX: 'auto' }}>
-                            <table className="bill-mgr-table" style={{ minWidth: '720px' }}>
+                        <div className="pur-stock-table-scroll" style={{ margin: 0, overflowX: 'auto' }}>
+                            <table className="pur-stock-grid-table" style={{ minWidth: '720px' }}>
                                 <thead>
                                     <tr>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>ITEMS</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>TOTAL</th>
-                                        <th className="bill-mgr-th" style={{ whiteSpace: 'nowrap' }}>STATUS / DUE</th>
-                                        <th className="bill-mgr-th" style={{ textAlign: "right", whiteSpace: 'nowrap' }}>ACTIONS</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>ITEMS</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>TOTAL</th>
+                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS / DUE</th>
+                                        <th className="pur-stock-th" style={{ textAlign: "right", whiteSpace: 'nowrap' }}>ACTIONS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1346,12 +1346,12 @@ export default function Purchase() {
                                             const fin = getPurchaseFinancials(item);
                                             return (
                                                 <tr key={item?._id || item?.id || index}>
-                                                    <td className="bill-mgr-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
-                                                    <td className="bill-mgr-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName}</td>
-                                                    <td className="bill-mgr-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td>
-                                                    <td className="bill-mgr-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td>
-                                                    <td className="bill-mgr-td" data-label="Total" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
-                                                    <td className="bill-mgr-td" data-label="Status / Due" style={{ whiteSpace: 'nowrap' }}>
+                                                    <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
+                                                    <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName}</td>
+                                                    <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td>
+                                                    <td className="pur-stock-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td>
+                                                    <td className="pur-stock-td" data-label="Total" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
+                                                    <td className="pur-stock-td" data-label="Status / Due" style={{ whiteSpace: 'nowrap' }}>
                                                         {fin.status === 'Paid' ? (
                                                             <span style={{
                                                                 padding: '2px 8px',
@@ -1378,8 +1378,8 @@ export default function Purchase() {
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="bill-mgr-td bill-mgr-action-td" data-label="Actions" style={{ whiteSpace: 'nowrap' }}>
-                                                        <button type="button" className="bill-mgr-btn bill-mgr-btn-view" onClick={() => setSelectedView(item)}>
+                                                    <td className="pur-stock-td pur-stock-action-td" data-label="Actions" style={{ whiteSpace: 'nowrap' }}>
+                                                        <button type="button" className="pur-stock-action-btn pur-stock-btn-detail" onClick={() => setSelectedView(item)}>
                                                             <i className="fa-solid fa-eye"></i> Detail
                                                         </button>
                                                     </td>
@@ -1387,8 +1387,8 @@ export default function Purchase() {
                                             );
                                         }) : (
                                             <tr>
-                                                <td colSpan="7" className="bill-mgr-td bill-mgr-empty-cell">
-                                                    <div className="bill-mgr-empty-state">
+                                                <td colSpan="7" className="pur-stock-td pur-stock-empty-td">
+                                                    <div className="pur-stock-empty-box">
                                                         <i className="fa-regular fa-file-lines"></i>
                                                         <span>No purchase found</span>
                                                     </div>
