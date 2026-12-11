@@ -1407,7 +1407,9 @@ export default function Purchase() {
                                                                 background: '#fee2e2',
                                                                 color: '#991b1b'
                                                             }}>
-                                                                Due: ₹{fin.due.toFixed(2)}
+                                                            {/* ₹{fin.due.toFixed(2)} */}
+                                                            
+                                                            ₹{fin.due}
                                                             </span>
                                                         )}
                                                     </td>
