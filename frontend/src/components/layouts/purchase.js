@@ -424,6 +424,7 @@ export default function Purchase() {
                           const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
                           const billNo = item?.supplierBillNo || '-';
                           const dateStr = formatDisplayDate(item?.purchaseDate || item?.createdAt);
+                          const paymentMode = item?.paymentMode
 
                           return `
                               <tr>
@@ -433,6 +434,7 @@ export default function Purchase() {
                                   </td>
                                   <td class="tpl-num">₹${fin.total.toFixed(2)}</td>
                                   <td class="tpl-num">₹${fin.paid.toFixed(2)}</td>
+                                  <td class="tpl-num">₹${paymentMode}</td>
                                   <td class="tpl-num">₹${fin.due.toFixed(2)}</td>
                               </tr>
                           `;
@@ -449,6 +451,7 @@ export default function Purchase() {
                                 <th class="tpl-left">Description</th>
                                 <th class="tpl-num">Total</th>
                                 <th class="tpl-num">Paid</th>
+                                <th class="tpl-left">payment</th>
                                 <th class="tpl-num">Due</th>
                             </tr>
                         </thead>
