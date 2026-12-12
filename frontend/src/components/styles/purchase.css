@@ -1038,6 +1038,11 @@
         white-space: normal !important;
     }
 
+    .pur-stock-td > *:last-child {
+        margin-left: auto;
+        text-align: right;
+    }
+
     .pur-stock-grid-table tbody tr td:last-child,
     .pur-stock-td.pur-stock-action-td {
         border-bottom: none !important;
@@ -1052,7 +1057,7 @@
         color: var(--pur-text-muted);
         text-align: left;
         flex-shrink: 0;
-        margin-right: 12px;
+        margin-right: auto;
     }
 
     .pur-stock-btn-detail {
