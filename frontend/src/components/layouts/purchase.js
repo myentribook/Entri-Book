@@ -21,9 +21,10 @@ const formatDisplayDate = (dateValue) => {
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+// Purchase record date always comes from MongoDB/Mongoose createdAt.
 const getRecordDateValue = (item) => {
     if (!item || typeof item !== 'object') return '';
-    return item.purchaseDate || item.createdAt || '';
+    return item.createdAt || '';
 };
 
 const getPurchaseFinancials = (item) => {
@@ -129,7 +130,6 @@ export default function Purchase() {
 
     const [supplierName, setSupplierName] = useState('');
     const [supplierBillNo, setSupplierBillNo] = useState('');
-    const [purchaseDate, setPurchaseDate] = useState(getTodayDateInput);
     const [paymentStatus, setPaymentStatus] = useState('Paid');
     const [paidAmountInput, setPaidAmountInput] = useState('');
     const [paymentMode, setPaymentMode] = useState('Cash');
@@ -173,7 +173,6 @@ export default function Purchase() {
         if (isAuthenticated === false) {
             setSupplierName('');
             setSupplierBillNo('');
-            setPurchaseDate(getTodayDateInput());
             setPaymentStatus('Paid');
             setPaidAmountInput('');
             setPaymentMode('Cash');
@@ -289,7 +288,6 @@ export default function Purchase() {
         const purchaseData = {
             supplierName,
             supplierBillNo,
-            purchaseDate: purchaseDate || getTodayDateInput(),
             paymentStatus: finalStatus,
             paidAmount: computedPaid,
             dueAmount: computedDue,
@@ -310,7 +308,6 @@ export default function Purchase() {
         setTempItems([]);
         setSupplierName('');
         setSupplierBillNo('');
-        setPurchaseDate(getTodayDateInput());
         setPaymentStatus('Paid');
         setPaidAmountInput('');
         setPaymentMode('Cash');
@@ -1139,15 +1136,6 @@ export default function Purchase() {
                                     placeholder=" "
                                 />
                                 <label className="pur-stock-floating-label">Supplier Bill No</label>
-                            </div>
-                            <div className="pur-stock-field-group">
-                                <input
-                                    type="date"
-                                    className="pur-stock-field-control"
-                                    value={purchaseDate}
-                                    onChange={(e) => setPurchaseDate(e.target.value)}
-                                />
-                                <label className="pur-stock-floating-label">Purchase Date</label>
                             </div>
                         </div>
 
