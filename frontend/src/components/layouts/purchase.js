@@ -381,7 +381,7 @@ export default function Purchase() {
         if (stmtStatus !== 'ALL' && fin.status !== stmtStatus) {
             return false;
         }
-        const rawDate = item?.purchaseDate || item?.createdAt;
+        const rawDate = item?.purchaseDate;
         if (rawDate && (stmtFromDate || stmtToDate)) {
             const itemTime = new Date(rawDate).setHours(0, 0, 0, 0);
             if (stmtFromDate) {
@@ -423,7 +423,7 @@ export default function Purchase() {
                           const fin = getPurchaseFinancials(item);
                           const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
                           const billNo = item?.supplierBillNo || '-';
-                          const dateStr = formatDisplayDate(item?.purchaseDate || item?.createdAt);
+                          const dateStr = formatDisplayDate(item?.purchaseDate);
                           const paymentMode = item?.paymentMode
 
                           return `
@@ -698,7 +698,7 @@ export default function Purchase() {
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '420px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                             <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
                             <>
-                                <p><strong>Date:</strong> {formatDisplayDate(selectedView.purchaseDate || selectedView.createdAt)}</p>
+                                <p><strong>Date:</strong> {formatDisplayDate(selectedView.purchaseDate)}</p>
                                 <p><strong>Supplier:</strong> {selectedView.supplierName}</p>
                                 <p><strong>Bill No:</strong> {selectedView.supplierBillNo}</p>
                                 <p><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>
@@ -1008,7 +1008,7 @@ export default function Purchase() {
                                         const fin = getPurchaseFinancials(row);
                                         return (
                                             <tr key={row?._id || row?.id || idx}>
-                                                <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
+                                                <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(row?.purchaseDate)}</td>
                                                 <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName}</td>
                                                 <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo}</td>
                                                 <td className="pur-stock-td" data-label="Bill Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
@@ -1382,7 +1382,7 @@ export default function Purchase() {
                                             const fin = getPurchaseFinancials(item);
                                             return (
                                                 <tr key={item?._id || item?.id || index}>
-                                                    <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
+                                                    <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate)}</td>
                                                     <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName}</td>
                                                     {/* <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td> */}
                                                     {/* <td className="pur-stock-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td> */}

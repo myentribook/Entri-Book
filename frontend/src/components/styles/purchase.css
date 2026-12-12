@@ -1009,10 +1009,10 @@
     .pur-stock-grid-table tbody tr {
         background: var(--pur-card-bg);
         border: 1px solid var(--pur-border-light);
-        border-radius: 12px;
-        padding: 10px 12px;
-        margin-bottom: 10px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        border-radius: 14px;
+        padding: 8px 16px;
+        margin-bottom: 14px;
+        box-shadow: var(--pur-shadow);
     }
 
     .pur-stock-grid-table tbody tr:hover {
@@ -1027,11 +1027,12 @@
         display: flex !important;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 6px 0 !important;
-        font-size: 0.8rem !important;
+        gap: 16px;
+        padding: 10px 0 !important;
+        font-size: 0.84rem !important;
+        font-weight: 500;
         text-align: right;
-        border-bottom: 1px dashed var(--pur-border-light) !important;
+        border-bottom: 1px solid var(--pur-border-light) !important;
         word-break: break-word;
         overflow-wrap: anywhere;
         white-space: normal !important;
@@ -1040,24 +1041,24 @@
     .pur-stock-grid-table tbody tr td:last-child,
     .pur-stock-td.pur-stock-action-td {
         border-bottom: none !important;
-        padding-bottom: 2px !important;
     }
 
     .pur-stock-td[data-label]::before {
         content: attr(data-label);
-        font-size: 0.68rem;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.5px;
         color: var(--pur-text-muted);
         text-align: left;
         flex-shrink: 0;
+        margin-right: 12px;
     }
 
     .pur-stock-btn-detail {
-        padding: 6px 12px !important;
-        font-size: 0.75rem !important;
-        gap: 5px;
+        padding: 6px 14px !important;
+        font-size: 0.78rem !important;
+        gap: 6px;
         white-space: nowrap;
     }
 
