@@ -419,14 +419,14 @@ export default function Purchase() {
             filteredStatementRows.length === 0
                 ? ''
                 : filteredStatementRows
-                      .map((item) => {
-                          const fin = getPurchaseFinancials(item);
-                          const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
-                          const billNo = item?.supplierBillNo || '-';
-                          const dateStr = formatDisplayDate(item?.purchaseDate || item?.createdAt);
-                          const paymentMode = item?.paymentMode
+                    .map((item) => {
+                        const fin = getPurchaseFinancials(item);
+                        const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
+                        const billNo = item?.supplierBillNo || '-';
+                        const dateStr = formatDisplayDate(item?.purchaseDate || item?.createdAt);
+                        const paymentMode = item?.paymentMode
 
-                          return `
+                        return `
                               <tr>
                                   <td>
                                       <div class="tpl-item-main">${supName} • Bill No: ${billNo}</div>
@@ -438,8 +438,8 @@ export default function Purchase() {
                                   <td class="tpl-num">₹${fin.due.toFixed(2)}</td>
                               </tr>
                           `;
-                      })
-                      .join('');
+                    })
+                    .join('');
 
         const statementBodyHtml =
             filteredStatementRows.length === 0
@@ -1410,9 +1410,9 @@ export default function Purchase() {
                                                                 background: '#fee2e2',
                                                                 color: '#991b1b'
                                                             }}>
-                                                            {/* ₹{fin.due.toFixed(2)} */}
-                                                            
-                                                            ₹{fin.due}
+                                                                {/* ₹{fin.due.toFixed(2)} */}
+
+                                                                ₹{fin.due}
                                                             </span>
                                                         )}
                                                     </td>
@@ -1424,15 +1424,15 @@ export default function Purchase() {
                                                 </tr>
                                             );
                                         }) : (
-                                            <tr>
-                                                <td colSpan="7" className="pur-stock-td pur-stock-empty-td">
-                                                    <div className="pur-stock-empty-box">
-                                                        <i className="fa-regular fa-file-lines"></i>
-                                                        <span>No purchase found</span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        )}
+                                        <tr>
+                                            <td colSpan="7" className="pur-stock-td pur-stock-empty-td">
+                                                <div className="pur-stock-empty-box">
+                                                    <i className="fa-regular fa-file-lines"></i>
+                                                    <span>No purchase found</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
                                 </tbody>
                             </table>
                         </div>
