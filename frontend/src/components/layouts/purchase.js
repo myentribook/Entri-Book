@@ -698,7 +698,7 @@ export default function Purchase() {
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '420px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                             <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
                             <>
-                                <p><strong>Date:</strong> {formatDisplayDate(selectedView.purchaseDate || selectedView.createdAt)}</p>
+                                <p><strong>Date:</strong> {formatDisplayDate(selectedView.createdAt)}</p>
                                 <p><strong>Supplier:</strong> {selectedView.supplierName}</p>
                                 <p><strong>Bill No:</strong> {selectedView.supplierBillNo}</p>
                                 <p><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>

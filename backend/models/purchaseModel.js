@@ -64,11 +64,10 @@ const purchaseSchema = new mongoose.Schema({
         trim: true
     },
 
-    purchaseDate: {
-        type: Date,
-        required: true,
-        default: Date.now
-    },
+    // purchaseDate: {
+    //     type: Date,
+    //     required: true,
+    // },
 
     items: {
         type: [purchaseItemSchema],
