@@ -15,32 +15,46 @@ const getTodayDateInput = () => {
 };
 
 const formatDisplayDate = (dateValue) => {
-    if (!dateValue) return '-';
+    if (!dateValue) return '';
     const d = new Date(dateValue);
-    if (Number.isNaN(d.getTime())) return '-';
+    if (Number.isNaN(d.getTime())) return '';
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+const getRecordDateValue = (item) => {
+    if (!item || typeof item !== 'object') return '';
+    return item.purchaseDate || item.createdAt || '';
+};
+
 const getPurchaseFinancials = (item) => {
-    const itemsTotal = (Array.isArray(item?.items) ? item.items : []).reduce(
+    const itemsList = Array.isArray(item?.items) ? item.items : [];
+    const itemsTotal = itemsList.reduce(
         (acc, row) => acc + ((Number(row?.quantity) || 0) * (Number(row?.purchasePrice) || 0)),
         0
     );
-    const total = Number.isFinite(Number(item?.grandTotal)) && Number(item?.grandTotal) > 0
-        ? Number(item.grandTotal)
-        : itemsTotal;
-    const paid = item?.paidAmount !== undefined && item?.paidAmount !== null
+
+    const hasExplicitTotal = item?.grandTotal !== undefined && item?.grandTotal !== null && item?.grandTotal !== '';
+    const total = hasExplicitTotal ? Number(item.grandTotal) : itemsTotal;
+    const safeTotal = Number.isFinite(total) ? total : 0;
+
+    const hasExplicitPaid = item?.paidAmount !== undefined && item?.paidAmount !== null && item?.paidAmount !== '';
+    const paid = hasExplicitPaid
         ? Number(item.paidAmount)
-        : (item?.paymentStatus === 'Due' ? 0 : total);
-    const due = item?.dueAmount !== undefined && item?.dueAmount !== null
+        : (item?.paymentStatus === 'Due' ? 0 : safeTotal);
+    const safePaid = Number.isFinite(paid) ? paid : 0;
+
+    const hasExplicitDue = item?.dueAmount !== undefined && item?.dueAmount !== null && item?.dueAmount !== '';
+    const due = hasExplicitDue
         ? Math.max(0, Number(item.dueAmount))
-        : Math.max(0, total - paid);
-    const status = due <= 0.009 ? 'Paid' : 'Due';
+        : Math.max(0, safeTotal - safePaid);
+    const safeDue = Number.isFinite(due) ? due : 0;
+
+    const status = item?.paymentStatus || (safeDue <= 0.009 ? 'Paid' : 'Due');
 
     return {
-        total: Number(total.toFixed(2)),
-        paid: Number(paid.toFixed(2)),
-        due: Number(due.toFixed(2)),
+        total: Number(safeTotal.toFixed(2)),
+        paid: Number(safePaid.toFixed(2)),
+        due: Number(safeDue.toFixed(2)),
         status
     };
 };
@@ -97,11 +111,11 @@ export default function Purchase() {
     const loggedUserName =
         user && typeof user.name === 'string' && user.name.trim() !== ''
             ? user.name.trim()
-            : 'User';
+            : '';
     const loggedUserGst =
-        user?.gstin || user?.GSTIN || user?.gstNumber || 'N/A';
+        user?.gstin || user?.GSTIN || user?.gstNumber || '';
     const loggedUserMobile =
-        user?.mobile || user?.phone || user?.contact || user?.customerMobile || 'N/A';
+        user?.mobile || user?.phone || user?.contact || user?.customerMobile || '';
 
     // Toast logic
     useEffect(() => {
@@ -220,11 +234,11 @@ export default function Purchase() {
         const selectedProduct = safeProductsList.find(p => String(p?._id) === String(selectedProductId));
         const q = Number(quantity);
         const p = Number(purchasePrice);
-        const cf = Number(conversionFactor || selectedProduct?.conversionFactor || 0);
+        const cf = Number(conversionFactor !== '' ? conversionFactor : (selectedProduct?.conversionFactor ?? ''));
 
         const newItem = {
             product: selectedProductId,
-            productName: selectedProduct?.name || "Unknown",
+            productName: selectedProduct?.name || '',
             quantity: Number.isFinite(q) ? q : 0,
             conversionFactor: Number.isFinite(cf) ? cf : 0,
             purchasePrice: Number.isFinite(p) ? p : 0,
@@ -381,16 +395,19 @@ export default function Purchase() {
         if (stmtStatus !== 'ALL' && fin.status !== stmtStatus) {
             return false;
         }
-        const rawDate = item?.purchaseDate || item?.createdAt;
+        const rawDate = getRecordDateValue(item);
         if (rawDate && (stmtFromDate || stmtToDate)) {
-            const itemTime = new Date(rawDate).setHours(0, 0, 0, 0);
-            if (stmtFromDate) {
-                const fromTime = new Date(stmtFromDate).setHours(0, 0, 0, 0);
-                if (itemTime < fromTime) return false;
-            }
-            if (stmtToDate) {
-                const toTime = new Date(stmtToDate).setHours(23, 59, 59, 999);
-                if (itemTime > toTime) return false;
+            const parsedItemDate = new Date(rawDate);
+            if (!Number.isNaN(parsedItemDate.getTime())) {
+                const itemTime = parsedItemDate.setHours(0, 0, 0, 0);
+                if (stmtFromDate) {
+                    const fromTime = new Date(stmtFromDate).setHours(0, 0, 0, 0);
+                    if (itemTime < fromTime) return false;
+                }
+                if (stmtToDate) {
+                    const toTime = new Date(stmtToDate).setHours(23, 59, 59, 999);
+                    if (itemTime > toTime) return false;
+                }
             }
         }
         return true;
@@ -413,7 +430,7 @@ export default function Purchase() {
         const supplierScopeLabel =
             stmtSupplier !== 'ALL'
                 ? stmtSupplier
-                : (String(stmtSupplierInput || '').trim() || 'All Suppliers');
+                : (String(stmtSupplierInput || '').trim() || '');
 
         const rowsHtml =
             filteredStatementRows.length === 0
@@ -421,20 +438,28 @@ export default function Purchase() {
                 : filteredStatementRows
                     .map((item) => {
                         const fin = getPurchaseFinancials(item);
-                        const supName = String(item?.supplierName || 'N/A').trim() || 'N/A';
-                        const billNo = item?.supplierBillNo || '-';
-                        const dateStr = formatDisplayDate(item?.purchaseDate || item?.createdAt);
-                        const paymentMode = item?.paymentMode
+                        const supName = String(item?.supplierName || '').trim();
+                        const billNo = item?.supplierBillNo || '';
+                        const dateStr = formatDisplayDate(getRecordDateValue(item));
+                        const itemPaymentMode = item?.paymentMode || '';
+
+                        const metaParts = [];
+                        if (dateStr) metaParts.push(`Date: ${dateStr}`);
+                        if (fin.status) metaParts.push(`Status: ${fin.status}`);
+
+                        const titleParts = [];
+                        if (supName) titleParts.push(supName);
+                        if (billNo) titleParts.push(`Bill No: ${billNo}`);
 
                         return `
                               <tr>
                                   <td>
-                                      <div class="tpl-item-main">${supName} • Bill No: ${billNo}</div>
-                                      <div class="tpl-item-sub">Date: ${dateStr} • Status: ${fin.status}</div>
+                                      <div class="tpl-item-main">${titleParts.join(' • ')}</div>
+                                      <div class="tpl-item-sub">${metaParts.join(' • ')}</div>
                                   </td>
                                   <td class="tpl-num">₹${fin.total.toFixed(2)}</td>
                                   <td class="tpl-num">₹${fin.paid.toFixed(2)}</td>
-                                  <td class="tpl-num">₹${paymentMode}</td>
+                                  <td class="tpl-num">${itemPaymentMode}</td>
                                   <td class="tpl-num">₹${fin.due.toFixed(2)}</td>
                               </tr>
                           `;
@@ -451,7 +476,7 @@ export default function Purchase() {
                                 <th class="tpl-left">Description</th>
                                 <th class="tpl-num">Total</th>
                                 <th class="tpl-num">Paid</th>
-                                <th class="tpl-num">payment</th>
+                                <th class="tpl-num">Payment</th>
                                 <th class="tpl-num">Due</th>
                             </tr>
                         </thead>
@@ -482,7 +507,7 @@ export default function Purchase() {
 <meta charset="UTF-8" />
 <title>Purchase Statement - ${refNoStr}</title>
 <style>
-- { box-sizing: border-box; }
+  * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 40px 48px;
@@ -635,14 +660,14 @@ export default function Purchase() {
 
     <div class="tpl-parties-row">
       <div class="tpl-party-col">
-        <div class="tpl-party-title">${supplierScopeLabel}</div>
+        ${supplierScopeLabel ? `<div class="tpl-party-title">${supplierScopeLabel}</div>` : ''}
         <div class="tpl-party-line">Purchase Statement</div>
         <div class="tpl-party-line">Purchase Bills: ${filteredStatementRows.length}</div>
       </div>
       <div class="tpl-party-col tpl-right">
-        <div class="tpl-party-title">${loggedUserName}</div>
-        <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
-        <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
+        ${loggedUserName ? `<div class="tpl-party-title">${loggedUserName}</div>` : ''}
+        ${loggedUserGst ? `<div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>` : ''}
+        ${loggedUserMobile ? `<div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>` : ''}
       </div>
     </div>
 
@@ -693,21 +718,20 @@ export default function Purchase() {
             {/* Detail Modal - Controlled via selectedView state */}
             {selectedView && (() => {
                 const viewFin = getPurchaseFinancials(selectedView);
+                const viewDate = formatDisplayDate(getRecordDateValue(selectedView));
                 return (
                     <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '420px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                             <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
                             <>
-                                <p><strong>Date:</strong> {formatDisplayDate(selectedView.createdAt)}</p>
-                                <p><strong>Supplier:</strong> {selectedView.supplierName}</p>
-                                <p><strong>Bill No:</strong> {selectedView.supplierBillNo}</p>
+                                {viewDate && <p><strong>Date:</strong> {viewDate}</p>}
+                                <p><strong>Supplier:</strong> {selectedView.supplierName || ''}</p>
+                                <p><strong>Bill No:</strong> {selectedView.supplierBillNo || ''}</p>
                                 <p><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>
                                 <ul style={{ listStyle: "none", padding: 0, maxHeight: '200px', overflowY: 'auto' }}>
                                     {Array.isArray(selectedView.items) && selectedView.items.map((item, index) => {
                                         const productDetail = safeProductsList.find(p => String(p?._id) === String(item?.product));
-                                        const finalProductName = item?.productName && item.productName !== "Unknown"
-                                            ? item.productName
-                                            : (productDetail?.name || "Product Name Not Found");
+                                        const finalProductName = item?.productName || productDetail?.name || '';
 
                                         const itemQty = Number(item?.quantity) || 0;
                                         const itemPrice = Number(item?.purchasePrice) || 0;
@@ -715,7 +739,7 @@ export default function Purchase() {
 
                                         return (
                                             <li key={item?._id || item?.product || index} style={{ marginBottom: "8px", borderBottom: "1px solid #f0f0f0", paddingBottom: "4px" }}>
-                                                <strong>{finalProductName}</strong><br />
+                                                {finalProductName && <><strong>{finalProductName}</strong><br /></>}
                                                 {itemQty} x {itemPrice} = {subTotal.toFixed(2)}
                                             </li>
                                         );
@@ -783,7 +807,7 @@ export default function Purchase() {
                     <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
                         <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
                             <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Pay Due</h3>
-                            <p style={{ margin: '6px 0' }}><strong>Supplier:</strong> {dueModalPurchase.supplierName} ({dueModalPurchase.supplierBillNo})</p>
+                            <p style={{ margin: '6px 0' }}><strong>Supplier:</strong> {dueModalPurchase.supplierName || ''}{dueModalPurchase.supplierBillNo ? ` (${dueModalPurchase.supplierBillNo})` : ''}</p>
                             <p style={{ margin: '6px 0' }}><strong>Total:</strong> ₹{dueFin.total.toFixed(2)} | <strong>Paid:</strong> ₹{dueFin.paid.toFixed(2)}</p>
                             <p style={{ margin: '6px 0 14px' }}><strong>Pending Due:</strong> <span style={{ color: '#b91c1c', fontWeight: 700 }}>₹{dueFin.due.toFixed(2)}</span></p>
 
@@ -1008,9 +1032,9 @@ export default function Purchase() {
                                         const fin = getPurchaseFinancials(row);
                                         return (
                                             <tr key={row?._id || row?.id || idx}>
-                                                <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(row?.purchaseDate || row?.createdAt)}</td>
-                                                <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName}</td>
-                                                <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo}</td>
+                                                <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(getRecordDateValue(row))}</td>
+                                                <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName || ''}</td>
+                                                <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo || ''}</td>
                                                 <td className="pur-stock-td" data-label="Bill Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
                                                 <td className="pur-stock-td" data-label="Paid Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.paid.toFixed(2)}</td>
                                                 <td className="pur-stock-td" data-label="Due Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.due.toFixed(2)}</td>
@@ -1050,9 +1074,6 @@ export default function Purchase() {
                 <>
                     {/* Left-Aligned Header Section */}
                     <div className="pur-stock-header">
-                        {/* <div className="pur-stock-badge">
-                            <i className="fa-solid fa-file-invoice"></i>
-                        </div> */}
                         <div className="pur-stock-title-group">
                             <h1 className="pur-stock-title">Purchase Management</h1>
                             <p className="pur-stock-subtitle">
@@ -1167,7 +1188,7 @@ export default function Purchase() {
                                                     setProductSearch(p?.name || '');
                                                     setDropdownOpen(false);
                                                 }}
-                                                label={p?.name || 'Product'}
+                                                label={p?.name || ''}
                                             />
                                         )) : (
                                             <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
@@ -1219,7 +1240,7 @@ export default function Purchase() {
                                 <tbody>
                                     {tempItems.length > 0 ? tempItems.map((item, idx) => (
                                         <tr key={item?.product || idx}>
-                                            <td className="pur-stock-td" data-label="Product">{item.productName}</td>
+                                            <td className="pur-stock-td" data-label="Product">{item.productName || ''}</td>
                                             <td className="pur-stock-td" data-label="Qty">{item.quantity}</td>
                                             <td className="pur-stock-td" data-label="Conv. F.">{item.conversionFactor}</td>
                                             <td className="pur-stock-td" data-label="Price">{item.purchasePrice}</td>
@@ -1368,8 +1389,6 @@ export default function Purchase() {
                                     <tr>
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
-                                        {/* <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th> */}
-                                        {/* <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>ITEMS</th> */}
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>TOTAL</th>
                                         <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
                                         <th className="pur-stock-th" style={{ textAlign: "right", whiteSpace: 'nowrap' }}>ACTIONS</th>
@@ -1382,10 +1401,8 @@ export default function Purchase() {
                                             const fin = getPurchaseFinancials(item);
                                             return (
                                                 <tr key={item?._id || item?.id || index}>
-                                                    <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(item?.purchaseDate || item?.createdAt)}</td>
-                                                    <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName}</td>
-                                                    {/* <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{item?.supplierBillNo}</td> */}
-                                                    {/* <td className="pur-stock-td" data-label="Items" style={{ whiteSpace: 'nowrap' }}>{Array.isArray(item?.items) ? item.items.length : 0}</td> */}
+                                                    <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(getRecordDateValue(item))}</td>
+                                                    <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName || ''}</td>
                                                     <td className="pur-stock-td" data-label="Total" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
                                                     <td className="pur-stock-td" data-label="Status / Due" style={{ whiteSpace: 'nowrap' }}>
                                                         {fin.status === 'Paid' ? (
@@ -1410,9 +1427,7 @@ export default function Purchase() {
                                                                 background: '#fee2e2',
                                                                 color: '#991b1b'
                                                             }}>
-                                                                {/* ₹{fin.due.toFixed(2)} */}
-
-                                                                ₹{fin.due}
+                                                                ₹{fin.due.toFixed(2)}
                                                             </span>
                                                         )}
                                                     </td>
@@ -1425,7 +1440,7 @@ export default function Purchase() {
                                             );
                                         }) : (
                                         <tr>
-                                            <td colSpan="7" className="pur-stock-td pur-stock-empty-td">
+                                            <td colSpan="5" className="pur-stock-td pur-stock-empty-td">
                                                 <div className="pur-stock-empty-box">
                                                     <i className="fa-regular fa-file-lines"></i>
                                                     <span>No purchase found</span>

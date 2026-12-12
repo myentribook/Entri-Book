@@ -10,7 +10,7 @@ const roundMoney = (val) => Math.round((Number(val) + Number.EPSILON) * 100) / 1
 // GET ALL PURCHASES (Restricted to logged-in user)
 exports.getPurchase = catchAsyncError(async (req, res, next) => {
     const apiFeatures = new APIFeature(
-        purchaseModel.find({ user: req.user.id }).sort({ purchaseDate: -1, createdAt: -1 }),
+        purchaseModel.find({ user: req.user.id }).sort({ createdAt: -1 }),
         req.query
     ).search(['supplierName', 'supplierBillNo']);
 
@@ -28,7 +28,6 @@ exports.createPurchase = catchAsyncError(async (req, res, next) => {
     const {
         supplierName,
         supplierBillNo,
-        purchaseDate,
         paymentStatus,
         paidAmount,
         paymentMode,
@@ -78,8 +77,6 @@ exports.createPurchase = catchAsyncError(async (req, res, next) => {
         );
         const cf = Number.isFinite(rawCf) && rawCf > 0 ? rawCf : (product.conversionFactor || 1);
 
-        const expectedStock = Number(product.stock || 0) + qty;
-
         if (!Number.isFinite(qty) || qty <= 0) {
             return next(
                 new ErrorHandler(
@@ -128,25 +125,9 @@ exports.createPurchase = catchAsyncError(async (req, res, next) => {
     }
 
     if (bulkOps.length > 0) {
-        const bulkResult = await productModel.bulkWrite(bulkOps);
+        await productModel.bulkWrite(bulkOps);
     } else {
         console.log("⚠️ NO BULK OPERATIONS FOUND");
-    }
-
-    for (const item of items) {
-        const verifyProduct = await productModel.findOne({
-            _id: item.product,
-            user: req.user.id
-        });
-
-        if (verifyProduct) {
-            // Verified product exists for user
-        } else {
-            console.log(
-                "❌ Could not find product while verifying:",
-                item.product
-            );
-        }
     }
 
     const normalizedStatus = paymentStatus === "Due" ? "Due" : "Paid";
@@ -174,17 +155,13 @@ exports.createPurchase = catchAsyncError(async (req, res, next) => {
         }
     }
 
-    const parsedDate = purchaseDate ? new Date(purchaseDate) : new Date();
-    const validPurchaseDate = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
-
     const initialHistory = finalPaidAmount > 0
-        ? [{ amount: finalPaidAmount, mode: normalizedMode, paidAt: validPurchaseDate }]
+        ? [{ amount: finalPaidAmount, mode: normalizedMode, paidAt: new Date() }]
         : [];
 
     const purchase = await purchaseModel.create({
         supplierName,
         supplierBillNo,
-        purchaseDate: validPurchaseDate,
         items: purchaseItems,
         grandTotal,
         paymentStatus: finalStatus,
@@ -286,7 +263,6 @@ exports.updatePurchase = catchAsyncError(async (req, res, next) => {
     const updatePayload = {};
     if (req.body.supplierName !== undefined) updatePayload.supplierName = req.body.supplierName;
     if (req.body.supplierBillNo !== undefined) updatePayload.supplierBillNo = req.body.supplierBillNo;
-    if (req.body.purchaseDate !== undefined) updatePayload.purchaseDate = req.body.purchaseDate;
     if (req.body.items !== undefined) updatePayload.items = req.body.items;
     if (req.body.grandTotal !== undefined) updatePayload.grandTotal = req.body.grandTotal;
     if (req.body.paidAmount !== undefined) {
