@@ -451,7 +451,7 @@ export default function Purchase() {
                                 <th class="tpl-left">Description</th>
                                 <th class="tpl-num">Total</th>
                                 <th class="tpl-num">Paid</th>
-                                <th class="tpl-left">payment</th>
+                                <th class="tpl-num">payment</th>
                                 <th class="tpl-num">Due</th>
                             </tr>
                         </thead>
