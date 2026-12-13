@@ -93,13 +93,13 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
   }, [isOpen, searchable]);
 
   const safeOptions = Array.isArray(options) ? options : [];
+  const selectedOption = safeOptions.find((opt) => String(opt.value) === String(value));
   const filteredOptions = searchable && searchTerm.trim()
     ? safeOptions.filter((opt) =>
-        String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
-      )
+      String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
+    )
     : safeOptions;
-  const selectedOption = safeOptions.find((opt) => String(opt.value) === String(value));
-  const hasValue = Boolean(selectedOption) || (Boolean(placeholderOption) && value !== '');
+  const hasValue = Boolean(selectedOption) || (searchable && searchTerm.trim().length > 0) || (Boolean(placeholderOption) && value !== '');
 
   const emitChange = (nextValue) => {
     if (typeof onChange === 'function') {
@@ -115,38 +115,73 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
         ref={dropdownRef}
         className={`bill-mgr-floating-box bill-mgr-custom-select-wrap ${hasValue ? 'has-value' : ''} ${isOpen ? 'is-open' : ''}`}
       >
-        <button
-          type="button"
-          className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen((prev) => {
-            const next = !prev;
-            if (!next) setSearchTerm('');
-            return next;
-          })}
-        >
-          <span className={`bill-mgr-custom-select-text ${!selectedOption ? 'is-placeholder' : ''}`}>
-            {selectedOption ? selectedOption.label : (placeholderOption || '')}
-          </span>
-          <i className={`fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-custom-select-arrow`}></i>
-        </button>
+        {searchable ? (
+          <div
+            className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger bill-mgr-combo-trigger"
+            onClick={() => {
+              setIsOpen(true);
+              if (searchInputRef.current) {
+                searchInputRef.current.focus();
+              }
+            }}
+          >
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="bill-mgr-combo-input"
+              value={isOpen ? searchTerm : (selectedOption ? selectedOption.label : '')}
+              placeholder={isOpen ? (selectedOption?.label || placeholderOption || '') : (placeholderOption || '')}
+              onFocus={() => {
+                setIsOpen(true);
+                setSearchTerm('');
+              }}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                if (!isOpen) setIsOpen(true);
+              }}
+            />
+            <button
+              type="button"
+              className="bill-mgr-combo-arrow-btn"
+              aria-expanded={isOpen}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen((prev) => {
+                  const next = !prev;
+                  if (!next) {
+                    setSearchTerm('');
+                  } else if (searchInputRef.current) {
+                    searchInputRef.current.focus();
+                  }
+                  return next;
+                });
+              }}
+            >
+              <i className={`fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-custom-select-arrow`}></i>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((prev) => {
+              const next = !prev;
+              if (!next) setSearchTerm('');
+              return next;
+            })}
+          >
+            <span className={`bill-mgr-custom-select-text ${!selectedOption ? 'is-placeholder' : ''}`}>
+              {selectedOption ? selectedOption.label : (placeholderOption || '')}
+            </span>
+            <i className={`fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-custom-select-arrow`}></i>
+          </button>
+        )}
 
         <label className="bill-mgr-floating-label">{label}</label>
 
         {isOpen && (
           <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
-            {searchable && (
-              <div style={{ padding: '6px', borderBottom: '1px solid #f0f0f0' }}>
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="search item..."
-                  style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none' }}
-                />
-              </div>
-            )}
             {placeholderOption && !searchTerm.trim() && (
               <SlidingOption
                 className={`bill-mgr-custom-option ${value === '' ? 'is-active' : ''}`}
@@ -394,7 +429,7 @@ export default function Billing() {
                 ]}
               />
 
-              <FloatingField label="CGST %" hasValue={cgstPercent !== '' && cgstPercent !== null && cgstPercent !== undefined}>
+              {/* <FloatingField label="CGST %" hasValue={cgstPercent !== '' && cgstPercent !== null && cgstPercent !== undefined}>
                 <input
                   className="bill-mgr-input bill-mgr-floating-control"
                   type="number"
@@ -412,7 +447,7 @@ export default function Billing() {
                   onChange={(e) => setSgstPercent(e.target.value)}
                   placeholder=" "
                 />
-              </FloatingField>
+              </FloatingField> */}
             </div>
 
             <div className="bill-mgr-entry-box">
@@ -582,7 +617,7 @@ export default function Billing() {
                     <strong>Items:</strong>
                     {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
                       <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
-- {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
                       </div>
                     ))}
                   </div>

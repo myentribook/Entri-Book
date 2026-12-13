@@ -1046,6 +1046,8 @@ export default function Purchase() {
                             <p className="pur-stock-subtitle">
                                 Read it before create purchases - Don't enter the weight for bottled items, and put the price of 1 piece with GST.
                             </p>
+                            <p className="pur-stock-subtitle"> Don't Enter the Amount Directly , it will calculate the Amount Automatically
+                            </p>
                         </div>
                     </div>
 
@@ -1168,10 +1170,13 @@ export default function Purchase() {
                             <div className="pur-stock-field-group">
                                 <input
                                     type="text"
-                                    className="pur-stock-field-control pur-stock-amount-control"
+                                    className="pur-stock-field-control pur-stock-amount-control pur-stock-amount-locked"
                                     readOnly
+                                    disabled
+                                    tabIndex={-1}
+                                    aria-readonly="true"
                                     value={hasActiveAmount ? computedAmount : ""}
-                                    placeholder={hasActiveAmount ? "" : "0.00"}
+                                    placeholder={hasActiveAmount ? "" : ""}
                                 />
                                 <label className="pur-stock-floating-label">Amount</label>
                             </div>

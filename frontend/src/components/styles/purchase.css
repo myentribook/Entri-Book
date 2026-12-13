@@ -1380,3 +1380,14 @@
         font-size: 12px;
     }
 }
+
+.pur-stock-amount-locked,
+.pur-stock-amount-locked:disabled {
+    pointer-events: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    cursor: not-allowed !important;
+    /* background-color: var(--pur-surface-subtle) !important; */
+    color: var(--pur-text-main) !important;
+    opacity: 1 !important;
+}
