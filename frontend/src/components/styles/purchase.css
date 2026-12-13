@@ -1064,7 +1064,7 @@
 }
 
 /* ==========================================================================
-8. Mobile View (<= 600px) - Clean Key-Value Card UI Match
+8. Mobile View (<= 600px) - Left Label / Right Value Card Rows
    ========================================================================== */
 @media (max-width: 600px) {
     .pur-stock-shell {
@@ -1144,9 +1144,9 @@
         font-size: 13.5px;
     }
 
-    .pur-stock-table-scroll,
-    .pur-stock-stmt-table-wrap,
-    .pur-stock-stmt-bills-table {
+    .pur-stock-shell .pur-stock-table-scroll,
+    .pur-stock-shell .pur-stock-stmt-table-wrap,
+    .pur-stock-shell .pur-stock-stmt-bills-table {
         margin-top: 14px;
         width: 100%;
         max-width: 100%;
@@ -1158,14 +1158,12 @@
         background: transparent;
     }
 
-    .pur-stock-grid-table,
-    .pur-stock-grid-table thead,
-    .pur-stock-grid-table tbody,
-    .pur-stock-grid-table th,
-    .pur-stock-grid-table tr,
-    .pur-stock-grid-table td,
-    .pur-stock-stmt-bills-table .pur-stock-grid-table,
-    .pur-stock-stmt-table-wrap .pur-stock-grid-table {
+    .pur-stock-shell .pur-stock-grid-table,
+    .pur-stock-shell .pur-stock-grid-table thead,
+    .pur-stock-shell .pur-stock-grid-table tbody,
+    .pur-stock-shell .pur-stock-grid-table th,
+    .pur-stock-shell .pur-stock-grid-table tr,
+    .pur-stock-shell .pur-stock-grid-table td {
         display: block !important;
         width: 100% !important;
         max-width: 100% !important;
@@ -1174,15 +1172,15 @@
         box-sizing: border-box;
     }
 
-    .pur-stock-grid-table thead,
-    .pur-stock-grid-table thead tr {
+    .pur-stock-shell .pur-stock-grid-table thead,
+    .pur-stock-shell .pur-stock-grid-table thead tr {
         position: absolute;
         top: -9999px;
         left: -9999px;
         display: none !important;
     }
 
-    .pur-stock-grid-table tbody tr {
+    .pur-stock-shell .pur-stock-grid-table tbody tr {
         background: var(--pur-card-bg, #FFFFFF);
         border: 1.25px solid #E6ECF5;
         border-radius: 16px;
@@ -1191,40 +1189,42 @@
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
     }
 
-    .pur-stock-grid-table tbody tr:hover {
+    .pur-stock-shell .pur-stock-grid-table tbody tr:hover {
         background: var(--pur-card-bg, #FFFFFF);
     }
 
-    .pur-stock-grid-table tbody tr:last-child {
+    .pur-stock-shell .pur-stock-grid-table tbody tr:last-child {
         margin-bottom: 0;
     }
 
-    .pur-stock-td {
+    .pur-stock-shell .pur-stock-grid-table tbody tr .pur-stock-td {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 12px !important;
         border: none !important;
         padding: 7px 0 !important;
         font-size: 13.5px !important;
         font-weight: 500;
         color: var(--pur-text-main);
-        display: flex !important;
-        flex-direction: row;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
         white-space: normal !important;
+        text-align: right !important;
     }
 
-    .pur-stock-td:last-child {
+    .pur-stock-shell .pur-stock-grid-table tbody tr .pur-stock-td:last-child {
         padding-top: 10px !important;
         padding-bottom: 0 !important;
     }
 
-    .pur-stock-td[data-label]::before {
+    .pur-stock-shell .pur-stock-grid-table tbody tr .pur-stock-td[data-label]::before {
         content: attr(data-label);
+        display: inline-block;
         flex: 0 0 auto;
-        min-width: 100px;
+        min-width: 96px;
         font-weight: 700;
         color: #64748B;
         text-transform: uppercase;
@@ -1233,10 +1233,13 @@
         text-align: left;
     }
 
-    .pur-td-val {
+    .pur-stock-shell .pur-stock-grid-table tbody tr .pur-stock-td .pur-td-val {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: flex-end !important;
         flex: 1 1 auto;
-        justify-content: flex-end;
-        text-align: right;
+        min-width: 0;
+        text-align: right !important;
         font-weight: 500;
         color: var(--pur-text-main);
         overflow-wrap: anywhere;
@@ -1251,14 +1254,14 @@
         white-space: nowrap;
     }
 
-    .pur-stock-empty-td {
+    .pur-stock-shell .pur-stock-grid-table tbody tr .pur-stock-empty-td {
+        display: block !important;
         padding: 16px !important;
         text-align: center !important;
-        display: block !important;
         border-bottom: none !important;
     }
 
-    .pur-stock-empty-td::before {
+    .pur-stock-shell .pur-stock-grid-table tbody tr .pur-stock-empty-td::before {
         content: none !important;
     }
 
