@@ -717,15 +717,15 @@ export default function Purchase() {
                 const viewFin = getPurchaseFinancials(selectedView);
                 const viewDate = formatDisplayDate(getRecordDateValue(selectedView));
                 return (
-                    <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-                        <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '420px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
-                            <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Details</h3>
+                    <div className="pur-stock-modal-backdrop pur-detail-backdrop">
+                        <div className="pur-detail-modal">
+                            <h3 className="pur-detail-title">Purchase Details</h3>
                             <>
-                                {viewDate && <p><strong>Date:</strong> {viewDate}</p>}
-                                <p><strong>Supplier:</strong> {selectedView.supplierName || ''}</p>
-                                <p><strong>Bill No:</strong> {selectedView.supplierBillNo || ''}</p>
-                                <p><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>
-                                <ul style={{ listStyle: "none", padding: 0, maxHeight: '200px', overflowY: 'auto' }}>
+                                {viewDate && <p className="pur-detail-meta"><strong>Date:</strong> {viewDate}</p>}
+                                <p className="pur-detail-meta"><strong>Supplier:</strong> {selectedView.supplierName || ''}</p>
+                                <p className="pur-detail-meta"><strong>Bill No:</strong> {selectedView.supplierBillNo || ''}</p>
+                                <p className="pur-detail-meta"><strong>Items Count:</strong> {Array.isArray(selectedView.items) ? selectedView.items.length : 0}</p>
+                                <ul className="pur-detail-items-list">
                                     {Array.isArray(selectedView.items) && selectedView.items.map((item, index) => {
                                         const productDetail = safeProductsList.find(p => String(p?._id) === String(item?.product));
                                         const finalProductName = item?.productName || productDetail?.name || '';
@@ -735,45 +735,29 @@ export default function Purchase() {
                                         const subTotal = itemQty * itemPrice;
 
                                         return (
-                                            <li key={item?._id || item?.product || index} style={{ marginBottom: "8px", borderBottom: "1px solid #f0f0f0", paddingBottom: "4px" }}>
+                                            <li key={item?._id || item?.product || index} className="pur-detail-item-row">
                                                 {finalProductName && <><strong>{finalProductName}</strong><br /></>}
                                                 {itemQty} x {itemPrice} = {subTotal.toFixed(2)}
                                             </li>
                                         );
                                     })}
                                 </ul>
-                                <p style={{ marginTop: "15px" }}>
+                                <p className="pur-detail-grand-total">
                                     <strong>Grand Total: ₹{viewFin.total.toFixed(2)}</strong>
                                 </p>
-                                <p style={{ marginTop: "6px" }}>
+                                <p className="pur-detail-status-line">
                                     <strong>Status:</strong>{' '}
-                                    <span style={{
-                                        padding: '2px 8px',
-                                        borderRadius: '999px',
-                                        fontSize: '12px',
-                                        fontWeight: 600,
-                                        background: viewFin.status === 'Paid' ? '#dcfce7' : '#fee2e2',
-                                        color: viewFin.status === 'Paid' ? '#166534' : '#991b1b'
-                                    }}>
+                                    <span className={`pur-status-badge ${viewFin.status === 'Paid' ? 'pur-status-badge--paid' : 'pur-status-badge--due'}`}>
                                         {viewFin.status}
                                     </span>
                                     {' '}— Paid: ₹{viewFin.paid.toFixed(2)} | Due: ₹{viewFin.due.toFixed(2)}
                                 </p>
                             </>
-                            <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
+                            <div className="pur-modal-actions">
                                 {viewFin.due > 0 && (
                                     <button
                                         type="button"
-                                        style={{
-                                            flex: 1,
-                                            cursor: 'pointer',
-                                            background: '#f6f9ff',
-                                            color: '#6381ae',
-                                            border: '1px dotted #6381ae',
-                                            borderRadius: '10px',
-                                            padding: '10px 14px',
-                                            fontWeight: 700
-                                        }}
+                                        className="pur-detail-pay-due-btn"
                                         onClick={() => {
                                             const target = selectedView;
                                             setSelectedView(null);
@@ -785,8 +769,7 @@ export default function Purchase() {
                                 )}
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-primary"
-                                    style={{ flex: 1, cursor: 'pointer' }}
+                                    className="pur-stock-action-btn pur-stock-btn-primary pur-modal-btn-flex"
                                     onClick={() => setSelectedView(null)}
                                 >
                                     Close
@@ -801,14 +784,14 @@ export default function Purchase() {
             {dueModalPurchase && (() => {
                 const dueFin = getPurchaseFinancials(dueModalPurchase);
                 return (
-                    <div className="pur-stock-modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
-                        <div style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '90%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
-                            <h3 style={{ marginTop: 0, color: '#0f172a', fontWeight: 700 }}>Pay Due</h3>
-                            <p style={{ margin: '6px 0' }}><strong>Supplier:</strong> {dueModalPurchase.supplierName || ''}{dueModalPurchase.supplierBillNo ? ` (${dueModalPurchase.supplierBillNo})` : ''}</p>
-                            <p style={{ margin: '6px 0' }}><strong>Total:</strong> ₹{dueFin.total.toFixed(2)} | <strong>Paid:</strong> ₹{dueFin.paid.toFixed(2)}</p>
-                            <p style={{ margin: '6px 0 14px' }}><strong>Pending Due:</strong> <span style={{ color: '#b91c1c', fontWeight: 700 }}>₹{dueFin.due.toFixed(2)}</span></p>
+                    <div className="pur-stock-modal-backdrop pur-due-backdrop">
+                        <div className="pur-due-modal">
+                            <h3 className="pur-due-title">Pay Due</h3>
+                            <p className="pur-due-line"><strong>Supplier:</strong> {dueModalPurchase.supplierName || ''}{dueModalPurchase.supplierBillNo ? ` (${dueModalPurchase.supplierBillNo})` : ''}</p>
+                            <p className="pur-due-line"><strong>Total:</strong> ₹{dueFin.total.toFixed(2)} | <strong>Paid:</strong> ₹{dueFin.paid.toFixed(2)}</p>
+                            <p className="pur-due-pending-line"><strong>Pending Due:</strong> <span className="pur-due-pending-amount">₹{dueFin.due.toFixed(2)}</span></p>
 
-                            <div className="pur-stock-field-group" style={{ marginBottom: '12px' }}>
+                            <div className="pur-stock-field-group pur-due-field-gap">
                                 <input
                                     type="number"
                                     className="pur-stock-field-control"
@@ -819,7 +802,7 @@ export default function Purchase() {
                                 <label className="pur-stock-floating-label">Pay Amount (₹)</label>
                             </div>
 
-                            <div className="pur-stock-field-group" style={{ marginBottom: '12px' }}>
+                            <div className="pur-stock-field-group pur-due-field-gap">
                                 <select
                                     className="pur-stock-field-control"
                                     value={payDueMode}
@@ -832,7 +815,7 @@ export default function Purchase() {
                                 <label className="pur-stock-floating-label">Payment Mode</label>
                             </div>
 
-                            <div className="pur-stock-field-group" style={{ marginBottom: '16px' }}>
+                            <div className="pur-stock-field-group pur-due-date-gap">
                                 <input
                                     type="date"
                                     className="pur-stock-field-control"
@@ -842,27 +825,17 @@ export default function Purchase() {
                                 <label className="pur-stock-floating-label">Paid Date</label>
                             </div>
 
-                            <div style={{ display: 'flex', gap: '10px' }}>
+                            <div className="pur-modal-actions--compact">
                                 <button
                                     type="button"
-                                    style={{
-                                        flex: 1,
-                                        cursor: 'pointer',
-                                        background: '#EAE0F5',
-                                        color: '#8C52E5',
-                                        border: '1px dotted #8C52E5',
-                                        borderRadius: '10px',
-                                        padding: '10px 14px',
-                                        fontWeight: 700
-                                    }}
+                                    className="pur-due-save-btn"
                                     onClick={handleConfirmPayDue}
                                 >
                                     Save Payment
                                 </button>
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-detail"
-                                    style={{ flex: 1, cursor: 'pointer' }}
+                                    className="pur-stock-action-btn pur-stock-btn-detail pur-modal-btn-flex"
                                     onClick={() => setDueModalPurchase(null)}
                                 >
                                     Cancel
@@ -875,31 +848,28 @@ export default function Purchase() {
 
             {/* Purchase Statement Modal */}
             {statementOpen && (
-                <div className="pur-stock-stmt-backdrop" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100, padding: '16px' }}>
-                    <div id="purchaseStatementPrintableArea" className="pur-stock-stmt-dialog" style={{ background: 'white', padding: '24px', borderRadius: '18px', width: '96%', maxWidth: '860px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}>
-                        <div className="pur-stock-stmt-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
-                            <h3 className="pur-stock-stmt-company" style={{ margin: 0, color: '#0f172a', fontWeight: 700 }}>Purchase Statement</h3>
-                            <div className="pur-stock-stmt-actions pur-stock-no-print" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: 0 }}>
+                <div className="pur-stock-stmt-backdrop pur-stmt-backdrop">
+                    <div id="purchaseStatementPrintableArea" className="pur-stock-stmt-dialog pur-stmt-dialog">
+                        <div className="pur-stock-stmt-header pur-stmt-header">
+                            <h3 className="pur-stock-stmt-company pur-stmt-title">Purchase Statement</h3>
+                            <div className="pur-stock-stmt-actions pur-stock-no-print pur-stmt-actions">
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-primary"
-                                    style={{ cursor: 'pointer' }}
+                                    className="pur-stock-action-btn pur-stock-btn-primary pur-stmt-btn"
                                     onClick={handleDownloadStatement}
                                 >
                                     <i className="fa-solid fa-download"></i> Download
                                 </button>
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-primary"
-                                    style={{ cursor: 'pointer' }}
+                                    className="pur-stock-action-btn pur-stock-btn-primary pur-stmt-btn"
                                     onClick={handlePrintStatement}
                                 >
                                     <i className="fa-solid fa-print"></i> Print
                                 </button>
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-detail"
-                                    style={{ cursor: 'pointer' }}
+                                    className="pur-stock-action-btn pur-stock-btn-detail pur-stmt-btn"
                                     onClick={() => setStatementOpen(false)}
                                 >
                                     Close
@@ -908,7 +878,7 @@ export default function Purchase() {
                         </div>
 
                         {/* Statement Filters */}
-                        <div className="pur-stock-stmt-filters pur-stock-no-print" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+                        <div className="pur-stock-stmt-filters pur-stock-no-print pur-stmt-filters">
                             <div className="pur-stock-field-group" ref={stmtSupplierDropdownRef}>
                                 <input
                                     type="text"
@@ -955,7 +925,7 @@ export default function Purchase() {
                                                 label={name}
                                             />
                                         )) : (
-                                            <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                            <div className="pur-stock-dropdown-item pur-dropdown-empty">
                                                 No matching supplier
                                             </div>
                                         )}
@@ -995,33 +965,33 @@ export default function Purchase() {
                         </div>
 
                         {/* Summary Cards */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '16px' }}>
-                            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Purchase</div>
-                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalPurchase.toFixed(2)}</div>
+                        <div className="pur-stmt-summary-grid">
+                            <div className="pur-stmt-summary-card">
+                                <div className="pur-stmt-summary-label">Total Purchase</div>
+                                <div className="pur-stmt-summary-value">₹{statementSummary.totalPurchase.toFixed(2)}</div>
                             </div>
-                            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Paid</div>
-                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalPaid.toFixed(2)}</div>
+                            <div className="pur-stmt-summary-card">
+                                <div className="pur-stmt-summary-label">Total Paid</div>
+                                <div className="pur-stmt-summary-value">₹{statementSummary.totalPaid.toFixed(2)}</div>
                             </div>
-                            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                                <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Due</div>
-                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>₹{statementSummary.totalDue.toFixed(2)}</div>
+                            <div className="pur-stmt-summary-card">
+                                <div className="pur-stmt-summary-label">Total Due</div>
+                                <div className="pur-stmt-summary-value">₹{statementSummary.totalDue.toFixed(2)}</div>
                             </div>
                         </div>
 
                         {/* Statement Table */}
-                        <div className="pur-stock-table-scroll pur-stock-stmt-bills-table" style={{ margin: 0 }}>
+                        <div className="pur-stock-table-scroll pur-stock-stmt-bills-table pur-stmt-table-wrap">
                             <table className="pur-stock-grid-table">
                                 <thead>
                                     <tr>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL NO</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>BILL AMOUNT</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>PAID AMOUNT</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DUE AMOUNT</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
+                                        <th className="pur-stock-th pur-nowrap">DATE</th>
+                                        <th className="pur-stock-th pur-nowrap">SUPPLIER</th>
+                                        <th className="pur-stock-th pur-nowrap">BILL NO</th>
+                                        <th className="pur-stock-th pur-nowrap">BILL AMOUNT</th>
+                                        <th className="pur-stock-th pur-nowrap">PAID AMOUNT</th>
+                                        <th className="pur-stock-th pur-nowrap">DUE AMOUNT</th>
+                                        <th className="pur-stock-th pur-nowrap">STATUS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1029,22 +999,14 @@ export default function Purchase() {
                                         const fin = getPurchaseFinancials(row);
                                         return (
                                             <tr key={row?._id || row?.id || idx}>
-                                                <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(getRecordDateValue(row))}</td>
-                                                <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{row?.supplierName || ''}</td>
-                                                <td className="pur-stock-td" data-label="Bill No" style={{ whiteSpace: 'nowrap' }}>{row?.supplierBillNo || ''}</td>
-                                                <td className="pur-stock-td" data-label="Bill Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
-                                                <td className="pur-stock-td" data-label="Paid Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.paid.toFixed(2)}</td>
-                                                <td className="pur-stock-td" data-label="Due Amount" style={{ whiteSpace: 'nowrap' }}>₹{fin.due.toFixed(2)}</td>
-                                                <td className="pur-stock-td" data-label="Status" style={{ whiteSpace: 'nowrap' }}>
-                                                    <span style={{
-                                                        padding: '2px 8px',
-                                                        borderRadius: '999px',
-                                                        fontSize: '12px',
-                                                        fontWeight: 600,
-                                                        whiteSpace: 'nowrap',
-                                                        background: fin.status === 'Paid' ? '#dcfce7' : '#fee2e2',
-                                                        color: fin.status === 'Paid' ? '#166534' : '#991b1b'
-                                                    }}>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Date">{formatDisplayDate(getRecordDateValue(row))}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Supplier">{row?.supplierName || ''}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Bill No">{row?.supplierBillNo || ''}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Bill Amount">₹{fin.total.toFixed(2)}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Paid Amount">₹{fin.paid.toFixed(2)}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Due Amount">₹{fin.due.toFixed(2)}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Status">
+                                                    <span className={`pur-status-badge pur-status-badge--nowrap ${fin.status === 'Paid' ? 'pur-status-badge--paid' : 'pur-status-badge--due'}`}>
                                                         {fin.status}
                                                     </span>
                                                 </td>
@@ -1120,7 +1082,7 @@ export default function Purchase() {
                                                 label={name}
                                             />
                                         )) : (
-                                            <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                            <div className="pur-stock-dropdown-item pur-dropdown-empty">
                                                 No matching supplier
                                             </div>
                                         )}
@@ -1179,7 +1141,7 @@ export default function Purchase() {
                                                 label={p?.name || ''}
                                             />
                                         )) : (
-                                            <div className="pur-stock-dropdown-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                                            <div className="pur-stock-dropdown-item pur-dropdown-empty">
                                                 No matching item
                                             </div>
                                         )}
@@ -1249,7 +1211,7 @@ export default function Purchase() {
                         </div>
 
                         {/* Payment Status (Paid / Due) & Due Calculation */}
-                        <div className="pur-stock-form-grid pur-stock-payment-grid" style={{ marginTop: '14px' }}>
+                        <div className="pur-stock-form-grid pur-stock-payment-grid">
                             <div className="pur-stock-field-group" ref={paymentStatusDropdownRef}>
                                 <button
                                     type="button"
@@ -1371,15 +1333,15 @@ export default function Purchase() {
                             </div>
                         </div>
 
-                        <div className="pur-stock-table-scroll" style={{ margin: 0, overflowX: 'auto' }}>
-                            <table className="pur-stock-grid-table" style={{ minWidth: '720px' }}>
+                        <div className="pur-stock-table-scroll pur-history-table-wrap">
+                            <table className="pur-stock-grid-table pur-history-table">
                                 <thead>
                                     <tr>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>DATE</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>SUPPLIER</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>TOTAL</th>
-                                        <th className="pur-stock-th" style={{ whiteSpace: 'nowrap' }}>STATUS</th>
-                                        <th className="pur-stock-th" style={{ textAlign: "right", whiteSpace: 'nowrap' }}>ACTIONS</th>
+                                        <th className="pur-stock-th pur-nowrap">DATE</th>
+                                        <th className="pur-stock-th pur-nowrap">SUPPLIER</th>
+                                        <th className="pur-stock-th pur-nowrap">TOTAL</th>
+                                        <th className="pur-stock-th pur-nowrap">STATUS</th>
+                                        <th className="pur-stock-th pur-nowrap pur-th-right">ACTIONS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1389,37 +1351,21 @@ export default function Purchase() {
                                             const fin = getPurchaseFinancials(item);
                                             return (
                                                 <tr key={item?._id || item?.id || index}>
-                                                    <td className="pur-stock-td" data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDisplayDate(getRecordDateValue(item))}</td>
-                                                    <td className="pur-stock-td" data-label="Supplier" style={{ whiteSpace: 'nowrap' }}>{item?.supplierName || ''}</td>
-                                                    <td className="pur-stock-td" data-label="Total" style={{ whiteSpace: 'nowrap' }}>₹{fin.total.toFixed(2)}</td>
-                                                    <td className="pur-stock-td" data-label="Status / Due" style={{ whiteSpace: 'nowrap' }}>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="Date">{formatDisplayDate(getRecordDateValue(item))}</td>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="Supplier">{item?.supplierName || ''}</td>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="Total">₹{fin.total.toFixed(2)}</td>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="Status / Due">
                                                         {fin.status === 'Paid' ? (
-                                                            <span style={{
-                                                                padding: '2px 8px',
-                                                                borderRadius: '999px',
-                                                                fontSize: '12px',
-                                                                fontWeight: 600,
-                                                                whiteSpace: 'nowrap',
-                                                                background: '#dcfce7',
-                                                                color: '#166534'
-                                                            }}>
+                                                            <span className="pur-status-badge pur-status-badge--nowrap pur-status-badge--paid">
                                                                 Paid
                                                             </span>
                                                         ) : (
-                                                            <span style={{
-                                                                padding: '2px 8px',
-                                                                borderRadius: '999px',
-                                                                fontSize: '12px',
-                                                                fontWeight: 600,
-                                                                whiteSpace: 'nowrap',
-                                                                background: '#fee2e2',
-                                                                color: '#991b1b'
-                                                            }}>
+                                                            <span className="pur-status-badge pur-status-badge--nowrap pur-status-badge--due">
                                                                 ₹{fin.due.toFixed(2)}
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="pur-stock-td pur-stock-action-td" data-label="Actions" style={{ whiteSpace: 'nowrap' }}>
+                                                    <td className="pur-stock-td pur-stock-action-td pur-nowrap" data-label="Actions">
                                                         <button type="button" className="pur-stock-action-btn pur-stock-btn-detail" onClick={() => setSelectedView(item)}>
                                                             <i className="fa-solid fa-eye"></i> Detail
                                                         </button>
