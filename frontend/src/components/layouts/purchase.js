@@ -848,28 +848,31 @@ export default function Purchase() {
 
             {/* Purchase Statement Modal */}
             {statementOpen && (
-                <div className="pur-stock-stmt-backdrop pur-stmt-backdrop">
-                    <div id="purchaseStatementPrintableArea" className="pur-stock-stmt-dialog pur-stmt-dialog">
-                        <div className="pur-stock-stmt-header pur-stmt-header">
-                            <h3 className="pur-stock-stmt-company pur-stmt-title">Purchase Statement</h3>
-                            <div className="pur-stock-stmt-actions pur-stock-no-print pur-stmt-actions">
+                <div className="pur-stock-stmt-backdrop">
+                    <div id="purchaseStatementPrintableArea" className="pur-stock-stmt-dialog">
+                        <div className="pur-stock-stmt-header">
+                            <div>
+                                <div className="pur-stock-stmt-company">Purchase Statement</div>
+                                <div className="pur-stock-stmt-meta">Filtered purchase bills & due summary</div>
+                            </div>
+                            <div className="pur-stock-stmt-actions pur-stock-no-print">
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-primary pur-stmt-btn"
+                                    className="pur-stock-stmt-btn pur-stock-stmt-btn-primary"
                                     onClick={handleDownloadStatement}
                                 >
                                     <i className="fa-solid fa-download"></i> Download
                                 </button>
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-primary pur-stmt-btn"
+                                    className="pur-stock-stmt-btn pur-stock-stmt-btn-primary"
                                     onClick={handlePrintStatement}
                                 >
                                     <i className="fa-solid fa-print"></i> Print
                                 </button>
                                 <button
                                     type="button"
-                                    className="pur-stock-action-btn pur-stock-btn-detail pur-stmt-btn"
+                                    className="pur-stock-stmt-btn pur-stock-stmt-btn-secondary"
                                     onClick={() => setStatementOpen(false)}
                                 >
                                     Close
@@ -878,7 +881,7 @@ export default function Purchase() {
                         </div>
 
                         {/* Statement Filters */}
-                        <div className="pur-stock-stmt-filters pur-stock-no-print pur-stmt-filters">
+                        <div className="pur-stock-stmt-filters pur-stock-no-print">
                             <div className="pur-stock-field-group" ref={stmtSupplierDropdownRef}>
                                 <input
                                     type="text"
@@ -965,18 +968,18 @@ export default function Purchase() {
                         </div>
 
                         {/* Summary Cards */}
-                        <div className="pur-stmt-summary-grid">
-                            <div className="pur-stmt-summary-card">
-                                <div className="pur-stmt-summary-label">Total Purchase</div>
-                                <div className="pur-stmt-summary-value">₹{statementSummary.totalPurchase.toFixed(2)}</div>
+                        <div className="pur-stock-stmt-summary-grid">
+                            <div className="pur-stock-stmt-summary-card">
+                                <div className="pur-stock-stmt-summary-label">Total Purchase</div>
+                                <div className="pur-stock-stmt-summary-value">₹{statementSummary.totalPurchase.toFixed(2)}</div>
                             </div>
-                            <div className="pur-stmt-summary-card">
-                                <div className="pur-stmt-summary-label">Total Paid</div>
-                                <div className="pur-stmt-summary-value">₹{statementSummary.totalPaid.toFixed(2)}</div>
+                            <div className="pur-stock-stmt-summary-card">
+                                <div className="pur-stock-stmt-summary-label">Total Paid</div>
+                                <div className="pur-stock-stmt-summary-value">₹{statementSummary.totalPaid.toFixed(2)}</div>
                             </div>
-                            <div className="pur-stmt-summary-card">
-                                <div className="pur-stmt-summary-label">Total Due</div>
-                                <div className="pur-stmt-summary-value">₹{statementSummary.totalDue.toFixed(2)}</div>
+                            <div className="pur-stock-stmt-summary-card">
+                                <div className="pur-stock-stmt-summary-label">Total Due</div>
+                                <div className="pur-stock-stmt-summary-value">₹{statementSummary.totalDue.toFixed(2)}</div>
                             </div>
                         </div>
 
@@ -999,15 +1002,17 @@ export default function Purchase() {
                                         const fin = getPurchaseFinancials(row);
                                         return (
                                             <tr key={row?._id || row?.id || idx}>
-                                                <td className="pur-stock-td pur-nowrap" data-label="Date">{formatDisplayDate(getRecordDateValue(row))}</td>
-                                                <td className="pur-stock-td pur-nowrap" data-label="Supplier">{row?.supplierName || ''}</td>
-                                                <td className="pur-stock-td pur-nowrap" data-label="Bill No">{row?.supplierBillNo || ''}</td>
-                                                <td className="pur-stock-td pur-nowrap" data-label="Bill Amount">₹{fin.total.toFixed(2)}</td>
-                                                <td className="pur-stock-td pur-nowrap" data-label="Paid Amount">₹{fin.paid.toFixed(2)}</td>
-                                                <td className="pur-stock-td pur-nowrap" data-label="Due Amount">₹{fin.due.toFixed(2)}</td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Date"><span className="pur-td-val">{formatDisplayDate(getRecordDateValue(row))}</span></td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Supplier"><span className="pur-td-val">{row?.supplierName || ''}</span></td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Bill No"><span className="pur-td-val">{row?.supplierBillNo || ''}</span></td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Bill Amount"><span className="pur-td-val">₹{fin.total.toFixed(2)}</span></td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Paid Amount"><span className="pur-td-val">₹{fin.paid.toFixed(2)}</span></td>
+                                                <td className="pur-stock-td pur-nowrap" data-label="Due Amount"><span className="pur-td-val">₹{fin.due.toFixed(2)}</span></td>
                                                 <td className="pur-stock-td pur-nowrap" data-label="Status">
-                                                    <span className={`pur-status-badge pur-status-badge--nowrap ${fin.status === 'Paid' ? 'pur-status-badge--paid' : 'pur-status-badge--due'}`}>
-                                                        {fin.status}
+                                                    <span className="pur-td-val">
+                                                        <span className={`pur-status-badge pur-status-badge--nowrap ${fin.status === 'Paid' ? 'pur-status-badge--paid' : 'pur-status-badge--due'}`}>
+                                                            {fin.status}
+                                                        </span>
                                                     </span>
                                                 </td>
                                             </tr>
@@ -1190,11 +1195,11 @@ export default function Purchase() {
                                 <tbody>
                                     {tempItems.length > 0 ? tempItems.map((item, idx) => (
                                         <tr key={item?.product || idx}>
-                                            <td className="pur-stock-td" data-label="Product">{item.productName || ''}</td>
-                                            <td className="pur-stock-td" data-label="Qty">{item.quantity}</td>
-                                            <td className="pur-stock-td" data-label="Conv. F.">{item.conversionFactor}</td>
-                                            <td className="pur-stock-td" data-label="Price">{item.purchasePrice}</td>
-                                            <td className="pur-stock-td" data-label="Total">{(Number(item.amount) || 0).toFixed(2)}</td>
+                                            <td className="pur-stock-td" data-label="Product"><span className="pur-td-val">{item.productName || ''}</span></td>
+                                            <td className="pur-stock-td" data-label="Qty"><span className="pur-td-val">{item.quantity}</span></td>
+                                            <td className="pur-stock-td" data-label="Conv. F."><span className="pur-td-val">{item.conversionFactor}</span></td>
+                                            <td className="pur-stock-td" data-label="Price"><span className="pur-td-val">{item.purchasePrice}</span></td>
+                                            <td className="pur-stock-td" data-label="Total"><span className="pur-td-val">{(Number(item.amount) || 0).toFixed(2)}</span></td>
                                         </tr>
                                     )) : (
                                         <tr>
@@ -1351,24 +1356,34 @@ export default function Purchase() {
                                             const fin = getPurchaseFinancials(item);
                                             return (
                                                 <tr key={item?._id || item?.id || index}>
-                                                    <td className="pur-stock-td pur-nowrap" data-label="Date">{formatDisplayDate(getRecordDateValue(item))}</td>
-                                                    <td className="pur-stock-td pur-nowrap" data-label="Supplier">{item?.supplierName || ''}</td>
-                                                    <td className="pur-stock-td pur-nowrap" data-label="Total">₹{fin.total.toFixed(2)}</td>
-                                                    <td className="pur-stock-td pur-nowrap" data-label="Status / Due">
-                                                        {fin.status === 'Paid' ? (
-                                                            <span className="pur-status-badge pur-status-badge--nowrap pur-status-badge--paid">
-                                                                Paid
-                                                            </span>
-                                                        ) : (
-                                                            <span className="pur-status-badge pur-status-badge--nowrap pur-status-badge--due">
-                                                                ₹{fin.due.toFixed(2)}
-                                                            </span>
-                                                        )}
+                                                    <td className="pur-stock-td pur-nowrap" data-label="DATE">
+                                                        <span className="pur-td-val">{formatDisplayDate(getRecordDateValue(item))}</span>
                                                     </td>
-                                                    <td className="pur-stock-td pur-stock-action-td pur-nowrap" data-label="Actions">
-                                                        <button type="button" className="pur-stock-action-btn pur-stock-btn-detail" onClick={() => setSelectedView(item)}>
-                                                            <i className="fa-solid fa-eye"></i> Detail
-                                                        </button>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="SUPPLIER">
+                                                        <span className="pur-td-val">{item?.supplierName || ''}</span>
+                                                    </td>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="TOTAL">
+                                                        <span className="pur-td-val">₹{fin.total.toFixed(2)}</span>
+                                                    </td>
+                                                    <td className="pur-stock-td pur-nowrap" data-label="STATUS / DUE">
+                                                        <span className="pur-td-val">
+                                                            {fin.status === 'Paid' ? (
+                                                                <span className="pur-status-badge pur-status-badge--nowrap pur-status-badge--paid">
+                                                                    Paid
+                                                                </span>
+                                                            ) : (
+                                                                <span className="pur-status-badge pur-status-badge--nowrap pur-status-badge--due">
+                                                                    ₹{fin.due.toFixed(2)}
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    </td>
+                                                    <td className="pur-stock-td pur-stock-action-td pur-nowrap" data-label="ACTION">
+                                                        <span className="pur-td-val">
+                                                            <button type="button" className="pur-stock-action-btn pur-stock-btn-detail" onClick={() => setSelectedView(item)}>
+                                                                <i className="fa-solid fa-eye"></i> Detail
+                                                            </button>
+                                                        </span>
                                                     </td>
                                                 </tr>
                                             );
