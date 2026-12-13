@@ -649,7 +649,7 @@ export default function Purchase() {
 </head>
 <body>
   <div class="tpl-sheet">
-    <h1 class="tpl-doc-title">Statement</h1>
+    <h1 class="tpl-doc-title">entribook statement</h1>
     <div class="tpl-meta-row">
       <span>no. ${refNoStr}</span>
       <span>${statementDateStr}</span>

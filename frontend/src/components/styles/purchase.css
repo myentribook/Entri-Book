@@ -965,7 +965,7 @@
    ========================================================================== */
 @media (max-width: 600px) {
     .pur-stock-shell {
-        padding: 0 12px 32px 12px;
+        padding: 0 12px 24px 12px;
         margin: 12px auto;
     }
 
@@ -996,22 +996,24 @@
         margin-bottom: 16px;
     }
 
-    .pur-stock-form-grid {
+    /* 2-Column Grid for Form & Payment Inputs on Mobile */
+    .pur-stock-form-grid,
+    .pur-stock-payment-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
         margin-bottom: 14px;
+    }
+
+    .pur-stock-payment-grid {
+        margin-top: 14px;
+        margin-bottom: 0;
     }
 
     .pur-stock-form-grid > .pur-stock-field-group:first-child {
         grid-column: span 2;
     }
 
-    .pur-stock-payment-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        margin-top: 14px;
-    }
-
+    /* Product Entry 2-Column Grid */
     .pur-stock-entry-box {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
@@ -1041,13 +1043,16 @@
         font-size: 13.5px;
     }
 
-    /* Mobile Key-Value Card Rows for Tables */
-    .pur-stock-table-scroll {
+    /* Responsive Card-style View for Tables on Mobile */
+    .pur-stock-table-scroll,
+    .pur-stock-stmt-table-wrap,
+    .pur-stock-stmt-bills-table {
         margin-top: 14px;
         width: 100%;
         max-width: 100%;
         overflow-x: hidden !important;
         overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
         border: none;
         border-radius: 0;
         background: transparent;
@@ -1056,22 +1061,30 @@
     .pur-stock-grid-table,
     .pur-stock-grid-table thead,
     .pur-stock-grid-table tbody,
+    .pur-stock-grid-table th,
     .pur-stock-grid-table tr,
-    .pur-stock-grid-table td {
+    .pur-stock-grid-table td,
+    .pur-stock-stmt-bills-table .pur-stock-grid-table,
+    .pur-stock-stmt-table-wrap .pur-stock-grid-table {
         display: block !important;
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+        table-layout: auto !important;
         box-sizing: border-box;
     }
 
-    .pur-stock-grid-table thead {
+    .pur-stock-grid-table thead,
+    .pur-stock-grid-table thead tr {
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
         display: none !important;
     }
 
     .pur-stock-grid-table tbody tr {
-        background: var(--pur-card-bg);
-        border: 1px solid var(--pur-border-light);
+        background: var(--pur-card-bg, #FFFFFF);
+        border: 1px solid var(--pur-border-light, #E5E7EB);
         border-radius: 12px;
         margin-bottom: 12px;
         padding: 12px;
@@ -1079,7 +1092,7 @@
     }
 
     .pur-stock-grid-table tbody tr:hover {
-        background: var(--pur-card-bg);
+        background: var(--pur-card-bg, #FFFFFF);
     }
 
     .pur-stock-grid-table tbody tr:last-child {
@@ -1104,10 +1117,11 @@
         white-space: normal !important;
     }
 
-    .pur-stock-td[data-label]::before {
+    .pur-stock-td[data-label]::before,
+    .pur-stock-td::before {
         content: attr(data-label);
         font-weight: 700;
-        color: var(--pur-text-muted);
+        color: var(--pur-text-muted, #6B7280);
         text-transform: uppercase;
         font-size: 11px;
         letter-spacing: 0.03em;
@@ -1148,7 +1162,12 @@
         gap: 8px;
     }
 
+    /* Save Bar & Summary Alignment */
     .pur-stock-save-bar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
         margin-top: 14px;
         padding-top: 14px;
     }
@@ -1158,8 +1177,10 @@
         justify-content: center;
     }
 
-    /* History Header */
-    .pur-stock-card-top {
+    /* History & Section Header */
+    .pur-stock-card-top,
+    .pur-stock-section-header {
+        display: flex;
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 10px;
@@ -1257,22 +1278,6 @@
     .pur-stock-stmt-supplier-summary {
         flex-direction: column;
         align-items: flex-start;
-    }
-
-    .pur-stock-stmt-table-wrap,
-    .pur-stock-stmt-bills-table {
-        width: 100%;
-        max-width: 100%;
-        overflow-x: hidden !important;
-        -webkit-overflow-scrolling: touch;
-        border: none;
-        background: transparent;
-    }
-
-    .pur-stock-stmt-bills-table .pur-stock-grid-table,
-    .pur-stock-stmt-table-wrap .pur-stock-grid-table {
-        width: 100% !important;
-        min-width: 0 !important;
-        table-layout: auto !important;
+        gap: 6px;
     }
 }
