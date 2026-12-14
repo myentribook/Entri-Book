@@ -156,7 +156,7 @@
     cursor: pointer;
     background: #0A2B58;
     color: #FFFFFF;
-    /* border: 2px dashed #0A2B58; */
+    border:#0A2B58;
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 700;
@@ -217,7 +217,7 @@
     cursor: pointer;
     background: #0A2B58;
     color: #FFFFFF;
-    /* border: 2px dashed #0A2B58; */
+    border: #0A2B58;
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 700;

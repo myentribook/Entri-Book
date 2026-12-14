@@ -128,7 +128,7 @@ export default function Product() {
             {loading ? <Loader /> : (
                 <div className="prod-mgr-wrapper">
                     <div className="prod-mgr-container">
-                        
+
                         {/* Left-Aligned Header & Subtitle Container */}
                         <div className="prod-mgr-top-header">
                             <div className="prod-mgr-top-icon">
@@ -195,6 +195,17 @@ export default function Product() {
                                                                     type="button"
                                                                     className="prod-mgr-btn-icon prod-mgr-btn-stock"
                                                                     title="Update Stock"
+                                                                    style={{
+                                                                        backgroundColor: '#D7F7E5',
+                                                                        color: '#14532D',
+                                                                        border: '1px solid #A7E8C4',
+                                                                        borderRadius: '8px',
+                                                                        padding: '8px 10px',
+                                                                        cursor: 'pointer',
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center'
+                                                                    }}
                                                                     onClick={() => {
                                                                         setStockData({
                                                                             id: p._id,
