@@ -233,7 +233,7 @@ export default function Product() {
             {showStock && (
                 <div className="prod-mgr-modal-overlay">
                     <div className="prod-mgr-modal">
-                        <h3 className='pro-input-pop'>Update Stock{stockData.name ? ` - ${stockData.name}` : ''}</h3>
+                        <h3 className='pro-input-pop'>Opening Stock{stockData.name ? ` - ${stockData.name}` : ''}</h3>
                         <div className="prod-mgr-modal-inputs">
                             <div className="prod-mgr-input-group">
                                 <input
