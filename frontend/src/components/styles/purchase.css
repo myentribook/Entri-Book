@@ -155,8 +155,8 @@
     flex: 1;
     cursor: pointer;
     background: #f6f9ff;
-    color: #6381ae;
-    border: 1px dotted #6381ae;
+    color: #0A2B58;
+    border: 2px dashed #0A2B58;
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 700;
@@ -215,9 +215,9 @@
 .pur-due-save-btn {
     flex: 1;
     cursor: pointer;
-    background: #EAE0F5;
-    color: #8C52E5;
-    border: 1px dotted #8C52E5;
+    background: #f6f9ff;
+    color: #0A2B58;
+    border: 2px dashed #0A2B58;
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 700;
