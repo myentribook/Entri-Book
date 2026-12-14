@@ -235,12 +235,19 @@ exports.updateProduct = catchAsyncError(async (req, res, next) => {
         const parsedDate = bodyData.openingStock.date ? new Date(bodyData.openingStock.date) : new Date();
 
         if (!Number.isNaN(parsedStock) && parsedStock >= 0) {
+            const existingProduct = await productModel.findOne({ _id: req.params.id, user: req.user.id });
+            if (!existingProduct) return next(new ErrorHandler("Product not found!", 404));
+
+            const prevStock = Number(existingProduct.stock) || 0;
+            const prevOpeningQty = Number(existingProduct.openingStock?.openingStock) || 0;
+            const prevOpeningValue = Number(existingProduct.openingStock?.stockValue) || 0;
+
             bodyData.openingStock = {
                 date: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
-                openingStock: parsedStock,
-                stockValue: !Number.isNaN(parsedValue) && parsedValue >= 0 ? parsedValue : 0
+                openingStock: prevOpeningQty + parsedStock,
+                stockValue: prevOpeningValue + (!Number.isNaN(parsedValue) && parsedValue >= 0 ? parsedValue : 0)
             };
-            bodyData.stock = parsedStock;
+            bodyData.stock = prevStock + parsedStock;
         }
     }
 

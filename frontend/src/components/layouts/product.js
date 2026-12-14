@@ -448,7 +448,6 @@ export default function Product() {
         }
         const selectedDate = stockData.date ? new Date(stockData.date) : new Date();
         dispatch(updateProduct(stockData.id, {
-            stock: parsedStock,
             openingStock: {
                 date: Number.isNaN(selectedDate.getTime()) ? new Date() : selectedDate,
                 openingStock: parsedStock,
@@ -489,7 +488,7 @@ export default function Product() {
             if (!p || typeof p !== 'object') return false;
             const hasOpening =
                 p.openingStock &&
-                (p.openingStock.openingStock !== undefined && p.openingStock.openingStock !== null);
+                Number(p.openingStock.openingStock) > 0;
             if (!hasOpening) return false;
             if (!safeOpeningKeyword) return true;
             const nameMatch = String(p.name || '').toLowerCase().includes(safeOpeningKeyword);
@@ -559,7 +558,7 @@ export default function Product() {
                                             setShowOpeningModal(true);
                                         }}
                                         style={{
-                                            backgroundColor: '#15385e',
+                                            backgroundColor: '#0d4b82',
                                             color: '#ffffff',
                                             border: 'none',
                                             borderRadius: '8px',
@@ -621,19 +620,12 @@ export default function Product() {
                                                                         justifyContent: 'center'
                                                                     }}
                                                                     onClick={() => {
-                                                                        const existingDate = p.openingStock?.date
-                                                                            ? new Date(p.openingStock.date)
-                                                                            : null;
-                                                                        const formattedDate =
-                                                                            existingDate && !Number.isNaN(existingDate.getTime())
-                                                                                ? existingDate.toISOString().split('T')[0]
-                                                                                : getTodayDateInput();
                                                                         setStockData({
                                                                             id: p._id,
                                                                             name: p.name || '',
-                                                                            stock: p.openingStock?.openingStock ?? p.stock ?? '',
-                                                                            date: formattedDate,
-                                                                            stockValue: p.openingStock?.stockValue ?? ''
+                                                                            stock: '',
+                                                                            date: getTodayDateInput(),
+                                                                            stockValue: ''
                                                                         });
                                                                         setShowStock(true);
                                                                     }}
