@@ -154,9 +154,9 @@
 .pur-detail-pay-due-btn {
     flex: 1;
     cursor: pointer;
-    background: #f6f9ff;
-    color: #0A2B58;
-    border: 2px dashed #0A2B58;
+    background: #0A2B58;
+    color: #FFFFFF;
+    /* border: 2px dashed #0A2B58; */
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 700;
@@ -215,9 +215,9 @@
 .pur-due-save-btn {
     flex: 1;
     cursor: pointer;
-    background: #f6f9ff;
-    color: #0A2B58;
-    border: 2px dashed #0A2B58;
+    background: #0A2B58;
+    color: #FFFFFF;
+    /* border: 2px dashed #0A2B58; */
     border-radius: 10px;
     padding: 10px 14px;
     font-weight: 700;
@@ -637,9 +637,9 @@
 }
 
 .pur-stock-btn-detail:hover {
-    background-color: #DDF2EA;
-    border-color: #4BB38A;
-    color: #146C46;
+    background-color:#0A2B58;
+    /* border-color: #4BB38A; */
+    color: #ffffff;
 }
 
 .pur-stock-save-bar {
