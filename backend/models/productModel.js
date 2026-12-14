@@ -37,25 +37,6 @@
 
 const mongoose = require("mongoose");
 
-const openingStockSchema = new mongoose.Schema({
-    date: {
-        type: Date,
-        required: true,
-        default: Date.now
-    },
-    openingStock: {
-        type: Number,
-        required: true,
-        min: 0
-    },
-    stockValue: {
-        type: Number,
-        required: true,
-        min: 0,
-        default: 0
-    }
-}, { _id: false });
-
 const productSchema = new mongoose.Schema({
     name: {
         type: String,
@@ -81,8 +62,17 @@ const productSchema = new mongoose.Schema({
     },
 
     openingStock: {
-        type: openingStockSchema,
-        default: null
+        date: {
+            type: Date
+        },
+        openingStock: {
+            type: Number,
+            default: 0
+        },
+        stockValue: {
+            type: Number,
+            default: 0
+        }
     },
 
     user: {

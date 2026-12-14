@@ -417,6 +417,7 @@ export default function Product() {
     useEffect(() => {
         if (message || error) {
             if (error) toast.error(error);
+            if (message) toast.success(message);
             dispatch(clearProductState());
         }
     }, [message, error, dispatch]);
@@ -434,11 +435,14 @@ export default function Product() {
         setShowEdit(false);
     };
 
-    const handleStockUpdate = () => {
+    const handleStockUpdate = (e) => {
+        if (e && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
         if (!stockData?.id) return;
         const parsedStock = Number(stockData.stock);
-        const parsedStockValue = Number(stockData.stockValue);
-        if (Number.isNaN(parsedStock) || parsedStock < 0) {
+        const parsedStockValue = stockData.stockValue === '' ? 0 : Number(stockData.stockValue);
+        if (stockData.stock === '' || Number.isNaN(parsedStock) || parsedStock <= 0) {
             toast.error('Please enter a valid stock value');
             return;
         }
@@ -449,7 +453,7 @@ export default function Product() {
         const selectedDate = stockData.date ? new Date(stockData.date) : new Date();
         dispatch(updateProduct(stockData.id, {
             openingStock: {
-                date: Number.isNaN(selectedDate.getTime()) ? new Date() : selectedDate,
+                date: Number.isNaN(selectedDate.getTime()) ? new Date().toISOString() : selectedDate.toISOString(),
                 openingStock: parsedStock,
                 stockValue: parsedStockValue
             }
@@ -658,7 +662,7 @@ export default function Product() {
 
             {showStock && (
                 <div className="prod-mgr-modal-overlay">
-                    <div className="prod-mgr-modal">
+                    <form className="prod-mgr-modal" onSubmit={handleStockUpdate}>
                         <h3 className='pro-input-pop'>Opening Stock{stockData.name ? ` - ${stockData.name}` : ''}</h3>
                         <div className="prod-mgr-modal-inputs">
                             <div className="prod-mgr-input-group">
@@ -678,6 +682,7 @@ export default function Product() {
                                     value={stockData.stock}
                                     onChange={(e) => setStockData({ ...stockData, stock: e.target.value })}
                                     placeholder=" "
+                                    autoFocus
                                 />
                                 <label className="prod-mgr-label">Stock</label>
                             </div>
@@ -694,10 +699,10 @@ export default function Product() {
                             </div>
                         </div>
                         <div className="prod-mgr-modal-btns">
-                            <button className="prod-mgr-btn-cancel" onClick={() => setShowStock(false)}>Cancel</button>
-                            <button className="prod-mgr-btn-confirm" onClick={handleStockUpdate}>Update Stock</button>
+                            <button type="button" className="prod-mgr-btn-cancel" onClick={() => setShowStock(false)}>Cancel</button>
+                            <button type="submit" className="prod-mgr-btn-confirm">Update Stock</button>
                         </div>
-                    </div>
+                    </form>
                 </div>
             )}
 

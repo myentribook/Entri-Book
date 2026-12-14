@@ -234,21 +234,31 @@ exports.updateProduct = catchAsyncError(async (req, res, next) => {
         const parsedValue = Number(bodyData.openingStock.stockValue);
         const parsedDate = bodyData.openingStock.date ? new Date(bodyData.openingStock.date) : new Date();
 
-        if (!Number.isNaN(parsedStock) && parsedStock >= 0) {
-            const existingProduct = await productModel.findOne({ _id: req.params.id, user: req.user.id });
-            if (!existingProduct) return next(new ErrorHandler("Product not found!", 404));
-
-            const prevStock = Number(existingProduct.stock) || 0;
-            const prevOpeningQty = Number(existingProduct.openingStock?.openingStock) || 0;
-            const prevOpeningValue = Number(existingProduct.openingStock?.stockValue) || 0;
-
-            bodyData.openingStock = {
-                date: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
-                openingStock: prevOpeningQty + parsedStock,
-                stockValue: prevOpeningValue + (!Number.isNaN(parsedValue) && parsedValue >= 0 ? parsedValue : 0)
-            };
-            bodyData.stock = prevStock + parsedStock;
+        if (Number.isNaN(parsedStock) || parsedStock < 0) {
+            return next(new ErrorHandler("Please enter a valid opening stock", 400));
         }
+
+        const product = await productModel.findOne({ _id: req.params.id, user: req.user.id });
+        if (!product) return next(new ErrorHandler("Product not found!", 404));
+
+        const prevStock = Number(product.stock) || 0;
+        const prevOpeningQty = Number(product.openingStock?.openingStock) || 0;
+        const prevOpeningValue = Number(product.openingStock?.stockValue) || 0;
+
+        product.openingStock = {
+            date: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
+            openingStock: prevOpeningQty + parsedStock,
+            stockValue: prevOpeningValue + (!Number.isNaN(parsedValue) && parsedValue >= 0 ? parsedValue : 0)
+        };
+        product.stock = prevStock + parsedStock;
+
+        await product.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Opening stock added successfully",
+            product
+        });
     }
 
     const product = await productModel.findOneAndUpdate(
