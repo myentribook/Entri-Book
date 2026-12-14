@@ -10,11 +10,11 @@ import MetaData from '../layouts/MetaData';
 import toast, { Toaster } from "react-hot-toast";
 
 /**
- * Calculates remaining stock using conversionFactor and formats as "wholeStock|remainingKg"
- * @param {number} currentStock - Stock in bags/units (decimal allowed, e.g., 60 or 59.5556)
- * @param {number} convFactor - Weight per 1 stock/bag in kg (e.g., 45)
- * @param {number} soldQty - Optional sold quantity to deduct
- * @param {string} soldUnit - 'kg' or 'bag' (default: 'kg')
+- Calculates remaining stock using conversionFactor and formats as "wholeStock|remainingKg"
+- @param {number} currentStock - Stock in bags/units (decimal allowed, e.g., 60 or 59.5556)
+- @param {number} convFactor - Weight per 1 stock/bag in kg (e.g., 45)
+- @param {number} soldQty - Optional sold quantity to deduct
+- @param {string} soldUnit - 'kg' or 'bag' (default: 'kg')
  */
 const getRemainingStockDisplay = (
     currentStock,
@@ -60,8 +60,10 @@ export default function Product() {
     const [newProductName, setNewProductName] = useState('');
     const [newHsnCode, setNewHsnCode] = useState('');
     const [editData, setEditData] = useState({ id: '', name: '', hsnCode: '' });
+    const [stockData, setStockData] = useState({ id: '', name: '', stock: '' });
     const [deleteId, setDeleteId] = useState(null);
     const [showEdit, setShowEdit] = useState(false);
+    const [showStock, setShowStock] = useState(false);
     const [showDelete, setShowDelete] = useState(false);
 
     // Fetch all products once on initial mount (similar to Credit component)
@@ -87,6 +89,18 @@ export default function Product() {
         if (!editData?.id) return;
         dispatch(updateProduct(editData.id, { name: editData.name, hsnCode: editData.hsnCode }));
         setShowEdit(false);
+    };
+
+    const handleStockUpdate = () => {
+        if (!stockData?.id) return;
+        const parsedStock = Number(stockData.stock);
+        if (Number.isNaN(parsedStock) || parsedStock < 0) {
+            toast.error('Please enter a valid stock value');
+            return;
+        }
+        dispatch(updateProduct(stockData.id, { stock: parsedStock }));
+        setShowStock(false);
+        setStockData({ id: '', name: '', stock: '' });
     };
 
     const handleDelete = () => {
@@ -177,6 +191,21 @@ export default function Product() {
                                                         <td>{p.conversionFactor ?? 0}</td>
                                                         <td>
                                                             <div className="prod-mgr-action-btns">
+                                                                <button
+                                                                    type="button"
+                                                                    className="prod-mgr-btn-icon prod-mgr-btn-stock"
+                                                                    title="Update Stock"
+                                                                    onClick={() => {
+                                                                        setStockData({
+                                                                            id: p._id,
+                                                                            name: p.name || '',
+                                                                            stock: p.stock ?? ''
+                                                                        });
+                                                                        setShowStock(true);
+                                                                    }}
+                                                                >
+                                                                    <i className="fa-solid fa-boxes-stacked"></i>
+                                                                </button>
                                                                 <button className="prod-mgr-btn-icon prod-mgr-btn-edit" onClick={() => { setEditData({ id: p._id, name: p.name || '', hsnCode: p.hsnCode || '' }); setShowEdit(true); }}><i className="fa-solid fa-pen"></i></button>
                                                             </div>
                                                         </td>
@@ -196,6 +225,31 @@ export default function Product() {
                                     </table>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {showStock && (
+                <div className="prod-mgr-modal-overlay">
+                    <div className="prod-mgr-modal">
+                        <h3 className='pro-input-pop'>Update Stock{stockData.name ? ` - ${stockData.name}` : ''}</h3>
+                        <div className="prod-mgr-modal-inputs">
+                            <div className="prod-mgr-input-group">
+                                <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={stockData.stock}
+                                    onChange={(e) => setStockData({ ...stockData, stock: e.target.value })}
+                                    placeholder=" "
+                                />
+                                <label className="prod-mgr-label">Stock</label>
+                            </div>
+                        </div>
+                        <div className="prod-mgr-modal-btns">
+                            <button className="prod-mgr-btn-cancel" onClick={() => setShowStock(false)}>Cancel</button>
+                            <button className="prod-mgr-btn-confirm" onClick={handleStockUpdate}>Update Stock</button>
                         </div>
                     </div>
                 </div>
