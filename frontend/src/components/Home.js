@@ -160,11 +160,24 @@ export default function Home() {
                 <span className="upi-label">Purchase <br /> Management</span>
               </Link>
 
+              
+                <Link to="/privacy" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Terms & Conditions">
+                  <div className="icon-circle"><i className="fa-solid fa-clipboard-list"></i></div>
+                  <span className="upi-label">Terms & Conditions</span>
+                  <span className="upi-label">Policies & rules</span>
+                </Link>
+
+                  <Link to="/review" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Comment and Reviews">
+                  <div className="icon-circle"><i className="fa-solid fa-star-half-stroke"></i></div>
+                  <span className="upi-label">Comment & Reviews</span>
+                  <span className="upi-label">User feedback</span>
+                </Link>
+
             </div>
 
           </div>
 
-          <div className="section-wrapper">
+          {/* <div className="section-wrapper">
             <h2 className="upi-title">Explore & Guidelines</h2>
             <div className="Explore-guidelines">
               <div className="upi-grid">
@@ -189,7 +202,7 @@ export default function Home() {
 
               </div>
             </div>
-          </div>
+          </div> */}
 
           <div className="section-wrapper">
             <h2 className="upi-title"><i className="fa-solid fa-chart-column" style={{ color: '#0d4b82', marginRight: "10px", fontWeight: 'bold' }}></i> Business Overview</h2>
