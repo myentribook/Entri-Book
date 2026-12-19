@@ -8,7 +8,7 @@ import toast, { Toaster } from 'react-hot-toast';
 export default function Subscription() {
     const dispatch = useDispatch();
     const { loading, payment, subscription, error, message } = useSelector((state) => state?.paymentState || {});
-    
+
     // Logged-in user details
     const { user } = useSelector((state) => state?.authState || state?.userState || {});
 
@@ -21,7 +21,7 @@ export default function Subscription() {
     const isAlreadySubscribed = React.useMemo(() => {
         console.log("--- DEBUG: Running isAlreadySubscribed memo ---", { subscription, user });
         if (!subscription || !user) return false;
-        
+
         const subData = subscription?.user
             ? subscription
             : (Array.isArray(subscription)
@@ -135,12 +135,12 @@ export default function Subscription() {
                         razorpay_signature: response?.razorpay_signature,
                         plan: orderData?.notes?.plan || "monthly"
                     };
-                    
+
                     console.log("--- DEBUG: Dispatching verifyPayment with ---", verifyData);
                     // 1. Verify payment
                     await Promise.resolve(dispatch(verifyPayment(verifyData)));
                     setShouldPay(false);
-                    
+
                     // 2. Refresh subscription status after a short delay for DB sync
                     if (refreshTimerRef.current) {
                         clearTimeout(refreshTimerRef.current);
@@ -193,29 +193,48 @@ export default function Subscription() {
                 <div className="switcher-wrapper">
                     <button className="switcher-pill" onClick={() => switchPlan('trial')}>Trial</button>
                     <button className="switcher-pill active-pill" onClick={() => switchPlan('monthly')}>Monthly</button>
-                    <button className="switcher-pill" onClick={() => switchPlan('annual')}>Quarterly</button>
+                    {/* <button className="switcher-pill" onClick={() => switchPlan('annual')}>Quarterly</button> */}
                 </div>
 
                 <div className="pricing-deck display-monthly" id="pricingDeckContainer">
                     {/* Trial Tier */}
                     <div className="tier-box trial-tier">
                         <div className="tier-top">
-                            <h3 className="tier-title">Trial</h3>
+                            <h3 className="tier-title">Free Trial</h3>
                         </div>
                         <div className="cost-section">
-                            <div className="cost-display"><i className="fa-solid fa-indian-rupee-sign" style={{fontSize: '24px'}}></i> 0<span>/ 14 days</span></div>
+                            <div className="cost-display">
+                                <i className="fa-solid fa-indian-rupee-sign" style={{ fontSize: '24px' }}></i> 0<span>/ 7 days</span>
+                            </div>
                         </div>
-                        <p className="tier-summary">Test all feature sets with zero commitment and setup your billing workflow seamlesslt.</p>
-                        
+                        <p className="tier-summary">Experience full access to all features</p>
+
                         <ul className="perks-checklist">
-                            <li className="perk-row"><span className="perk-badge"><i className="fa-solid fa-check"></i></span>Complete Access to All Features</li>
-                            <li className="perk-row"><span className="perk-badge"><i className="fa-solid fa-check"></i></span>Create Unlimited B2C Tax Invoices</li>
-                            <li className="perk-row"><span className="perk-badge"><i className="fa-solid fa-check"></i></span>Instant Activation</li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Full access to all billing, inventory & reporting features.
+                            </li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Automated WhatsApp invoice & email notification testing.
+                            </li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Secure data storage with instant account activation.
+                            </li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Dedicated team assistance from day one.
+                            </li>
+                            {/* <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Responsive support for setup, queries & smooth onboarding.
+                            </li> */}
                         </ul>
 
-                        <button 
-                            className="action-cta" 
-                            onClick={handleTrial} 
+                        <button
+                            className="action-cta"
+                            onClick={handleTrial}
                             disabled={loading || isAlreadySubscribed}
                             style={isAlreadySubscribed ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
                         >
@@ -225,23 +244,39 @@ export default function Subscription() {
 
                     {/* Monthly / Pro Tier (Featured / Popout) */}
                     <div className="tier-box tier-featured monthly-tier">
-                        <div className="popular-badge">Most Popular</div>
+                        <div className="popular-badge">Best Value</div>
                         <div className="tier-top">
-                            <h3 className="tier-title">Monthly</h3>
+                            <h3 className="tier-title">Server Maintenance</h3>
                         </div>
                         <div className="cost-section">
-                            <div className="cost-display"><i className="fa-solid fa-indian-rupee-sign" style={{fontSize: '28px'}}></i> 399<span>/ month</span></div>
+                            <div className="cost-display">
+                                <i className="fa-solid fa-indian-rupee-sign" style={{ fontSize: '28px', paddingRight: "10px" }}></i> 12<span>/ day</span>
+                            </div>
                         </div>
-                        <p className="tier-summary"></p>
-                        
+                        <p className="tier-summary">Complete cloud infrastructure & automated messaging maintenance.</p>
+
                         <ul className="perks-checklist">
-                            <li className="perk-row"><span className="perk-badge"><i className="fa-solid fa-check"></i></span>Full feature access with simple month-to-month payments.</li>
-                            <li className="perk-row"><span className="perk-badge"><i className="fa-solid fa-check"></i></span>Automated daily backups and continuous software updates.</li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                cloud server hosting, uptime monitoring & maintenance.
+                            </li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Automated WhatsApp invoice maintenance.
+                            </li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                email delivery maintenance.
+                            </li>
+                            <li className="perk-row">
+                                <span className="perk-badge"><i className="fa-solid fa-check"></i></span>
+                                Data storage maintenance, automated daily backups, security patches & continuous updates.
+                            </li>
                         </ul>
 
-                        <button 
-                            className="action-cta" 
-                            onClick={() => handleSubscribe('monthly')} 
+                        <button
+                            className="action-cta"
+                            onClick={() => handleSubscribe('monthly')}
                             disabled={loading || isAlreadySubscribed}
                             style={isAlreadySubscribed ? { opacity: 0.6, cursor: 'not-allowed' } : {}}
                         >
@@ -250,7 +285,7 @@ export default function Subscription() {
                     </div>
 
                     {/* Quarterly / Enterprise Tier */}
-                    <div className="tier-box annual-tier">
+                    {/* <div className="tier-box annual-tier">
                         <div className="tier-top">
                             <h3 className="tier-title">Quarterly Plan</h3>
                         </div>
@@ -272,7 +307,7 @@ export default function Subscription() {
                         >
                             {isAlreadySubscribed ? "Subscribed" : (loading ? "Processing..." : "Upgrade")}
                         </button>
-                    </div>
+                    </div> */}
                 </div>
             </div>
         </Fragment>

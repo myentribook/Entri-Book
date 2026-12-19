@@ -38,6 +38,7 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
         customerMobile,
         items,
         paymentType = "CASH",
+        paidAmount: requestedPaidAmount,
         cgstPercent = 0,
         sgstPercent = 0
     } = req.body || {};
@@ -157,7 +158,21 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
     const totalTax = roundTwo(cgst + sgst);
     const grandTotal = roundTwo(subTotal + totalTax);
 
-    const finalPaidAmount = paymentType === "CASH" ? grandTotal : 0;
+    let finalPaidAmount = grandTotal;
+    if (paymentType === "CREDIT") {
+        const parsedPaid = Number(requestedPaidAmount);
+        if (requestedPaidAmount !== undefined && requestedPaidAmount !== null && requestedPaidAmount !== "") {
+            if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
+                return next(new ErrorHandler("Invalid paid amount", 400));
+            }
+            if (parsedPaid > grandTotal + 0.001) {
+                return next(new ErrorHandler("Paid amount cannot exceed grand total", 400));
+            }
+            finalPaidAmount = roundTwo(parsedPaid);
+        } else {
+            finalPaidAmount = 0;
+        }
+    }
     const balanceAmount = roundTwo(grandTotal - finalPaidAmount);
 
     // 🔥 Robust GSTIN extraction from User model variations
