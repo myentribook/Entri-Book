@@ -161,7 +161,7 @@ export default function Home() {
               </Link>
 
               
-                <Link to="/privacy" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Terms & Conditions">
+                {/* <Link to="/privacy" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Terms & Conditions">
                   <div className="icon-circle"><i className="fa-solid fa-clipboard-list"></i></div>
                   <span className="upi-label">Terms & Conditions</span>
                   <span className="upi-label">Policies & rules</span>
@@ -171,7 +171,7 @@ export default function Home() {
                   <div className="icon-circle"><i className="fa-solid fa-star-half-stroke"></i></div>
                   <span className="upi-label">Comment & Reviews</span>
                   <span className="upi-label">User feedback</span>
-                </Link>
+                </Link> */}
 
             </div>
 

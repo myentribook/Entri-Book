@@ -60,7 +60,7 @@ export default function Product() {
     const [newProductName, setNewProductName] = useState('');
     const [newHsnCode, setNewHsnCode] = useState('');
     const [editData, setEditData] = useState({ id: '', name: '', hsnCode: '' });
-    const [stockData, setStockData] = useState({ id: '', name: '', stock: '' });
+    const [stockData, setStockData] = useState({ id: '', name: '', currentStock: 0, stock: '' });
     const [deleteId, setDeleteId] = useState(null);
     const [showEdit, setShowEdit] = useState(false);
     const [showStock, setShowStock] = useState(false);
@@ -94,13 +94,14 @@ export default function Product() {
     const handleStockUpdate = () => {
         if (!stockData?.id) return;
         const parsedStock = Number(stockData.stock);
-        if (Number.isNaN(parsedStock) || parsedStock < 0) {
+        if (stockData.stock === '' || Number.isNaN(parsedStock) || parsedStock < 0) {
             toast.error('Please enter a valid stock value');
             return;
         }
-        dispatch(updateProduct(stockData.id, { stock: parsedStock }));
+        const updatedStock = (Number(stockData.currentStock) || 0) + parsedStock;
+        dispatch(updateProduct(stockData.id, { stock: updatedStock }));
         setShowStock(false);
-        setStockData({ id: '', name: '', stock: '' });
+        setStockData({ id: '', name: '', currentStock: 0, stock: '' });
     };
 
     const handleDelete = () => {
@@ -196,9 +197,9 @@ export default function Product() {
                                                                     className="prod-mgr-btn-icon prod-mgr-btn-stock"
                                                                     title="Update Stock"
                                                                     style={{
-                                                                        backgroundColor: '#D7F7E5',
-                                                                        color: '#14532D',
-                                                                        border: '1px solid #A7E8C4',
+                                                                        backgroundColor: '#DCE5FA',
+                                                                        color: '#062F7A',
+                                                                        // border: '1px solid #A7E8C4',
                                                                         borderRadius: '8px',
                                                                         padding: '8px 10px',
                                                                         cursor: 'pointer',
@@ -210,7 +211,8 @@ export default function Product() {
                                                                         setStockData({
                                                                             id: p._id,
                                                                             name: p.name || '',
-                                                                            stock: p.stock ?? ''
+                                                                            currentStock: Number(p.stock) || 0,
+                                                                            stock: ''
                                                                         });
                                                                         setShowStock(true);
                                                                     }}
@@ -302,4 +304,3 @@ export default function Product() {
         </Fragment>
     );
 }
-
