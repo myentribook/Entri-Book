@@ -252,6 +252,19 @@ export default function Billing() {
     }
   }, [error, message, dispatch]);
 
+  const itemsSubTotal = tempItems.reduce((sum, item) => sum + (Number(item?.total) || 0), 0);
+  const computedGrandTotal =
+    itemsSubTotal +
+    (itemsSubTotal * (Number(cgstPercent) || 0)) / 100 +
+    (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
+
+  const numericPaidAmount = paymentType === 'CREDIT'
+    ? Math.max(0, Math.min(Number(paidAmount) || 0, computedGrandTotal))
+    : computedGrandTotal;
+  const computedBalanceAmount = paymentType === 'CREDIT'
+    ? Math.max(0, computedGrandTotal - numericPaidAmount)
+    : 0;
+
   const handleAddTemp = () => {
     const qtyNum = Number(quantity);
     const priceNum = Number(price);
@@ -291,7 +304,8 @@ export default function Billing() {
       }
     }
 
-    const payloadPaidAmount = paymentType === 'CREDIT' ? parsedPaid : computedGrandTotal;
+    const payloadPaidAmount = paymentType === 'CREDIT' ? Number(parsedPaid.toFixed(2)) : Number(computedGrandTotal.toFixed(2));
+    const payloadBalanceAmount = paymentType === 'CREDIT' ? Number(computedBalanceAmount.toFixed(2)) : 0;
 
     Promise.resolve(
       dispatch(createBill({
@@ -300,6 +314,7 @@ export default function Billing() {
         paymentType,
         paymentMode: paymentType,
         paidAmount: payloadPaidAmount,
+        balanceAmount: payloadBalanceAmount,
         cgstPercent: safeCgst,
         sgstPercent: safeSgst,
         items: tempItems.map(item => ({
@@ -377,19 +392,6 @@ export default function Billing() {
       setSharing(false);
     }
   };
-
-  const itemsSubTotal = tempItems.reduce((sum, item) => sum + (Number(item?.total) || 0), 0);
-  const computedGrandTotal =
-    itemsSubTotal +
-    (itemsSubTotal * (Number(cgstPercent) || 0)) / 100 +
-    (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
-
-  const numericPaidAmount = paymentType === 'CREDIT'
-    ? Math.max(0, Math.min(Number(paidAmount) || 0, computedGrandTotal))
-    : computedGrandTotal;
-  const computedBalanceAmount = paymentType === 'CREDIT'
-    ? Math.max(0, computedGrandTotal - numericPaidAmount)
-    : 0;
 
   const normalizedKeyword = String(keyword || '').toLowerCase();
 
@@ -665,7 +667,7 @@ export default function Billing() {
                     <strong>Items:</strong>
                     {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
                       <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
-                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+- {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
                       </div>
                     ))}
                   </div>
