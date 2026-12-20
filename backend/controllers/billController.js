@@ -68,6 +68,20 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
     const allowedSaleTypes = ["bag", "kg"];
     const stockRollbackList = [];
 
+    // Restore stock if bill creation fails after stock has been reduced
+    const rollbackStock = async () => {
+        for (const entry of [...stockRollbackList].reverse()) {
+            try {
+                entry.product.stock = entry.previousStock;
+                await entry.product.save();
+            } catch (rollbackError) {
+                console.error("Stock rollback failed:", rollbackError);
+            }
+        }
+
+        stockRollbackList.length = 0;
+    };
+
     try {
         for (const item of items) {
             const quantity = Number(item?.quantity);
@@ -93,16 +107,16 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
             const rawConversion = Number(product.conversionFactor);
             const conversion = Number.isFinite(rawConversion) && rawConversion > 0 ? rawConversion : 50;
 
-            // 🔥 Perfect Stock and Price Calculation for Bag and Kg
+            // Stock and Price Calculation for Bag and Kg
             switch (saleTypeLower) {
                 case "bag":
-                    stockToReduce = quantity; // 1 bag = 1 unit of stock reduction (since stock is in bags)
-                    itemTotal = quantity * price; // Per bag price
+                    stockToReduce = quantity;
+                    itemTotal = quantity * price;
                     break;
 
                 case "kg":
-                    stockToReduce = conversion > 0 ? quantity / conversion : quantity; // Converts kg input to fractional bags
-                    itemTotal = quantity * price; // Per Kg price
+                    stockToReduce = conversion > 0 ? quantity / conversion : quantity;
+                    itemTotal = quantity * price;
                     break;
 
                 default:
@@ -123,7 +137,7 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
 
             subTotal += itemTotal;
 
-            // 🔥 Robust HSN Code extraction from Product model variations
+            // HSN Code extraction from Product model variations
             const extractedHsn = product.hsnCode || product.HSNCode || product.hsn || "";
 
             billItems.push({
@@ -137,20 +151,13 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
         }
     } catch (err) {
         // Restore stock for earlier items if a later item in the same bill fails
-        for (const entry of stockRollbackList.reverse()) {
-            try {
-                entry.product.stock = entry.previousStock;
-                await entry.product.save();
-            } catch (_) {
-                // Preserve original error
-            }
-        }
+        await rollbackStock();
         throw err;
     }
 
     subTotal = roundTwo(subTotal);
 
-    // 🔥 Explicit safe float parsing for tax rates
+    // Safe float parsing for tax rates
     const rawCgst = parseFloat(cgstPercent);
     const rawSgst = parseFloat(sgstPercent);
     const parsedCgstRate = Number.isFinite(rawCgst) && rawCgst >= 0 ? rawCgst : 0;
@@ -169,26 +176,32 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
 
     if (paymentType === "CREDIT") {
         if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
+            await rollbackStock();
             return next(new ErrorHandler("Invalid paying amount", 400));
         }
+
         if (parsedPaid > grandTotal + 0.001) {
+            await rollbackStock();
             return next(new ErrorHandler("Paying amount cannot exceed grand total", 400));
         }
+
         finalPaidAmount = roundTwo(parsedPaid);
+
         if (finalPaidAmount >= grandTotal - 0.001 && grandTotal > 0) {
             finalPaidAmount = grandTotal;
             finalPaymentType = "CASH";
         }
     }
+
     const balanceAmount = finalPaymentType === "CASH"
         ? 0
         : roundTwo(Math.max(0, grandTotal - finalPaidAmount));
 
-    // 🔥 Robust GSTIN extraction from User model variations
+    // GSTIN extraction from User model variations
     const currentUser = await userModel.findById(req.user.id);
     const gstin = currentUser?.gstin || currentUser?.GSTIN || currentUser?.gstNumber || "";
 
-    // 🕒 EXACT TIMESTAMP FORMAT: INV-YYMMDD-HHMMSS-MS (e.g., INV-261118-133245-842)
+    // Invoice number format: INV-YYMMDD-HHMMSS-MS
     const now = new Date();
     const yy = String(now.getFullYear()).slice(-2);
     const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -200,24 +213,32 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
 
     const invoiceNo = `INV-${yy}${mm}${dd}-${hh}${min}${ss}-${ms}`;
 
-    const bill = await billModel.create({
-        invoiceNo,
-        gstin,
-        customerName: customerName.trim(),
-        customerMobile: formattedMobile,
-        items: billItems,
-        subTotal,
-        cgst,
-        sgst,
-        totalTax,
-        grandTotal,
-        paymentType: finalPaymentType,
-        paidAmount: finalPaidAmount,
-        balanceAmount,
-        status: balanceAmount <= 0 ? "PAID" : (finalPaidAmount > 0 ? "PARTIAL" : "PENDING"),
-        user: req.user.id,
-        paymentHistory: finalPaidAmount > 0 ? [{ amount: finalPaidAmount, date: Date.now() }] : []
-    });
+    let bill;
+
+    try {
+        bill = await billModel.create({
+            invoiceNo,
+            gstin,
+            customerName: customerName.trim(),
+            customerMobile: formattedMobile,
+            items: billItems,
+            subTotal,
+            cgst,
+            sgst,
+            totalTax,
+            grandTotal,
+            paymentType: finalPaymentType,
+            paidAmount: finalPaidAmount,
+            balanceAmount,
+            status: balanceAmount <= 0 ? "PAID" : (finalPaidAmount > 0 ? "PARTIAL" : "PENDING"),
+            user: req.user.id,
+            paymentHistory: finalPaidAmount > 0 ? [{ amount: finalPaidAmount, date: Date.now() }] : []
+        });
+    } catch (err) {
+        // Restore stock if saving the bill document fails
+        await rollbackStock();
+        throw err;
+    }
 
     res.status(201).json({
         success: true,
@@ -343,7 +364,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
         return next(new ErrorHandler("Bill not found", 404));
     }
 
-    // 1. Find the bill belonging to the logged-in user
+    // Find the bill belonging to the logged-in user
     const bill = await billModel
         .findOne({
             _id: req.params.billId,
@@ -355,7 +376,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
         return next(new ErrorHandler("Bill not found", 404));
     }
 
-    // 2. Get customer mobile number
+    // Get customer mobile number
     const targetMobile = req.body?.customerMobile || bill.customerMobile;
 
     if (!targetMobile) {
@@ -364,7 +385,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
         );
     }
 
-    // 3. Validate and format Indian mobile number
+    // Validate and format Indian mobile number
     const rawNumber = String(targetMobile).replace(/\D/g, "");
 
     const cleanNumber = rawNumber.startsWith("91") && rawNumber.length === 12
@@ -379,7 +400,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
 
     const formattedNumber = `91${cleanNumber}`;
 
-    // 4. Check WhatsApp configuration
+    // Check WhatsApp configuration
     const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
     const accessToken = process.env.WHATSAPP_TOKEN?.trim();
     const apiVersion = process.env.WHATSAPP_API_VERSION?.trim() || "v25.0";
@@ -395,7 +416,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
         );
     }
 
-    // 5. Prepare 8 template values in exact {{1}} -> {{8}} order
+    // Prepare 8 template values in exact {{1}} -> {{8}} order
     const customerName = String(bill.customerName || "Customer").trim() || "Customer";
 
     const billDateObj = bill.createdAt ? new Date(bill.createdAt) : new Date();
@@ -447,7 +468,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
     const grandTotalNum = Number(bill.grandTotal || 0);
     const grandTotal = String(Number.isInteger(grandTotalNum) ? grandTotalNum : Number(grandTotalNum.toFixed(2)));
 
-    // 6. Send approved WhatsApp template
+    // Send approved WhatsApp template
     try {
         const response = await axios.post(
             `https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`,
