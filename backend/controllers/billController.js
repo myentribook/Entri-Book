@@ -33,6 +33,9 @@ exports.getBill = catchAsyncError(async (req, res, next) => {
 });
 
 exports.createBill = catchAsyncError(async (req, res, next) => {
+
+    console.log("CREATE BILL REQ BODY:", req.body);
+
     const {
         customerName,
         customerMobile,
