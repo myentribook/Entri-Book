@@ -776,3 +776,189 @@
   transform: translateX(var(--slide-left-distance, 0px));
   transition: transform 1.6s ease-in-out;
 }
+
+
+/* =========================================
+   BILL PAYMENT SUMMARY - RESPONSIVE DESIGN
+========================================= */
+
+.bill-mgr-save-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 18px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-light);
+    box-sizing: border-box;
+}
+
+/* Summary row */
+
+.bill-mgr-payment-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.bill-mgr-payment-summary.is-cash {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.bill-mgr-summary-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.bill-mgr-summary-item .bill-mgr-grand-total-label {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.bill-mgr-summary-item .bill-mgr-grand-total-value {
+    font-size: 20px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* Paying amount */
+
+.bill-mgr-paying-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.bill-mgr-paid-amount-field {
+    width: 100%;
+    max-width: 180px;
+}
+
+.bill-mgr-payment-error {
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+/* Save button separate row */
+
+.bill-mgr-save-action-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.bill-mgr-save-btn {
+    min-width: 155px;
+    height: 44px;
+    padding: 0 22px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+/* Tablet */
+
+@media (max-width: 900px) {
+    .bill-mgr-payment-summary {
+        gap: 12px;
+    }
+
+    .bill-mgr-summary-item {
+        gap: 7px;
+    }
+
+    .bill-mgr-summary-item .bill-mgr-grand-total-label {
+        font-size: 13px;
+    }
+
+    .bill-mgr-summary-item .bill-mgr-grand-total-value {
+        font-size: 18px;
+    }
+
+    .bill-mgr-paid-amount-field {
+        max-width: 160px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .bill-mgr-save-wrapper {
+        gap: 16px;
+        margin-top: 14px;
+        padding-top: 16px;
+    }
+
+    .bill-mgr-payment-summary {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .bill-mgr-payment-summary.is-cash {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bill-mgr-summary-item {
+        width: 100%;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .bill-mgr-summary-item .bill-mgr-grand-total-label {
+        font-size: 14px;
+    }
+
+    .bill-mgr-summary-item .bill-mgr-grand-total-value {
+        font-size: 19px;
+    }
+
+    .bill-mgr-paying-section {
+        align-items: stretch;
+    }
+
+    .bill-mgr-paid-amount-field {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .bill-mgr-save-action-row {
+        width: 100%;
+    }
+
+    .bill-mgr-save-btn {
+        width: 100%;
+        min-width: 0;
+        height: 46px;
+    }
+}
+
+/* Small mobile screens */
+
+@media (max-width: 360px) {
+    .bill-mgr-summary-item .bill-mgr-grand-total-label {
+        font-size: 12px;
+    }
+
+    .bill-mgr-summary-item .bill-mgr-grand-total-value {
+        font-size: 17px;
+    }
+
+    .bill-mgr-save-wrapper {
+        gap: 14px;
+    }
+}

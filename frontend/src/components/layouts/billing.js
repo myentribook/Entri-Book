@@ -576,7 +576,7 @@ export default function Billing() {
                 </tbody>
               </table>
 
-              <div className="bill-mgr-save-wrapper">
+              {/* <div className="bill-mgr-save-wrapper">
                 <div className="bill-mgr-grand-total">
                   <span className="bill-mgr-grand-total-label">Grand Total</span>
                   <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}</span>
@@ -611,7 +611,74 @@ export default function Billing() {
                 <button type="button" className="bill-mgr-save-btn" onClick={handleSaveInvoice} disabled={loading}>
                   <i className="fa-regular fa-floppy-disk"></i> {loading ? "Saving..." : "Save Invoice →"}
                 </button>
+              </div> */}
+
+
+              <div className="bill-mgr-save-wrapper">
+
+                {/* Payment Summary Row */}
+                <div className={`bill-mgr-payment-summary ${paymentType === 'CREDIT' ? 'is-credit' : 'is-cash'}`}>
+
+                  <div className="bill-mgr-summary-item">
+                    <span className="bill-mgr-grand-total-label">Grand Total</span>
+                    <span className="bill-mgr-grand-total-value">
+                      ₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}
+                    </span>
+                  </div>
+
+                  {paymentType === 'CREDIT' && (
+                    <>
+                      <div className="bill-mgr-summary-item bill-mgr-paying-section">
+                        <FloatingField
+                          label="Paying Amount"
+                          hasValue={String(paidAmount).trim().length > 0}
+                          className="bill-mgr-paid-amount-field"
+                        >
+                          <input
+                            className="bill-mgr-input bill-mgr-floating-control"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            max={Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0}
+                            value={paidAmount}
+                            onChange={(e) => setPaidAmount(e.target.value)}
+                            placeholder=" "
+                          />
+                        </FloatingField>
+
+                        {payingAmountError && (
+                          <span className="bill-mgr-payment-error">
+                            {payingAmountError}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="bill-mgr-summary-item">
+                        <span className="bill-mgr-grand-total-label">Balance Amount</span>
+                        <span className="bill-mgr-grand-total-value">
+                          ₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}
+                        </span>
+                      </div>
+                    </>
+                  )}
+
+                </div>
+
+                {/* Separate Save Invoice Row */}
+                <div className="bill-mgr-save-action-row">
+                  <button
+                    type="button"
+                    className="bill-mgr-save-btn"
+                    onClick={handleSaveInvoice}
+                    disabled={loading}
+                  >
+                    <i className="fa-regular fa-floppy-disk"></i>
+                    {loading ? "Saving..." : "Save Invoice →"}
+                  </button>
+                </div>
+
               </div>
+
             </div>
           </div>
 
