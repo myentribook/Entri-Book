@@ -258,8 +258,17 @@ export default function Billing() {
     (itemsSubTotal * (Number(cgstPercent) || 0)) / 100 +
     (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
 
+  const rawPayingNum = paidAmount === '' ? 0 : Number(paidAmount);
+  const payingAmountError = paymentType === 'CREDIT'
+    ? (!Number.isFinite(rawPayingNum) || rawPayingNum < 0
+      ? 'Paying amount must be 0 or greater.'
+      : (rawPayingNum > computedGrandTotal + 0.001
+        ? `Paying amount cannot exceed Grand Total (₹${computedGrandTotal.toFixed(2)}).`
+        : ''))
+    : '';
+
   const numericPaidAmount = paymentType === 'CREDIT'
-    ? Math.max(0, Math.min(Number(paidAmount) || 0, computedGrandTotal))
+    ? (payingAmountError ? 0 : Math.max(0, Math.min(rawPayingNum, computedGrandTotal)))
     : computedGrandTotal;
   const computedBalanceAmount = paymentType === 'CREDIT'
     ? Math.max(0, computedGrandTotal - numericPaidAmount)
@@ -290,6 +299,7 @@ export default function Billing() {
     const cleanMobile = String(mobilenumber || '').replace(/[^0-9]/g, '');
     if (!trimmedCustomerName || tempItems.length === 0) return toast.error("Please add details and items");
     if (cleanMobile.length !== 10) return toast.error("Please enter a valid 10-digit mobile number");
+    if (paymentType === 'CREDIT' && payingAmountError) return toast.error(payingAmountError);
 
     const safeCgst = Number.isFinite(Number(cgstPercent)) ? Number(cgstPercent) : 0;
     const safeSgst = Number.isFinite(Number(sgstPercent)) ? Number(sgstPercent) : 0;
@@ -297,24 +307,26 @@ export default function Billing() {
 
     if (paymentType === 'CREDIT') {
       if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
-        return toast.error("Please enter a valid paid amount");
+        return toast.error("Please enter a valid paying amount");
       }
       if (parsedPaid > computedGrandTotal + 0.001) {
-        return toast.error("Paid amount cannot exceed grand total");
+        return toast.error("Paying amount cannot exceed grand total");
       }
     }
 
     const payloadPaidAmount = paymentType === 'CREDIT' ? Number(parsedPaid.toFixed(2)) : Number(computedGrandTotal.toFixed(2));
-    const payloadBalanceAmount = paymentType === 'CREDIT' ? Number(computedBalanceAmount.toFixed(2)) : 0;
+    const effectivePaymentType =
+      paymentType === 'CREDIT' && payloadPaidAmount >= computedGrandTotal - 0.001 && computedGrandTotal > 0
+        ? 'CASH'
+        : paymentType;
 
     Promise.resolve(
       dispatch(createBill({
         customerName: trimmedCustomerName,
         customerMobile: `91${cleanMobile}`,
-        paymentType,
-        paymentMode: paymentType,
+        paymentType: effectivePaymentType,
+        paymentMode: effectivePaymentType,
         paidAmount: payloadPaidAmount,
-        balanceAmount: payloadBalanceAmount,
         cgstPercent: safeCgst,
         sgstPercent: safeSgst,
         items: tempItems.map(item => ({
@@ -324,20 +336,19 @@ export default function Billing() {
           price: item.price
         }))
       }))
-    ).then(() => {
-      // Force immediate fetch if action resolves successfully
+    ).then((res) => {
+      if (res?.error) return;
+      setTempItems([]);
+      setCustomerName('');
+      setMobileNumber('');
+      setPaidAmount('');
+      setPaymentType('CASH');
+      setCgstPercent(0);
+      setSgstPercent(0);
       dispatch(getBills());
     }).catch(() => {
       // Error is handled via state/toast without unhandled rejection
     });
-
-    setTempItems([]);
-    setCustomerName('');
-    setMobileNumber('');
-    setPaidAmount('');
-    setPaymentType('CASH');
-    setCgstPercent(0);
-    setSgstPercent(0);
   };
 
   const handleOpenShareModal = (bill) => {
@@ -563,29 +574,37 @@ export default function Billing() {
               </table>
 
               <div className="bill-mgr-save-wrapper">
-                {paymentType === 'CREDIT' && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                    <FloatingField label="Paid Amount" hasValue={String(paidAmount).trim().length > 0} className="bill-mgr-paid-amount-field">
-                      <input
-                        className="bill-mgr-input bill-mgr-floating-control"
-                        type="number"
-                        min="0"
-                        max={Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0}
-                        value={paidAmount}
-                        onChange={(e) => setPaidAmount(e.target.value)}
-                        placeholder=" "
-                      />
-                    </FloatingField>
-                    <div className="bill-mgr-grand-total">
-                      <span className="bill-mgr-grand-total-label">Balance Amount</span>
-                      <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}</span>
-                    </div>
-                  </div>
-                )}
                 <div className="bill-mgr-grand-total">
                   <span className="bill-mgr-grand-total-label">Grand Total</span>
                   <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}</span>
                 </div>
+                {paymentType === 'CREDIT' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <FloatingField label="Paying Amount" hasValue={String(paidAmount).trim().length > 0} className="bill-mgr-paid-amount-field">
+                        <input
+                          className="bill-mgr-input bill-mgr-floating-control"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          max={Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0}
+                          value={paidAmount}
+                          onChange={(e) => setPaidAmount(e.target.value)}
+                          placeholder=" "
+                        />
+                      </FloatingField>
+                      <div className="bill-mgr-grand-total">
+                        <span className="bill-mgr-grand-total-label">Balance Amount</span>
+                        <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}</span>
+                      </div>
+                    </div>
+                    {payingAmountError && (
+                      <span style={{ color: '#dc2626', fontSize: '12px', fontWeight: 500 }}>
+                        {payingAmountError}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <button type="button" className="bill-mgr-save-btn" onClick={handleSaveInvoice} disabled={loading}>
                   <i className="fa-regular fa-floppy-disk"></i> {loading ? "Saving..." : "Save Invoice →"}
                 </button>

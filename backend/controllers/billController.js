@@ -165,16 +165,24 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
     const parsedPaid = Number(String(rawPaidInput).replace(/,/g, '').trim());
 
     let finalPaidAmount = grandTotal;
+    let finalPaymentType = paymentType;
+
     if (paymentType === "CREDIT") {
         if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
-            return next(new ErrorHandler("Invalid paid amount", 400));
+            return next(new ErrorHandler("Invalid paying amount", 400));
         }
         if (parsedPaid > grandTotal + 0.001) {
-            return next(new ErrorHandler("Paid amount cannot exceed grand total", 400));
+            return next(new ErrorHandler("Paying amount cannot exceed grand total", 400));
         }
         finalPaidAmount = roundTwo(parsedPaid);
+        if (finalPaidAmount >= grandTotal - 0.001 && grandTotal > 0) {
+            finalPaidAmount = grandTotal;
+            finalPaymentType = "CASH";
+        }
     }
-    const balanceAmount = roundTwo(Math.max(0, grandTotal - finalPaidAmount));
+    const balanceAmount = finalPaymentType === "CASH"
+        ? 0
+        : roundTwo(Math.max(0, grandTotal - finalPaidAmount));
 
     // 🔥 Robust GSTIN extraction from User model variations
     const currentUser = await userModel.findById(req.user.id);
@@ -203,7 +211,7 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
         sgst,
         totalTax,
         grandTotal,
-        paymentType,
+        paymentType: finalPaymentType,
         paidAmount: finalPaidAmount,
         balanceAmount,
         status: balanceAmount <= 0 ? "PAID" : (finalPaidAmount > 0 ? "PARTIAL" : "PENDING"),
