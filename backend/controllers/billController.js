@@ -38,7 +38,7 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
         customerMobile,
         items,
         paymentType = "CASH",
-        paidAmount: requestedPaidAmount,
+        paidAmount = 0,
         cgstPercent = 0,
         sgstPercent = 0
     } = req.body || {};
@@ -160,18 +160,14 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
 
     let finalPaidAmount = grandTotal;
     if (paymentType === "CREDIT") {
-        const parsedPaid = Number(requestedPaidAmount);
-        if (requestedPaidAmount !== undefined && requestedPaidAmount !== null && requestedPaidAmount !== "") {
-            if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
-                return next(new ErrorHandler("Invalid paid amount", 400));
-            }
-            if (parsedPaid > grandTotal + 0.001) {
-                return next(new ErrorHandler("Paid amount cannot exceed grand total", 400));
-            }
-            finalPaidAmount = roundTwo(parsedPaid);
-        } else {
-            finalPaidAmount = 0;
+        const parsedPaid = Number(paidAmount);
+        if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
+            return next(new ErrorHandler("Invalid paid amount", 400));
         }
+        if (parsedPaid > grandTotal + 0.001) {
+            return next(new ErrorHandler("Paid amount cannot exceed grand total", 400));
+        }
+        finalPaidAmount = roundTwo(Math.min(parsedPaid, grandTotal));
     }
     const balanceAmount = roundTwo(grandTotal - finalPaidAmount);
 

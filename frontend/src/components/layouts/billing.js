@@ -233,7 +233,7 @@ export default function Billing() {
   const [customerName, setCustomerName] = useState('');
   const [mobilenumber, setMobileNumber] = useState('');
   const [paymentType, setPaymentType] = useState('CASH');
-  const [creditPaidAmount, setCreditPaidAmount] = useState('');
+  const [paidAmount, setPaidAmount] = useState('');
   const [cgstPercent, setCgstPercent] = useState(0);
   const [sgstPercent, setSgstPercent] = useState(0);
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -272,38 +272,26 @@ export default function Billing() {
     setQuantity(''); setPrice(''); setSelectedProductId('');
   };
 
-  const itemsSubTotal = tempItems.reduce((sum, item) => sum + (Number(item?.total) || 0), 0);
-  const computedGrandTotal =
-    itemsSubTotal +
-    (itemsSubTotal * (Number(cgstPercent) || 0)) / 100 +
-    (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
-  const safeGrandTotal = Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0;
-
-  const isCreditPayment = paymentType === 'CREDIT';
-  const parsedCreditPaid = Number(creditPaidAmount);
-  const safeCreditPaid =
-    isCreditPayment && creditPaidAmount !== '' && Number.isFinite(parsedCreditPaid) && parsedCreditPaid >= 0
-      ? parsedCreditPaid
-      : 0;
-  const remainingCreditBalance = Math.max(0, Number((safeGrandTotal - safeCreditPaid).toFixed(2)));
-
   const handleSaveInvoice = () => {
     const trimmedCustomerName = String(customerName || '').trim();
     const cleanMobile = String(mobilenumber || '').replace(/[^0-9]/g, '');
     if (!trimmedCustomerName || tempItems.length === 0) return toast.error("Please add details and items");
     if (cleanMobile.length !== 10) return toast.error("Please enter a valid 10-digit mobile number");
 
-    if (isCreditPayment) {
-      if (creditPaidAmount !== '' && (!Number.isFinite(parsedCreditPaid) || parsedCreditPaid < 0)) {
+    const safeCgst = Number.isFinite(Number(cgstPercent)) ? Number(cgstPercent) : 0;
+    const safeSgst = Number.isFinite(Number(sgstPercent)) ? Number(sgstPercent) : 0;
+    const parsedPaid = paidAmount === '' ? 0 : Number(paidAmount);
+
+    if (paymentType === 'CREDIT') {
+      if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
         return toast.error("Please enter a valid paid amount");
       }
-      if (safeCreditPaid > safeGrandTotal + 0.001) {
+      if (parsedPaid > computedGrandTotal + 0.001) {
         return toast.error("Paid amount cannot exceed grand total");
       }
     }
 
-    const safeCgst = Number.isFinite(Number(cgstPercent)) ? Number(cgstPercent) : 0;
-    const safeSgst = Number.isFinite(Number(sgstPercent)) ? Number(sgstPercent) : 0;
+    const payloadPaidAmount = paymentType === 'CREDIT' ? parsedPaid : computedGrandTotal;
 
     Promise.resolve(
       dispatch(createBill({
@@ -311,7 +299,7 @@ export default function Billing() {
         customerMobile: `91${cleanMobile}`,
         paymentType,
         paymentMode: paymentType,
-        paidAmount: isCreditPayment ? safeCreditPaid : undefined,
+        paidAmount: payloadPaidAmount,
         cgstPercent: safeCgst,
         sgstPercent: safeSgst,
         items: tempItems.map(item => ({
@@ -331,7 +319,8 @@ export default function Billing() {
     setTempItems([]);
     setCustomerName('');
     setMobileNumber('');
-    setCreditPaidAmount('');
+    setPaidAmount('');
+    setPaymentType('CASH');
     setCgstPercent(0);
     setSgstPercent(0);
   };
@@ -388,6 +377,19 @@ export default function Billing() {
       setSharing(false);
     }
   };
+
+  const itemsSubTotal = tempItems.reduce((sum, item) => sum + (Number(item?.total) || 0), 0);
+  const computedGrandTotal =
+    itemsSubTotal +
+    (itemsSubTotal * (Number(cgstPercent) || 0)) / 100 +
+    (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
+
+  const numericPaidAmount = paymentType === 'CREDIT'
+    ? Math.max(0, Math.min(Number(paidAmount) || 0, computedGrandTotal))
+    : computedGrandTotal;
+  const computedBalanceAmount = paymentType === 'CREDIT'
+    ? Math.max(0, computedGrandTotal - numericPaidAmount)
+    : 0;
 
   const normalizedKeyword = String(keyword || '').toLowerCase();
 
@@ -447,7 +449,7 @@ export default function Billing() {
                   const nextType = e.target.value;
                   setPaymentType(nextType);
                   if (nextType !== 'CREDIT') {
-                    setCreditPaidAmount('');
+                    setPaidAmount('');
                   }
                 }}
                 options={[
@@ -456,31 +458,25 @@ export default function Billing() {
                 ]}
               />
 
-              {isCreditPayment && (
-                <>
-                  <FloatingField label="Paid Now (₹)" hasValue={String(creditPaidAmount).trim().length > 0}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="number"
-                      min="0"
-                      max={safeGrandTotal}
-                      value={creditPaidAmount}
-                      onChange={(e) => setCreditPaidAmount(e.target.value)}
-                      placeholder=" "
-                    />
-                  </FloatingField>
+              {/* <FloatingField label="CGST %" hasValue={cgstPercent !== '' && cgstPercent !== null && cgstPercent !== undefined}>
+                <input
+                  className="bill-mgr-input bill-mgr-floating-control"
+                  type="number"
+                  value={cgstPercent}
+                  onChange={(e) => setCgstPercent(e.target.value)}
+                  placeholder=" "
+                />
+              </FloatingField>
 
-                  <FloatingField label="Remaining Balance (₹)" hasValue={true}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="text"
-                      readOnly
-                      value={`₹${remainingCreditBalance.toFixed(2)}`}
-                      placeholder=" "
-                    />
-                  </FloatingField>
-                </>
-              )}
+              <FloatingField label="SGST %" hasValue={sgstPercent !== '' && sgstPercent !== null && sgstPercent !== undefined}>
+                <input
+                  className="bill-mgr-input bill-mgr-floating-control"
+                  type="number"
+                  value={sgstPercent}
+                  onChange={(e) => setSgstPercent(e.target.value)}
+                  placeholder=" "
+                />
+              </FloatingField> */}
             </div>
 
             <div className="bill-mgr-entry-box">
@@ -528,6 +524,7 @@ export default function Billing() {
               </button>
             </div>
 
+
             <div className="bill-mgr-table-wrapper">
               <table className="bill-mgr-table">
                 <thead>
@@ -564,16 +561,29 @@ export default function Billing() {
               </table>
 
               <div className="bill-mgr-save-wrapper">
-                <div className="bill-mgr-grand-total">
-                  <span className="bill-mgr-grand-total-label">Grand Total</span>
-                  <span className="bill-mgr-grand-total-value">₹{safeGrandTotal.toFixed(2)}</span>
-                </div>
-                {isCreditPayment && (
-                  <div className="bill-mgr-grand-total">
-                    <span className="bill-mgr-grand-total-label">Remaining Balance</span>
-                    <span className="bill-mgr-grand-total-value">₹{remainingCreditBalance.toFixed(2)}</span>
+                {paymentType === 'CREDIT' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <FloatingField label="Paid Amount" hasValue={String(paidAmount).trim().length > 0} className="bill-mgr-paid-amount-field">
+                      <input
+                        className="bill-mgr-input bill-mgr-floating-control"
+                        type="number"
+                        min="0"
+                        max={Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0}
+                        value={paidAmount}
+                        onChange={(e) => setPaidAmount(e.target.value)}
+                        placeholder=" "
+                      />
+                    </FloatingField>
+                    <div className="bill-mgr-grand-total">
+                      <span className="bill-mgr-grand-total-label">Balance Amount</span>
+                      <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}</span>
+                    </div>
                   </div>
                 )}
+                <div className="bill-mgr-grand-total">
+                  <span className="bill-mgr-grand-total-label">Grand Total</span>
+                  <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}</span>
+                </div>
                 <button type="button" className="bill-mgr-save-btn" onClick={handleSaveInvoice} disabled={loading}>
                   <i className="fa-regular fa-floppy-disk"></i> {loading ? "Saving..." : "Save Invoice →"}
                 </button>
@@ -655,7 +665,7 @@ export default function Billing() {
                     <strong>Items:</strong>
                     {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
                       <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
-- {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
                       </div>
                     ))}
                   </div>
