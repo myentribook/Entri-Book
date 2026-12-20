@@ -294,7 +294,7 @@ export default function Billing() {
     setQuantity(''); setPrice(''); setSelectedProductId('');
   };
 
-  const handleSaveInvoice = () => {
+  const handleSaveInvoice = async () => {
     const trimmedCustomerName = String(customerName || '').trim();
     const cleanMobile = String(mobilenumber || '').replace(/[^0-9]/g, '');
     if (!trimmedCustomerName || tempItems.length === 0) return toast.error("Please add details and items");
@@ -303,7 +303,9 @@ export default function Billing() {
 
     const safeCgst = Number.isFinite(Number(cgstPercent)) ? Number(cgstPercent) : 0;
     const safeSgst = Number.isFinite(Number(sgstPercent)) ? Number(sgstPercent) : 0;
-    const parsedPaid = paidAmount === '' ? 0 : Number(paidAmount);
+    const parsedPaid = paymentType === 'CREDIT'
+      ? (paidAmount.trim() === '' ? 0 : Number(paidAmount))
+      : computedGrandTotal;
 
     if (paymentType === 'CREDIT') {
       if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
@@ -314,41 +316,43 @@ export default function Billing() {
       }
     }
 
-    const payloadPaidAmount = paymentType === 'CREDIT' ? Number(parsedPaid.toFixed(2)) : Number(computedGrandTotal.toFixed(2));
-    const effectivePaymentType =
-      paymentType === 'CREDIT' && payloadPaidAmount >= computedGrandTotal - 0.001 && computedGrandTotal > 0
-        ? 'CASH'
-        : paymentType;
+    const payloadPaidAmount = paymentType === 'CREDIT'
+      ? Number(parsedPaid.toFixed(2))
+      : Number(computedGrandTotal.toFixed(2));
 
-    Promise.resolve(
-      dispatch(createBill({
-        customerName: trimmedCustomerName,
-        customerMobile: `91${cleanMobile}`,
-        paymentType: effectivePaymentType,
-        paymentMode: effectivePaymentType,
-        paidAmount: payloadPaidAmount,
-        cgstPercent: safeCgst,
-        sgstPercent: safeSgst,
-        items: tempItems.map(item => ({
-          product: item.product,
-          saleType: item.saleType,
-          quantity: item.quantity,
-          price: item.price
-        }))
+    // Send the selected payment type and paid amount exactly as entered.
+    // The backend decides whether a fully-paid CREDIT bill becomes CASH.
+    const billPayload = {
+      customerName: trimmedCustomerName,
+      customerMobile: `91${cleanMobile}`,
+      paymentType,
+      paymentMode: paymentType,
+      paidAmount: payloadPaidAmount,
+      cgstPercent: safeCgst,
+      sgstPercent: safeSgst,
+      items: tempItems.map(item => ({
+        product: item.product,
+        saleType: item.saleType,
+        quantity: item.quantity,
+        price: item.price
       }))
-    ).then((res) => {
-      if (res?.error) return;
-      setTempItems([]);
-      setCustomerName('');
-      setMobileNumber('');
-      setPaidAmount('');
-      setPaymentType('CASH');
-      setCgstPercent(0);
-      setSgstPercent(0);
-      dispatch(getBills());
-    }).catch(() => {
-      // Error is handled via state/toast without unhandled rejection
-    });
+    };
+
+    const result = await dispatch(createBill(billPayload));
+
+    // Never clear the entered bill if the API request failed.
+    if (result?.error || !result?.success) {
+      return;
+    }
+
+    setTempItems([]);
+    setCustomerName('');
+    setMobileNumber('');
+    setPaidAmount('');
+    setPaymentType('CASH');
+    setCgstPercent(0);
+    setSgstPercent(0);
+    dispatch(getBills());
   };
 
   const handleOpenShareModal = (bill) => {
@@ -537,7 +541,6 @@ export default function Billing() {
               </button>
             </div>
 
-
             <div className="bill-mgr-table-wrapper">
               <table className="bill-mgr-table">
                 <thead>
@@ -686,7 +689,7 @@ export default function Billing() {
                     <strong>Items:</strong>
                     {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
                       <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
-- {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
                       </div>
                     ))}
                   </div>
