@@ -341,23 +341,81 @@ export default function Billing() {
     const result = await dispatch(createBill(billPayload));
 
     // Never clear the entered bill if the API request failed.
-    if (result?.error || !result?.success) {
+    const isExplicitFailure =
+      Boolean(result?.error) ||
+      result?.success === false ||
+      result?.payload?.success === false ||
+      result?.data?.success === false;
+    if (isExplicitFailure) {
       return;
     }
 
-    tempItems.forEach((item) => {
+    const updatedProductsFromApi =
+      result?.data?.products ||
+      result?.payload?.products ||
+      result?.products ||
+      result?.data?.updatedProducts ||
+      result?.payload?.updatedProducts ||
+      [];
+
+    const billItemsFromApi =
+      result?.data?.bill?.items ||
+      result?.payload?.bill?.items ||
+      result?.bill?.items ||
+      result?.data?.items ||
+      result?.payload?.items ||
+      [];
+
+    const seenProductIds = new Set();
+    tempItems.forEach((item, idx) => {
+      const itemProductId = String(item?.product?._id ?? item?.product ?? '');
+      const apiProduct = Array.isArray(updatedProductsFromApi)
+        ? updatedProductsFromApi.find((p) => String(p?._id ?? p?.productId ?? '') === itemProductId)
+        : null;
+      const apiBillItem = Array.isArray(billItemsFromApi)
+        ? billItemsFromApi.find((bi) => String(bi?.product?._id ?? bi?.product ?? '') === itemProductId)
+        : null;
       const matchedProduct = safeProducts.find(
-        (p) => String(p?._id) === String(item.product)
+        (p) => String(p?._id) === itemProductId
       );
-      if (!matchedProduct) return;
 
-      const currentStock = Number(matchedProduct?.stock ?? matchedProduct?.quantity ?? matchedProduct?.count);
-      if (!Number.isFinite(currentStock)) return;
+      const apiStockVal = Number(
+        apiProduct?.stock ??
+        apiProduct?.quantity ??
+        apiProduct?.count ??
+        apiProduct?.availableStock ??
+        apiBillItem?.remainingStock ??
+        apiBillItem?.product?.stock
+      );
 
-      const remainingStock = Math.max(0, currentStock - (Number(item.quantity) || 0));
-      if (remainingStock <= 10) {
-        toast(`Low stock alert: ${item.productName || matchedProduct.name} — Stock left: ${remainingStock}`, {
+      const storeStockVal = Number(
+        matchedProduct?.stock ??
+        matchedProduct?.quantity ??
+        matchedProduct?.count ??
+        matchedProduct?.availableStock
+      );
+
+      let remainingStock = NaN;
+      if (Number.isFinite(apiStockVal)) {
+        remainingStock = Math.max(0, Number(apiStockVal.toFixed(4)));
+      } else if (Number.isFinite(storeStockVal)) {
+        remainingStock = Math.max(0, Number((storeStockVal - (Number(item.quantity) || 0)).toFixed(4)));
+      }
+
+      const displayName =
+        item.productName ||
+        apiProduct?.name ||
+        apiBillItem?.product?.name ||
+        matchedProduct?.name ||
+        'Product';
+
+      if (Number.isFinite(remainingStock) && remainingStock <= 10) {
+        const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
+        seenProductIds.add(toastKey);
+        toast(`Low stock alert: ${displayName} — Stock left: ${remainingStock}`, {
+          id: `low-stock-${toastKey}`,
           icon: '⚠️',
+          duration: 5000,
         });
       }
     });
@@ -594,50 +652,10 @@ export default function Billing() {
                 </tbody>
               </table>
 
-              {/* <div className="bill-mgr-save-wrapper">
-                <div className="bill-mgr-grand-total">
-                  <span className="bill-mgr-grand-total-label">Grand Total</span>
-                  <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}</span>
-                </div>
-                {paymentType === 'CREDIT' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                      <FloatingField label="Paying Amount" hasValue={String(paidAmount).trim().length > 0} className="bill-mgr-paid-amount-field">
-                        <input
-                          className="bill-mgr-input bill-mgr-floating-control"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          max={Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0}
-                          value={paidAmount}
-                          onChange={(e) => setPaidAmount(e.target.value)}
-                          placeholder=" "
-                        />
-                      </FloatingField>
-                      <div className="bill-mgr-grand-total">
-                        <span className="bill-mgr-grand-total-label">Balance Amount</span>
-                        <span className="bill-mgr-grand-total-value">₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}</span>
-                      </div>
-                    </div>
-                    {payingAmountError && (
-                      <span style={{ color: '#dc2626', fontSize: '12px', fontWeight: 500 }}>
-                        {payingAmountError}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <button type="button" className="bill-mgr-save-btn" onClick={handleSaveInvoice} disabled={loading}>
-                  <i className="fa-regular fa-floppy-disk"></i> {loading ? "Saving..." : "Save Invoice →"}
-                </button>
-              </div> */}
-
-
               <div className="bill-mgr-save-wrapper">
 
                 {/* Payment Summary Row */}
                 <div className={`bill-mgr-payment-summary ${paymentType === 'CREDIT' ? 'is-credit' : 'is-cash'}`}>
-
-
 
                   {paymentType === 'CREDIT' && (
                     <>
