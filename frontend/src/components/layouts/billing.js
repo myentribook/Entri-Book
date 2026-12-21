@@ -416,14 +416,14 @@ export default function Billing() {
         if (Number.isFinite(remainingStock) && remainingStock <= 10) {
           const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
           seenProductIds.add(toastKey);
-          toast(`Low stock alert: ${displayName} — Stock left: ${remainingStock}`, {
+          toast(`Inventory Alert: ${displayName} | Remaining Stock: ${remainingStock}`, {
             id: `low-stock-${toastKey}`,
             icon: '⚠️',
-            duration: 5000,
+            duration: 6000,
           });
         }
       });
-    }, 2000);
+    }, 3000);
 
     setTempItems([]);
     setCustomerName('');
