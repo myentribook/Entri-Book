@@ -366,59 +366,64 @@ export default function Billing() {
       result?.payload?.items ||
       [];
 
-    const seenProductIds = new Set();
-    tempItems.forEach((item, idx) => {
-      const itemProductId = String(item?.product?._id ?? item?.product ?? '');
-      const apiProduct = Array.isArray(updatedProductsFromApi)
-        ? updatedProductsFromApi.find((p) => String(p?._id ?? p?.productId ?? '') === itemProductId)
-        : null;
-      const apiBillItem = Array.isArray(billItemsFromApi)
-        ? billItemsFromApi.find((bi) => String(bi?.product?._id ?? bi?.product ?? '') === itemProductId)
-        : null;
-      const matchedProduct = safeProducts.find(
-        (p) => String(p?._id) === itemProductId
-      );
+    const itemsSnapshot = [...tempItems];
+    const productsSnapshot = [...safeProducts];
 
-      const apiStockVal = Number(
-        apiProduct?.stock ??
-        apiProduct?.quantity ??
-        apiProduct?.count ??
-        apiProduct?.availableStock ??
-        apiBillItem?.remainingStock ??
-        apiBillItem?.product?.stock
-      );
+    setTimeout(() => {
+      const seenProductIds = new Set();
+      itemsSnapshot.forEach((item, idx) => {
+        const itemProductId = String(item?.product?._id ?? item?.product ?? '');
+        const apiProduct = Array.isArray(updatedProductsFromApi)
+          ? updatedProductsFromApi.find((p) => String(p?._id ?? p?.productId ?? '') === itemProductId)
+          : null;
+        const apiBillItem = Array.isArray(billItemsFromApi)
+          ? billItemsFromApi.find((bi) => String(bi?.product?._id ?? bi?.product ?? '') === itemProductId)
+          : null;
+        const matchedProduct = productsSnapshot.find(
+          (p) => String(p?._id) === itemProductId
+        );
 
-      const storeStockVal = Number(
-        matchedProduct?.stock ??
-        matchedProduct?.quantity ??
-        matchedProduct?.count ??
-        matchedProduct?.availableStock
-      );
+        const apiStockVal = Number(
+          apiProduct?.stock ??
+          apiProduct?.quantity ??
+          apiProduct?.count ??
+          apiProduct?.availableStock ??
+          apiBillItem?.remainingStock ??
+          apiBillItem?.product?.stock
+        );
 
-      let remainingStock = NaN;
-      if (Number.isFinite(apiStockVal)) {
-        remainingStock = Math.max(0, Number(apiStockVal.toFixed(4)));
-      } else if (Number.isFinite(storeStockVal)) {
-        remainingStock = Math.max(0, Number((storeStockVal - (Number(item.quantity) || 0)).toFixed(4)));
-      }
+        const storeStockVal = Number(
+          matchedProduct?.stock ??
+          matchedProduct?.quantity ??
+          matchedProduct?.count ??
+          matchedProduct?.availableStock
+        );
 
-      const displayName =
-        item.productName ||
-        apiProduct?.name ||
-        apiBillItem?.product?.name ||
-        matchedProduct?.name ||
-        'Product';
+        let remainingStock = NaN;
+        if (Number.isFinite(apiStockVal)) {
+          remainingStock = Math.max(0, Number(apiStockVal.toFixed(4)));
+        } else if (Number.isFinite(storeStockVal)) {
+          remainingStock = Math.max(0, Number((storeStockVal - (Number(item.quantity) || 0)).toFixed(4)));
+        }
 
-      if (Number.isFinite(remainingStock) && remainingStock <= 10) {
-        const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
-        seenProductIds.add(toastKey);
-        toast(`Low stock alert: ${displayName} — Stock left: ${remainingStock}`, {
-          id: `low-stock-${toastKey}`,
-          icon: '⚠️',
-          duration: 5000,
-        });
-      }
-    });
+        const displayName =
+          item.productName ||
+          apiProduct?.name ||
+          apiBillItem?.product?.name ||
+          matchedProduct?.name ||
+          'Product';
+
+        if (Number.isFinite(remainingStock) && remainingStock <= 10) {
+          const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
+          seenProductIds.add(toastKey);
+          toast(`Low stock alert: ${displayName} — Stock left: ${remainingStock}`, {
+            id: `low-stock-${toastKey}`,
+            icon: '⚠️',
+            duration: 5000,
+          });
+        }
+      });
+    }, 2000);
 
     setTempItems([]);
     setCustomerName('');
