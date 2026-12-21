@@ -345,6 +345,23 @@ export default function Billing() {
       return;
     }
 
+    tempItems.forEach((item) => {
+      const matchedProduct = safeProducts.find(
+        (p) => String(p?._id) === String(item.product)
+      );
+      if (!matchedProduct) return;
+
+      const currentStock = Number(matchedProduct?.stock ?? matchedProduct?.quantity ?? matchedProduct?.count);
+      if (!Number.isFinite(currentStock)) return;
+
+      const remainingStock = Math.max(0, currentStock - (Number(item.quantity) || 0));
+      if (remainingStock <= 10) {
+        toast(`Low stock alert: ${item.productName || matchedProduct.name} — Stock left: ${remainingStock}`, {
+          icon: '⚠️',
+        });
+      }
+    });
+
     setTempItems([]);
     setCustomerName('');
     setMobileNumber('');
@@ -353,6 +370,7 @@ export default function Billing() {
     setCgstPercent(0);
     setSgstPercent(0);
     dispatch(getBills());
+    dispatch(getProducts());
   };
 
   const handleOpenShareModal = (bill) => {
