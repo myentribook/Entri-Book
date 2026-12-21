@@ -10,7 +10,7 @@ export default function Search({ keyword, setKeyword }) {
     return (
         <input
             type="text"
-            placeholder="Search products..."
+            placeholder="Search Items..."
             value={safeValue} // This keeps the letter in the box
             onChange={handleChange}
         />

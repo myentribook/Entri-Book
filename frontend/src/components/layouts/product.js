@@ -136,8 +136,8 @@ export default function Product() {
                                 <i className="fa-solid fa-box-open"></i>
                             </div>
                             <div className="prod-mgr-title-group">
-                                <h2 className="prod-mgr-main-title">Product Management</h2>
-                                <p className="prod-mgr-subtitle">Create, organize, and manage your inventory items and HSN codes seamlessly.</p>
+                                <h2 className="prod-mgr-main-title">Inventory & Stock Ledger</h2>
+                                <p className="prod-mgr-subtitle">Track , organize and manage inventory assets and HSN codes seamlessly.</p>
                             </div>
                         </div>
 
@@ -146,13 +146,13 @@ export default function Product() {
                             <div className="prod-mgr-add-container">
                                 <div className="prod-mgr-input-group">
                                     <input value={newProductName} onChange={(e) => setNewProductName(e.target.value)} placeholder=" " />
-                                    <label className="prod-mgr-label">Product Name</label>
+                                    <label className="prod-mgr-label">Item Name / Description</label>
                                 </div>
                                 <div className="prod-mgr-input-group">
                                     <input value={newHsnCode} onChange={(e) => setNewHsnCode(e.target.value)} placeholder=" " />
-                                    <label className="prod-mgr-label">HSN Code</label>
+                                    <label className="prod-mgr-label">HSN / SAC Code</label>
                                 </div>
-                                <button className="prod-mgr-btn-add" onClick={handleAdd}>+ Save</button>
+                                <button className="prod-mgr-btn-add" onClick={handleAdd}>+ Add Item</button>
                             </div>
                         </div>
 
@@ -163,7 +163,7 @@ export default function Product() {
                                     <span className="prod-mgr-section-icon">
                                         <i className="fa-solid fa-scroll"></i>
                                     </span>
-                                    <span>Stock List</span>
+                                    <span>Inventory</span>
                                 </div>
                                 <div className="prod-mgr-search-box">
                                     <Search keyword={keyword} setKeyword={setKeyword} />
@@ -229,7 +229,7 @@ export default function Product() {
                                                     <td colSpan="5" className="prod-mgr-empty-cell">
                                                         <div className="prod-mgr-empty-state">
                                                             <i className="fa-regular fa-file-lines"></i>
-                                                            <span>No products found</span>
+                                                            <span>No Inventory Items Found</span>
                                                         </div>
                                                     </td>
                                                 </tr>

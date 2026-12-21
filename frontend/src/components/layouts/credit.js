@@ -473,7 +473,7 @@ export default function Credit() {
                                 <i className="fa-solid fa-book"></i>
                             </div>
                             <div>
-                                <h2 className="credit-title-heading">Credits</h2>
+                                <h2 className="credit-title-heading">Credit Management</h2>
                                 <p className="credit-subtitle-text">
                                     Track, manage, and settle your customer credit balances and due payments seamlessly.
                                 </p>
@@ -487,7 +487,7 @@ export default function Credit() {
                                 <span className="credit-section-icon">
                                     <i className="fa-solid fa-clock-rotate-left"></i>
                                 </span>
-                                <span>Credit Bills</span>
+                                <span>Customer Accounts</span>
                             </div>
                             <div className="credit-toolbar-actions">
                                 <button
@@ -495,14 +495,14 @@ export default function Credit() {
                                     className="credit-pay-button credit-statement-trigger"
                                     onClick={openStatementPopup}
                                 >
-                                    <i className="fa-solid fa-file-lines"></i> Statement
+                                    <i className="fa-solid fa-file-lines"></i> Account Statement
                                 </button>
                                 <div className="credit-search-box">
                                     <i className="fa-solid fa-magnifying-glass credit-search-icon"></i>
                                     <input
                                         type="text"
                                         className="credit-search-bar"
-                                        placeholder="Search Credits ..."
+                                        placeholder="Search Customers ..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                     />
@@ -515,7 +515,7 @@ export default function Credit() {
                                 <thead>
                                     <tr>
                                         <th>CUSTOMER</th>
-                                        <th>CONTACT</th>
+                                        <th>MOBILE</th>
                                         <th>TOTAL</th>
                                         <th>PAID</th>
                                         <th>DUE</th>
@@ -546,7 +546,7 @@ export default function Credit() {
                                                                 cursor: isPaid ? 'not-allowed' : 'pointer'
                                                             }}
                                                         >
-                                                            <i className="fa-solid fa-wallet"></i> settle
+                                                            <i className="fa-solid fa-wallet"></i> Receive
                                                         </button>
                                                     </td>
                                                 </tr>

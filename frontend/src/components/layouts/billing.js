@@ -431,14 +431,14 @@ export default function Billing() {
           <div className="bill-mgr-header-row">
             <div className="bill-mgr-badge-icon"><i className="fa-solid fa-file-invoice"></i></div>
             <div className="bill-mgr-header-text">
-              <h2 className="bill-mgr-title">Bill Management</h2>
+              <h2 className="bill-mgr-title">Invoice & Bill Management</h2>
               <p className="bill-mgr-subtitle">Create, manage, and share your customer retail invoices seamlessly.</p>
             </div>
           </div>
 
           <div className="bill-mgr-card">
             <div className="bill-mgr-grid-form">
-              <FloatingField label="Customer" hasValue={String(customerName).trim().length > 0}>
+              <FloatingField label="Customer / Client Name" hasValue={String(customerName).trim().length > 0}>
                 <input
                   className="bill-mgr-input bill-mgr-floating-control"
                   type="text"
@@ -448,7 +448,7 @@ export default function Billing() {
                 />
               </FloatingField>
 
-              <FloatingField label="Mobile" hasValue={String(mobilenumber).trim().length > 0}>
+              <FloatingField label="Mobile Number " hasValue={String(mobilenumber).trim().length > 0}>
                 <input
                   className="bill-mgr-input bill-mgr-floating-control"
                   type="text"
@@ -537,7 +537,7 @@ export default function Billing() {
               </FloatingField>
 
               <button type="button" className="bill-mgr-btn bill-mgr-btn-primary" onClick={handleAddTemp}>
-                <i className="fa-solid fa-plus"></i> Add
+                <i className="fa-solid fa-plus"></i> Add Item
               </button>
             </div>
 
@@ -619,12 +619,7 @@ export default function Billing() {
                 {/* Payment Summary Row */}
                 <div className={`bill-mgr-payment-summary ${paymentType === 'CREDIT' ? 'is-credit' : 'is-cash'}`}>
 
-                  <div className="bill-mgr-summary-item">
-                    <span className="bill-mgr-grand-total-label">Grand Total</span>
-                    <span className="bill-mgr-grand-total-value">
-                      ₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}
-                    </span>
-                  </div>
+
 
                   {paymentType === 'CREDIT' && (
                     <>
@@ -654,13 +649,20 @@ export default function Billing() {
                       </div>
 
                       <div className="bill-mgr-summary-item">
-                        <span className="bill-mgr-grand-total-label">Balance Amount</span>
+                        <span className="bill-mgr-grand-total-label">Due Amount</span>
                         <span className="bill-mgr-grand-total-value">
                           ₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}
                         </span>
                       </div>
                     </>
                   )}
+
+                  <div className="bill-mgr-summary-item">
+                    <span className="bill-mgr-grand-total-label">Grand Total</span>
+                    <span className="bill-mgr-grand-total-value">
+                      ₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}
+                    </span>
+                  </div>
 
                 </div>
 
@@ -686,14 +688,14 @@ export default function Billing() {
             <div className="bill-mgr-section-header">
               <h2 className="bill-mgr-subheading">
                 <span className="bill-mgr-history-icon"><i className="fa-solid fa-clock-rotate-left"></i></span>
-                Bill History
+                Invoice History
               </h2>
               <div className="bill-mgr-search-box">
                 <i className="fa-solid fa-magnifying-glass bill-mgr-search-icon"></i>
                 <input
                   className="bill-mgr-search-input"
                   type="text"
-                  placeholder="Search Bills ..."
+                  placeholder="Search Invoices ..."
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                 />
@@ -730,7 +732,7 @@ export default function Billing() {
                       <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="5">
                         <div className="bill-mgr-empty-state">
                           <i className="fa-regular fa-file-lines bill-mgr-empty-icon"></i>
-                          <span className="bill-mgr-empty-text">No bills found</span>
+                          <span className="bill-mgr-empty-text">No Invoice found</span>
                         </div>
                       </td>
                     </tr>

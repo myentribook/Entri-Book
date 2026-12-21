@@ -1038,6 +1038,7 @@ export default function Purchase() {
                 <>
                     {/* Left-Aligned Header Section */}
                     <div className="pur-stock-header">
+                        <div className="bill-mgr-badge-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
                         <div className="pur-stock-title-group">
                             <h1 className="pur-stock-title">Purchase Management</h1>
                             <p className="pur-stock-subtitle">
@@ -1046,8 +1047,7 @@ export default function Purchase() {
                             <p className="pur-stock-subtitle">
                                 Read it before create purchases - Don't enter the weight for bottled items, and put the price of 1 piece with GST.
                             </p>
-                            <p className="pur-stock-subtitle"> Don't Enter the Amount Directly , it will calculate the Amount Automatically
-                            </p>
+                            
                         </div>
                     </div>
 
@@ -1074,7 +1074,7 @@ export default function Purchase() {
                                 >
                                     <i className={`fa-solid ${supplierDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
                                 </button>
-                                <label className="pur-stock-floating-label">Supplier Name</label>
+                                <label className="pur-stock-floating-label">Vendor / Supplier Name</label>
 
                                 {supplierDropdownOpen && (
                                     <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
@@ -1104,7 +1104,7 @@ export default function Purchase() {
                                     onChange={(e) => setSupplierBillNo(e.target.value)}
                                     placeholder=" "
                                 />
-                                <label className="pur-stock-floating-label">Supplier Bill No</label>
+                                <label className="pur-stock-floating-label">Vendor Invoice No.</label>
                             </div>
                         </div>
 
@@ -1132,7 +1132,7 @@ export default function Purchase() {
                                 >
                                     <i className={`fa-solid ${dropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
                                 </button>
-                                <label className="pur-stock-floating-label">Product</label>
+                                <label className="pur-stock-floating-label">Item</label>
 
                                 {dropdownOpen && (
                                     <div className="pur-stock-dropdown-menu" onClick={(e) => e.stopPropagation()}>
@@ -1157,15 +1157,15 @@ export default function Purchase() {
                             </div>
                             <div className="pur-stock-field-group">
                                 <input type="number" className="pur-stock-field-control" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder=" " />
-                                <label className="pur-stock-floating-label">Qty</label>
+                                <label className="pur-stock-floating-label">Quantity (Qty)</label>
                             </div>
                             <div className="pur-stock-field-group">
                                 <input type="number" className="pur-stock-field-control" value={conversionFactor} onChange={(e) => setConversionFactor(e.target.value)} placeholder=" " />
-                                <label className="pur-stock-floating-label">Bag Weight</label>
+                                <label className="pur-stock-floating-label">Weight (kg)</label>
                             </div>
                             <div className="pur-stock-field-group">
                                 <input type="number" className="pur-stock-field-control" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} placeholder=" " />
-                                <label className="pur-stock-floating-label">Price</label>
+                                <label className="pur-stock-floating-label">Unit Price</label>
                             </div>
                             <div className="pur-stock-field-group">
                                 <input
@@ -1181,7 +1181,7 @@ export default function Purchase() {
                                 <label className="pur-stock-floating-label">Amount</label>
                             </div>
                             <button type="button" className="pur-stock-action-btn pur-stock-btn-primary" onClick={handleAddTemp}>
-                                <i className="fa-solid fa-plus"></i> Add
+                                <i className="fa-solid fa-plus"></i> Add Item
                             </button>
                         </div>
 
@@ -1192,7 +1192,7 @@ export default function Purchase() {
                                     <tr>
                                         <th className="pur-stock-th">PRODUCT</th>
                                         <th className="pur-stock-th">QTY</th>
-                                        <th className="pur-stock-th">CONV. F.</th>
+                                        <th className="pur-stock-th">CONV. F ( UOM )</th>
                                         <th className="pur-stock-th">PRICE</th>
                                         <th className="pur-stock-th">TOTAL</th>
                                     </tr>
@@ -1320,7 +1320,7 @@ export default function Purchase() {
                                 <span className="pur-stock-section-icon">
                                     <i className="fa-solid fa-clock-rotate-left"></i>
                                 </span>
-                                <span>History</span>
+                                <span>Purchase Register</span>
                             </div>
                             <div className="pur-stock-toolbar">
                                 <button
@@ -1334,7 +1334,7 @@ export default function Purchase() {
                                     <i className="fa-solid fa-magnifying-glass pur-stock-search-icon"></i>
                                     <input
                                         type="text"
-                                        placeholder="Search purchase..."
+                                        placeholder="Search Vendor..."
                                         value={keyword}
                                         onChange={(e) => setKeyword(e.target.value)}
                                         className="pur-stock-search-input"
@@ -1397,7 +1397,7 @@ export default function Purchase() {
                                             <td colSpan="5" className="pur-stock-td pur-stock-empty-td">
                                                 <div className="pur-stock-empty-box">
                                                     <i className="fa-regular fa-file-lines"></i>
-                                                    <span>No purchase found</span>
+                                                    <span>No purchase transactions recorded</span>
                                                 </div>
                                             </td>
                                         </tr>
