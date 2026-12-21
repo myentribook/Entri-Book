@@ -82,51 +82,51 @@ export default function Home() {
     {
       bg: "#d8c4f3",
       color: "#4a237a",
-      title: "Sales",
+      title: "Sales Revenue",
       icon: "fa-cash-register",
-      text: `Today Sales ₹${report?.todaySales ?? 0} · Monthly Sales ₹${report?.monthSales ?? 0}`
+      text: `Today Sales : ₹${report?.todaySales ?? 0} · Monthly Sales : ₹${report?.monthSales ?? 0}`
     },
     {
       bg: "#bce3f4",
       color: "#0e4d64",
-      title: "Purchase",
+      title: "Purchase & Expenses",
       icon: "fa-cart-flatbed",
-      text: `Total purchase value ₹${report?.totalPurchase ?? 0}`
+      text: `Total purchase value : ₹${report?.totalPurchase ?? 0}`
     },
     {
       bg: "#bce8cc",
       color: "#165b33",
-      title: "Inventory",
+      title: "Inventory Stock",
       icon: "fa-box",
-      text: `Active products ${report?.totalProducts ?? 0}`
+      text: `Active Stock Items : ${report?.totalProducts ?? 0}`
     },
     {
       bg: "#f7d6ba",
       color: "#8a3b12",
-      title: "Finance",
+      title: "Outstanding Payables",
       icon: "fa-book-open",
-      text: `Total monthly Dues ₹${report?.monthDueAmount ?? 0}`
+      text: `Total Outstanding Dues : ₹${report?.monthDueAmount ?? 0}`
     },
     {
       bg: "#f5c7df",
       color: "#871b4b",
-      title: "previous month",
+      title: "prior month Revenue",
       icon: "fa-calendar-days",
-      text: `Revenue generated last month ${report?.previousMonthSales ?? 0}`
+      text: `last month Revenue : ${report?.previousMonthSales ?? 0}`
     },
     {
       bg: "#f8e2a6",
       color: "#7a4907",
-      title: "Growth %",
+      title: "Month on Month Growth (%) ",
       icon: "fa-chart-line",
-      text: `Growth over previous month ${report?.growthPercentage ?? 0}`
+      text: `Growth over previous month : ${report?.growthPercentage ?? 0}`
     },
     {
       bg: "#bae6ee",
       color: "#0e4f5c",
-      title: "Today Bill Count",
+      title: "Daily Invoice Count",
       icon: "fa-file-invoice-dollar",
-      text: `Bills created today ${report?.todayBillCount ?? 0}`
+      text: `Invoice generated today : ${report?.todayBillCount ?? 0}`
     },
   ];
 
@@ -137,27 +137,27 @@ export default function Home() {
           <Toaster />
           <MetaData title={'Entri Book'} />
           <div className="section-wrapper">
-            <h2 className="upi-title">Business Suite</h2>
+            <h2 className="upi-title" style={{marginBottom:"30px"}}><i class="fa-solid fa-building-columns"  style={{ color: '#0d4b82', marginRight: "10px", fontWeight: 'bold' }}></i>Financial & Business Suite</h2>
 
             <div className="upi-grid">
               <Link style={{ textDecoration: 'none' }} to="/billing" className="upi-btn" aria-label="Sales and Billing">
                 <div className="icon-circle"><i className="fa-solid fa-receipt"></i></div>
-                <span className="upi-label">Sales<br />& Billing</span>
+                <span className="upi-label">Invoicing <br />& Sales</span>
               </Link>
 
               <Link to="/product" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Products and Stock">
                 <div className="icon-circle"><i className="fa-solid fa-boxes-stacked"></i></div>
-                <span className="upi-label">Products<br />& Stock</span>
+                <span className="upi-label">Inventory <br />& Stocks</span>
               </Link>
 
               <Link to="/credit" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Credit Ledger">
                 <div className="icon-circle"><i className="fa-solid fa-address-book"></i></div>
-                <span className="upi-label">Credit<br /> Ledger</span>
+                <span className="upi-label">Accounts Receivable<br /> ( Credit Ledger )</span>
               </Link>
 
               <Link to="/purchase" style={{ textDecoration: 'none' }} className="upi-btn" aria-label="Purchase Management">
                 <div className="icon-circle"><i className="fa-solid fa-dolly"></i></div>
-                <span className="upi-label">Purchase <br /> Management</span>
+                <span className="upi-label">Procurement <br />& Purchases </span>
               </Link>
 
               
@@ -205,7 +205,7 @@ export default function Home() {
           </div> */}
 
           <div className="section-wrapper">
-            <h2 className="upi-title"><i className="fa-solid fa-chart-column" style={{ color: '#0d4b82', marginRight: "10px", fontWeight: 'bold' }}></i> Business Overview</h2>
+            <h2 className="upi-title"><i className="fa-solid fa-chart-area" style={{ color: '#0d4b82', marginRight: "10px", fontWeight: 'bold' }}></i> Financial Overview</h2>
             <div className="dashboard-grid">
               {dashboardData.map((card, index) => (
                 <div key={card.title || index} className="card-wrapper">
@@ -271,20 +271,20 @@ export default function Home() {
               <div>
                 <div className="footer-col-title">Business Suite</div>
                 <ul className="footer-link-list">
-                  <li><Link to="/billing" className="footer-link-item">Sales & Billing</Link></li>
-                  <li><Link to="/product" className="footer-link-item">Products & Stock</Link></li>
-                  <li><Link to="/credit" className="footer-link-item">Credit Ledger</Link></li>
-                  <li><Link to="/purchase" className="footer-link-item">Purchase</Link></li>
+                  <li><Link to="/billing" className="footer-link-item">Invoicing & Sales</Link></li>
+                  <li><Link to="/product" className="footer-link-item">Inventory & Stocks</Link></li>
+                  <li><Link to="/credit" className="footer-link-item">Accounts Receivables</Link></li>
+                  <li><Link to="/purchase" className="footer-link-item">Procurement & Purchases</Link></li>
                 </ul>
               </div>
 
-              <div>
+              {/* <div>
                 <div className="footer-col-title">Explore</div>
                 <ul className="footer-link-list">
                   <li><Link to="/search/product" className="footer-link-item">Search Products</Link></li>
                   <li><Link to="/review" className="footer-link-item">Comment & Reviews</Link></li>
                 </ul>
-              </div>
+              </div> */}
 
               <div>
                 <div className="footer-col-title">Guidelines</div>

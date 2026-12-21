@@ -87,7 +87,7 @@ export default function Header() {
                 <Link to="/subscription" style={{ textDecoration: 'none' }} className="sub-btn-unique" aria-label="Subscribe">
                     <div className='subscription-btn'>
                         <span className="sub-pill-icon"><i className="fa-solid fa-crown"></i></span>
-                        <span className="sub-pill-text">Upgrade</span>
+                        <span className="sub-pill-text">Go Premium</span>
                     </div>
                 </Link>
             </div>
