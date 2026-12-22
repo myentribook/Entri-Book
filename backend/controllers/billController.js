@@ -793,51 +793,44 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
             : rawItemsText
     ).replace(/[\r\n]+/g, " ");
 
+    const formatMoney = (val) => {
+        const num = Number(val ?? 0);
+        if (!Number.isFinite(num)) return "0";
+        return String(Number.isInteger(num) ? num : Number(num.toFixed(2)));
+    };
+
     const totalAmountNum = Number(bill.grandTotal ?? bill.subTotal ?? 0);
-    const totalAmount = String(
-        Number.isInteger(totalAmountNum)
-            ? totalAmountNum
-            : Number(totalAmountNum.toFixed(2))
-    );
-
     const amountPaidNum = Number(bill.paidAmount ?? 0);
-    const amountPaid = String(
-        Number.isInteger(amountPaidNum)
-            ? amountPaidNum
-            : Number(amountPaidNum.toFixed(2))
-    );
-
     const balanceDueNum = Number(
         bill.balanceAmount ?? Math.max(totalAmountNum - amountPaidNum, 0)
     );
-    const balanceDue = String(
-        Number.isInteger(balanceDueNum)
-            ? balanceDueNum
-            : Number(balanceDueNum.toFixed(2))
-    );
 
-    // {{7}} Payment Status - Combine both database values
-    const paymentType = String(bill.paymentType || "CREDIT")
-        .trim()
-        .toUpperCase();
+    const totalAmount = formatMoney(totalAmountNum);
+    const amountPaid = formatMoney(amountPaidNum);
+    const balanceDue = formatMoney(balanceDueNum);
 
-    const rawStatus = String(bill.status || "PENDING")
-        .trim()
-        .toLowerCase();
+    // {{7}} Payment Type & {{8}} Bill Status - Two separate parameters
+    const paymentType = String(bill.paymentType || "CREDIT").trim().toUpperCase();
+    const rawStatus = String(bill.status || "PENDING").trim().toLowerCase();
+    const billStatus = rawStatus
+        ? rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)
+        : "Pending";
 
-    const billStatus = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
-
-    const paymentStatus = `${paymentType} ( ${billStatus} )`;
+    const bodyParameters = [
+        { type: "text", text: customerName },   // {{1}}
+        { type: "text", text: invoiceDate },    // {{2}}
+        { type: "text", text: itemsSummary },   // {{3}}
+        { type: "text", text: totalAmount },    // {{4}}
+        { type: "text", text: amountPaid },     // {{5}}
+        { type: "text", text: balanceDue },     // {{6}}
+        { type: "text", text: paymentType },    // {{7}}
+        { type: "text", text: billStatus }      // {{8}}
+    ];
 
     // Debug template parameters
     console.log("========== CREDIT TEMPLATE PARAMETERS ==========");
-    console.log("{{1}} Customer Name:", customerName);
-    console.log("{{2}} Bill Date:", invoiceDate);
-    console.log("{{3}} Item Details:", itemsSummary);
-    console.log("{{4}} Total Amount:", totalAmount);
-    console.log("{{5}} Amount Paid:", amountPaid);
-    console.log("{{6}} Balance Due:", balanceDue);
-    console.log("{{7}} Payment Status:", paymentStatus);
+    bodyParameters.forEach((p, i) => console.log(`{{${i + 1}}}:`, p.text));
+    console.log("Template:", templateName, "| Lang:", templateLanguage);
     console.log("=================================================");
 
     // Send approved WhatsApp credit template
@@ -857,15 +850,7 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
                     components: [
                         {
                             type: "body",
-                            parameters: [
-                                { type: "text", text: customerName },    // {{1}}
-                                { type: "text", text: invoiceDate },     // {{2}}
-                                { type: "text", text: itemsSummary },    // {{3}}
-                                { type: "text", text: totalAmount },     // {{4}}
-                                { type: "text", text: amountPaid },      // {{5}}
-                                { type: "text", text: balanceDue },      // {{6}}
-                                { type: "text", text: paymentStatus }    // {{7}}
-                            ]
+                            parameters: bodyParameters
                         }
                     ]
                 }
