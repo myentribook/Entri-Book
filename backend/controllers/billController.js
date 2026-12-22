@@ -224,8 +224,8 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
     const rawPaidInput = paymentType === "CREDIT"
         ? (
             paidAmount === undefined ||
-            paidAmount === null ||
-            String(paidAmount).trim() === ""
+                paidAmount === null ||
+                String(paidAmount).trim() === ""
                 ? 0
                 : paidAmount
         )
@@ -815,12 +815,29 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
             : Number(balanceDueNum.toFixed(2))
     );
 
-    const rawStatus = String(bill.status || "").trim().toUpperCase();
-    const paymentStatus = rawStatus === "PAID" || balanceDueNum <= 0
-        ? "CREDIT (Paid)"
-        : rawStatus === "PARTIAL" || amountPaidNum > 0
-            ? "CREDIT (Partial)"
-            : "CREDIT (Pending)";
+    // {{7}} Payment Type - Directly from database
+    const paymentType = String(bill.paymentType || "CREDIT")
+        .trim()
+        .toUpperCase();
+
+    // {{8}} Payment Status - Directly from database
+    const rawStatus = String(bill.status || "PENDING")
+        .trim()
+        .toUpperCase();
+
+    const billStatus = rawStatus.charAt(0) + rawStatus.slice(1).toLowerCase();
+
+    // Debug template parameters
+    console.log("========== CREDIT TEMPLATE PARAMETERS ==========");
+    console.log("{{1}} Customer Name:", customerName);
+    console.log("{{2}} Bill Date:", invoiceDate);
+    console.log("{{3}} Item Details:", itemsSummary);
+    console.log("{{4}} Total Amount:", totalAmount);
+    console.log("{{5}} Amount Paid:", amountPaid);
+    console.log("{{6}} Balance Due:", balanceDue);
+    console.log("{{7}} Payment Type:", paymentType);
+    console.log("{{8}} Payment Status:", billStatus);
+    console.log("=================================================");
 
     // Send approved WhatsApp credit template
     try {
@@ -846,7 +863,8 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
                                 { type: "text", text: totalAmount },    // {{4}}
                                 { type: "text", text: amountPaid },     // {{5}}
                                 { type: "text", text: balanceDue },     // {{6}}
-                                { type: "text", text: paymentStatus }   // {{7}}
+                                { type: "text", text: paymentType },     // {{7}}
+                                { type: "text", text: billStatus }      // {{8}}
                             ]
                         }
                     ]
