@@ -26,7 +26,8 @@ const {
     getBill,
     shareBillWhatsapp,
     getCreditBills,
-    updateCreditBills
+    updateCreditBills,
+    shareCreditBillWhatsapp
 } = require('../controllers/billController');
 
 const { isAuthenticatedUser } = require('../middlewares/authenticate');
@@ -38,5 +39,6 @@ Router.route('/createBill').post(isAuthenticatedUser, isSubscribed, createBill);
 Router.route('/share-whatsapp/:billId').post(isAuthenticatedUser, isSubscribed, shareBillWhatsapp);
 Router.route('/credit').get(isAuthenticatedUser, isSubscribed, getCreditBills);
 Router.route('/credit/:billId').put(isAuthenticatedUser, isSubscribed, updateCreditBills);
+Router.route('/share-whatsapp/credit/:billId').post( isAuthenticatedUser,isSubscribed, shareCreditBillWhatsapp)
 
 module.exports = Router;

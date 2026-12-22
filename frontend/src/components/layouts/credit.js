@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getCreditBills, updateCreditBills } from '../../actions/creditActions';
+import { shareCreditBill } from '../../actions/creditBillAction';
 import Loader from '../layouts/loader';
 import '../styles/credit.css';
 
@@ -8,6 +9,7 @@ export default function Credit() {
     const dispatch = useDispatch();
     const { Credit, loading } = useSelector((state) => state?.creditState || {});
     const { isAuthenticated, user } = useSelector((state) => state?.authState || {});
+    const { loading: sharingCreditLoading } = useSelector((state) => state?.shareCreditBillState || {});
 
     const [modalData, setModalData] = useState({ name: '', amount: '', id: '' });
     const [payAmount, setPayAmount] = useState('');
@@ -16,6 +18,7 @@ export default function Credit() {
     const [statementCustomerQuery, setStatementCustomerQuery] = useState('');
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
+    const [sharingBillId, setSharingBillId] = useState(null);
 
     const isLoggedIn = isAuthenticated !== false && Boolean(user || isAuthenticated === undefined);
 
@@ -39,6 +42,7 @@ export default function Credit() {
             setStatementCustomerQuery('');
             setFromDate('');
             setToDate('');
+            setSharingBillId(null);
             const modal = document.getElementById('payModal');
             if (modal) modal.style.display = 'none';
         }
@@ -65,6 +69,22 @@ export default function Credit() {
         }
         dispatch(updateCreditBills(modalData.id, { paidAmount: Number(payAmount) }));
         closeModal();
+    };
+
+    const handleShareCreditWhatsapp = async (bill) => {
+        if (!isLoggedIn || !bill?._id || sharingBillId === bill._id) return;
+        setSharingBillId(bill._id);
+        try {
+            await dispatch(
+                shareCreditBill(bill._id, {
+                    customerMobile: bill?.customerMobile
+                })
+            );
+        } catch (_) {
+            // Error state is handled by Redux slice
+        } finally {
+            setSharingBillId(null);
+        }
     };
 
     const formatDateDisplay = (d) => {
@@ -527,6 +547,7 @@ export default function Credit() {
                                     {filteredBills.length > 0 ? (
                                         filteredBills.map((bill, idx) => {
                                             const isPaid = String(bill?.status || '').toLowerCase() === 'paid';
+                                            const isSharingRow = sharingBillId === bill?._id && sharingCreditLoading;
                                             return (
                                                 <tr key={bill?._id || idx}>
                                                     <td data-label="Customer">{bill?.customerName || 'N/A'}</td>
@@ -536,18 +557,42 @@ export default function Credit() {
                                                     <td data-label="Due">{bill?.balanceAmount ?? 0}</td>
                                                     <td data-label="Status">{bill?.status || 'N/A'}</td>
                                                     <td data-label="Action">
-                                                        <button
-                                                            type="button"
-                                                            className="credit-pay-button"
-                                                            onClick={() => openModal(bill?._id, bill?.customerName, bill?.balanceAmount)}
-                                                            disabled={isPaid}
-                                                            style={{
-                                                                opacity: isPaid ? 0.6 : 1,
-                                                                cursor: isPaid ? 'not-allowed' : 'pointer'
-                                                            }}
-                                                        >
-                                                            <i className="fa-solid fa-wallet"></i> Receive
-                                                        </button>
+                                                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                                                            <button
+                                                                type="button"
+                                                                className="credit-pay-button"
+                                                                onClick={() => openModal(bill?._id, bill?.customerName, bill?.balanceAmount)}
+                                                                disabled={isPaid}
+                                                                style={{
+                                                                    opacity: isPaid ? 0.6 : 1,
+                                                                    cursor: isPaid ? 'not-allowed' : 'pointer'
+                                                                }}
+                                                            >
+                                                                <i className="fa-solid fa-wallet"></i> Receive
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleShareCreditWhatsapp(bill)}
+                                                                disabled={isSharingRow}
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '6px',
+                                                                    padding: '7px 14px',
+                                                                    borderRadius: '10px',
+                                                                    border: '1px solid #86efac',
+                                                                    backgroundColor: '#eefcf3',
+                                                                    color: '#15803d',
+                                                                    fontWeight: 600,
+                                                                    fontSize: '13px',
+                                                                    cursor: isSharingRow ? 'not-allowed' : 'pointer',
+                                                                    opacity: isSharingRow ? 0.65 : 1
+                                                                }}
+                                                            >
+                                                                <i className={`fa-brands fa-whatsapp ${isSharingRow ? 'fa-spin' : ''}`}></i>
+                                                                <span>{isSharingRow ? 'Sharing...' : 'Share'}</span>
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             );
@@ -732,4 +777,4 @@ export default function Credit() {
             )}
         </>
     );
-}   
+}
