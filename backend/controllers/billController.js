@@ -686,6 +686,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
     }
 });
 
+
 exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
 
     console.log("========== WHATSAPP CREDIT CONTROLLER REACHED ==========");
@@ -815,17 +816,18 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
             : Number(balanceDueNum.toFixed(2))
     );
 
-    // {{7}} Payment Type - Directly from database
+    // {{7}} Payment Status - Combine both database values
     const paymentType = String(bill.paymentType || "CREDIT")
         .trim()
         .toUpperCase();
 
-    // {{8}} Payment Status - Directly from database
     const rawStatus = String(bill.status || "PENDING")
         .trim()
-        .toUpperCase();
+        .toLowerCase();
 
-    const billStatus = rawStatus.charAt(0) + rawStatus.slice(1).toLowerCase();
+    const billStatus = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
+
+    const paymentStatus = `${paymentType} ( ${billStatus} )`;
 
     // Debug template parameters
     console.log("========== CREDIT TEMPLATE PARAMETERS ==========");
@@ -835,8 +837,7 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
     console.log("{{4}} Total Amount:", totalAmount);
     console.log("{{5}} Amount Paid:", amountPaid);
     console.log("{{6}} Balance Due:", balanceDue);
-    console.log("{{7}} Payment Type:", paymentType);
-    console.log("{{8}} Payment Status:", billStatus);
+    console.log("{{7}} Payment Status:", paymentStatus);
     console.log("=================================================");
 
     // Send approved WhatsApp credit template
@@ -857,14 +858,13 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
                         {
                             type: "body",
                             parameters: [
-                                { type: "text", text: customerName },   // {{1}}
-                                { type: "text", text: invoiceDate },    // {{2}}
-                                { type: "text", text: itemsSummary },   // {{3}}
-                                { type: "text", text: totalAmount },    // {{4}}
-                                { type: "text", text: amountPaid },     // {{5}}
-                                { type: "text", text: balanceDue },     // {{6}}
-                                { type: "text", text: paymentType },     // {{7}}
-                                { type: "text", text: billStatus }      // {{8}}
+                                { type: "text", text: customerName },    // {{1}}
+                                { type: "text", text: invoiceDate },     // {{2}}
+                                { type: "text", text: itemsSummary },    // {{3}}
+                                { type: "text", text: totalAmount },     // {{4}}
+                                { type: "text", text: amountPaid },      // {{5}}
+                                { type: "text", text: balanceDue },      // {{6}}
+                                { type: "text", text: paymentStatus }    // {{7}}
                             ]
                         }
                     ]
