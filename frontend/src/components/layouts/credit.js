@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getCreditBills, updateCreditBills } from '../../actions/creditActions';
-import { shareCreditBill } from '../../actions/creditBillAction';
+import { shareCreditBill } from '../../actions/shareCreditBillAction';
 import Loader from '../layouts/loader';
 import '../styles/credit.css';
 
