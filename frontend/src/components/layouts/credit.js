@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getCreditBills, updateCreditBills } from '../../actions/creditActions';
@@ -19,6 +20,7 @@ export default function Credit() {
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
     const [sharingBillId, setSharingBillId] = useState(null);
+    const [selectedShareBill, setSelectedShareBill] = useState(null);
 
     const isLoggedIn = isAuthenticated !== false && Boolean(user || isAuthenticated === undefined);
 
@@ -43,6 +45,7 @@ export default function Credit() {
             setFromDate('');
             setToDate('');
             setSharingBillId(null);
+            setSelectedShareBill(null);
             const modal = document.getElementById('payModal');
             if (modal) modal.style.display = 'none';
         }
@@ -71,20 +74,69 @@ export default function Credit() {
         closeModal();
     };
 
-    const handleShareCreditWhatsapp = async (bill) => {
+    // ==========================================
+    // WHATSAPP CREDIT BILL PREVIEW
+    // ==========================================
+
+    const handleShareCreditWhatsapp = (bill) => {
         if (!isLoggedIn || !bill?._id || sharingBillId === bill._id) return;
+
+        // Open preview first. Do not send immediately.
+        setSelectedShareBill(bill);
+    };
+
+    const closeSharePreview = () => {
+        if (sharingCreditLoading) return;
+
+        setSelectedShareBill(null);
+    };
+
+    const confirmShareCreditWhatsapp = async () => {
+        const bill = selectedShareBill;
+
+        if (!isLoggedIn || !bill?._id || sharingBillId === bill._id) return;
+
         setSharingBillId(bill._id);
+
         try {
             await dispatch(
                 shareCreditBill(bill._id, {
                     customerMobile: bill?.customerMobile
                 })
             );
+
+            setSelectedShareBill(null);
+
         } catch (_) {
             // Error state is handled by Redux slice
+
         } finally {
             setSharingBillId(null);
         }
+    };
+
+    // Same item details format used by the WhatsApp controller
+    const getCreditBillPreviewItems = (bill) => {
+        if (!Array.isArray(bill?.items) || bill.items.length === 0) {
+            return 'No items';
+        }
+
+        return bill.items.map((item) => {
+            const quantity = Number(item?.quantity ?? 1);
+            const unit = String(item?.saleType || 'unit');
+            const price = Number(item?.price ?? 0);
+
+            return `${quantity} ${unit} × ${price}`;
+        }).join(', ');
+    };
+
+    // Payment status for template {{7}}
+    const getCreditBillStatus = (bill) => {
+        const status = String(bill?.status || 'PENDING').trim().toLowerCase();
+
+        return status
+            ? status.charAt(0).toUpperCase() + status.slice(1)
+            : 'Pending';
     };
 
     const formatDateDisplay = (d) => {
@@ -548,6 +600,7 @@ export default function Credit() {
                                         filteredBills.map((bill, idx) => {
                                             const isPaid = String(bill?.status || '').toLowerCase() === 'paid';
                                             const isSharingRow = sharingBillId === bill?._id && sharingCreditLoading;
+
                                             return (
                                                 <tr key={bill?._id || idx}>
                                                     <td data-label="Customer">{bill?.customerName || 'N/A'}</td>
@@ -570,6 +623,7 @@ export default function Credit() {
                                                             >
                                                                 <i className="fa-solid fa-wallet"></i> Receive
                                                             </button>
+
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleShareCreditWhatsapp(bill)}
@@ -616,6 +670,7 @@ export default function Credit() {
                         <div className="credit-modal-window">
                             <h2>{modalData?.name || ''}</h2>
                             <p>Due Amount: ₹{modalData?.amount ?? ''}</p>
+
                             <div className="credit-modal-input-group">
                                 <input
                                     type="number"
@@ -625,6 +680,7 @@ export default function Credit() {
                                 />
                                 <label className="credit-modal-label">Enter Amount</label>
                             </div>
+
                             <div className="credit-modal-footer">
                                 <button
                                     type="button"
@@ -633,6 +689,7 @@ export default function Credit() {
                                 >
                                     Cancel
                                 </button>
+
                                 <button
                                     type="button"
                                     className="credit-modal-action-btn credit-modal-confirm-btn"
@@ -643,6 +700,258 @@ export default function Credit() {
                             </div>
                         </div>
                     </div>
+
+                    {/* ==========================================
+                        WHATSAPP CREDIT BILL PREVIEW POPUP
+                    ========================================== */}
+
+                    {selectedShareBill && (
+                        <div
+                            className="credit-modal-overlay"
+                            style={{ zIndex: 1200 }}
+                            onClick={(e) => {
+                                if (e.target === e.currentTarget) {
+                                    closeSharePreview();
+                                }
+                            }}
+                        >
+                            <div
+                                className="credit-modal-window"
+                                style={{
+                                    width: 'min(520px, 94vw)',
+                                    maxWidth: '520px',
+                                    padding: '24px',
+                                    maxHeight: '85vh',
+                                    overflowY: 'auto'
+                                }}
+                            >
+                                {/* Preview Header */}
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        marginBottom: '18px'
+                                    }}
+                                >
+                                    <div>
+                                        <h2 style={{ margin: 0, fontSize: '20px' }}>
+                                            Credit Bill Preview
+                                        </h2>
+
+                                        <p style={{
+                                            margin: '5px 0 0',
+                                            color: '#64748b',
+                                            fontSize: '13px'
+                                        }}>
+                                            Review the details before sending on WhatsApp.
+                                        </p>
+                                    </div>
+
+                                    <i
+                                        className="fa-brands fa-whatsapp"
+                                        style={{
+                                            color: '#16a34a',
+                                            fontSize: '28px'
+                                        }}
+                                    ></i>
+                                </div>
+
+                                {/* WhatsApp Template Preview */}
+                                <div
+                                    style={{
+                                        border: '1px solid #e2e8f0',
+                                        borderRadius: '12px',
+                                        padding: '18px',
+                                        background: '#ffffff'
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            textAlign: 'center',
+                                            paddingBottom: '14px',
+                                            borderBottom: '1px dashed #cbd5e1'
+                                        }}
+                                    >
+                                        <strong style={{
+                                            fontSize: '17px',
+                                            color: '#0f172a'
+                                        }}>
+                                            Credit Bill Notification
+                                        </strong>
+
+                                        <p style={{
+                                            margin: '8px 0 0',
+                                            color: '#475569',
+                                            fontSize: '13px'
+                                        }}>
+                                            Dear {selectedShareBill.customerName || 'Customer'},
+                                        </p>
+                                    </div>
+
+                                    <p style={{
+                                        margin: '14px 0',
+                                        fontSize: '13px',
+                                        color: '#334155'
+                                    }}>
+                                        Please find your credit bill summary below:
+                                    </p>
+
+                                    <div style={{
+                                        display: 'grid',
+                                        gap: '12px',
+                                        fontSize: '13px',
+                                        color: '#334155'
+                                    }}>
+
+                                        {/* {{2}} Date of Bill */}
+                                        <div style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            gap: '12px'
+                                        }}>
+                                            <span>Date of Bill</span>
+
+                                            <strong>
+                                                {formatLongDate(selectedShareBill.createdAt)}
+                                            </strong>
+                                        </div>
+
+                                        {/* {{3}} Item Details */}
+                                        <div style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            gap: '12px',
+                                            alignItems: 'flex-start'
+                                        }}>
+                                            <span>Item Details</span>
+
+                                            <strong style={{
+                                                textAlign: 'right',
+                                                maxWidth: '65%',
+                                                overflowWrap: 'anywhere'
+                                            }}>
+                                                {getCreditBillPreviewItems(selectedShareBill)}
+                                            </strong>
+                                        </div>
+
+                                        {/* {{4}} Total Amount */}
+                                        <div style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            gap: '12px'
+                                        }}>
+                                            <span>Total Amount</span>
+
+                                            <strong>
+                                                INR {Number(selectedShareBill.grandTotal ?? 0).toFixed(2).replace(/\.00$/, '')}
+                                            </strong>
+                                        </div>
+
+                                        {/* {{5}} Amount Paid */}
+                                        <div style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            gap: '12px'
+                                        }}>
+                                            <span>Amount Paid</span>
+
+                                            <strong>
+                                                INR {Number(selectedShareBill.paidAmount ?? 0).toFixed(2).replace(/\.00$/, '')}
+                                            </strong>
+                                        </div>
+
+                                        {/* {{6}} Balance Due */}
+                                        <div style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            gap: '12px'
+                                        }}>
+                                            <span>Balance Due</span>
+
+                                            <strong>
+                                                INR {Number(
+                                                    selectedShareBill.balanceAmount ??
+                                                    Math.max(
+                                                        Number(selectedShareBill.grandTotal ?? 0) -
+                                                        Number(selectedShareBill.paidAmount ?? 0),
+                                                        0
+                                                    )
+                                                ).toFixed(2).replace(/\.00$/, '')}
+                                            </strong>
+                                        </div>
+
+                                        {/* {{7}} Payment Status */}
+                                        <div style={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            gap: '12px',
+                                            paddingTop: '11px',
+                                            borderTop: '1px solid #e2e8f0'
+                                        }}>
+                                            <span>Payment Status</span>
+
+                                            <strong style={{
+                                                color: getCreditBillStatus(selectedShareBill).toLowerCase() === 'paid'
+                                                    ? '#15803d'
+                                                    : '#b45309'
+                                            }}>
+                                                {getCreditBillStatus(selectedShareBill)}
+                                            </strong>
+                                        </div>
+                                    </div>
+
+                                    <p style={{
+                                        margin: '16px 0 0',
+                                        paddingTop: '12px',
+                                        borderTop: '1px dashed #cbd5e1',
+                                        color: '#64748b',
+                                        fontSize: '12px',
+                                        textAlign: 'center'
+                                    }}>
+                                        Thank you for your business.
+                                    </p>
+                                </div>
+
+                                {/* Popup Buttons */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'flex-end',
+                                    gap: '10px',
+                                    marginTop: '20px'
+                                }}>
+                                    <button
+                                        type="button"
+                                        className="credit-modal-action-btn credit-modal-cancel-btn"
+                                        onClick={closeSharePreview}
+                                        disabled={sharingCreditLoading}
+                                    >
+                                        Close
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="credit-modal-action-btn credit-modal-confirm-btn"
+                                        onClick={confirmShareCreditWhatsapp}
+                                        disabled={sharingCreditLoading}
+                                        style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '7px'
+                                        }}
+                                    >
+                                        <i className={`fa-brands fa-whatsapp ${sharingCreditLoading ? 'fa-spin' : ''}`}></i>
+
+                                        {sharingCreditLoading
+                                            ? 'Sending...'
+                                            : 'Confirm & Send'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
                     {isStatementOpen && (
                         <div className="credit-modal-overlay stmt-modal-overlay">
@@ -674,6 +983,7 @@ export default function Credit() {
                                     >
                                         Download
                                     </button>
+
                                     <button
                                         type="button"
                                         className="stmt-action-btn stmt-btn-primary"
@@ -681,6 +991,7 @@ export default function Credit() {
                                     >
                                         Print
                                     </button>
+
                                     <button
                                         type="button"
                                         className="stmt-action-btn stmt-btn-secondary"
@@ -693,6 +1004,7 @@ export default function Credit() {
                                 <div className="statement-no-print stmt-filters-grid">
                                     <div className="stmt-filter-field">
                                         <span className="stmt-filter-label">Customer:</span>
+
                                         <input
                                             type="text"
                                             placeholder="Customer name"
@@ -701,8 +1013,10 @@ export default function Credit() {
                                             className="stmt-filter-input"
                                         />
                                     </div>
+
                                     <label className="stmt-filter-field">
                                         <span className="stmt-filter-label">From Date:</span>
+
                                         <input
                                             type="date"
                                             value={fromDate}
@@ -710,8 +1024,10 @@ export default function Credit() {
                                             className="stmt-filter-input"
                                         />
                                     </label>
+
                                     <label className="stmt-filter-field">
                                         <span className="stmt-filter-label">To Date:</span>
+
                                         <input
                                             type="date"
                                             value={toDate}
@@ -730,10 +1046,15 @@ export default function Credit() {
                                             <div className="stmt-customer-summary">
                                                 <div className="stmt-customer-identity">
                                                     <strong>{cust.customerName}</strong>{' '}
-                                                    <span className="stmt-customer-mobile">({cust.customerMobile})</span>
+                                                    <span className="stmt-customer-mobile">
+                                                        ({cust.customerMobile})
+                                                    </span>
                                                 </div>
+
                                                 <div className="stmt-customer-totals">
-                                                    Total: <strong>₹{cust.totalAmount}</strong> | Paid: <strong>₹{cust.totalPaid}</strong> | Due: <strong>₹{cust.totalDue}</strong>
+                                                    Total: <strong>₹{cust.totalAmount}</strong> |
+                                                    Paid: <strong>₹{cust.totalPaid}</strong> |
+                                                    Due: <strong>₹{cust.totalDue}</strong>
                                                 </div>
                                             </div>
 
@@ -749,15 +1070,33 @@ export default function Credit() {
                                                             <th>STATUS</th>
                                                         </tr>
                                                     </thead>
+
                                                     <tbody>
                                                         {cust.bills.map((bItem, bIdx) => (
                                                             <tr key={bItem._id || bIdx}>
-                                                                <td data-label="Date">{formatDateDisplay(bItem.date)}</td>
-                                                                <td data-label="Name">{bItem.customerName}</td>
-                                                                <td data-label="Total">₹{bItem.grandTotal}</td>
-                                                                <td data-label="Paid">₹{bItem.paidAmount}</td>
-                                                                <td data-label="Due">₹{bItem.balanceAmount}</td>
-                                                                <td data-label="Status">{bItem.status}</td>
+                                                                <td data-label="Date">
+                                                                    {formatDateDisplay(bItem.date)}
+                                                                </td>
+
+                                                                <td data-label="Name">
+                                                                    {bItem.customerName}
+                                                                </td>
+
+                                                                <td data-label="Total">
+                                                                    ₹{bItem.grandTotal}
+                                                                </td>
+
+                                                                <td data-label="Paid">
+                                                                    ₹{bItem.paidAmount}
+                                                                </td>
+
+                                                                <td data-label="Due">
+                                                                    ₹{bItem.balanceAmount}
+                                                                </td>
+
+                                                                <td data-label="Status">
+                                                                    {bItem.status}
+                                                                </td>
                                                             </tr>
                                                         ))}
                                                     </tbody>

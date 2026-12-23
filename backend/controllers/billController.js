@@ -687,6 +687,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
 });
 
 
+
 exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
 
     console.log("========== WHATSAPP CREDIT CONTROLLER REACHED ==========");
@@ -741,8 +742,14 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
     const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
     const accessToken = process.env.WHATSAPP_TOKEN?.trim();
     const apiVersion = process.env.WHATSAPP_API_VERSION?.trim() || "v25.0";
-    const templateName = process.env.WHATSAPP_CREDIT_TEMPLATE_NAME?.trim() || "entri_credits";
-    const templateLanguage = process.env.WHATSAPP_CREDIT_TEMPLATE_LANGUAGE?.trim() || process.env.WHATSAPP_TEMPLATE_LANGUAGE?.trim() || "en";
+
+    const templateName =
+        process.env.WHATSAPP_CREDIT_TEMPLATE_NAME?.trim() || "entri_credits";
+
+    const templateLanguage =
+        process.env.WHATSAPP_CREDIT_TEMPLATE_LANGUAGE?.trim() ||
+        process.env.WHATSAPP_TEMPLATE_LANGUAGE?.trim() ||
+        "en";
 
     if (!phoneNumberId || !accessToken || !templateName || !templateLanguage) {
         return next(
@@ -753,10 +760,20 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
         );
     }
 
-    // Prepare template values for entri_credits matching exact DB fields
-    const customerName = String(bill.customerName || "Customer").trim() || "Customer";
+    // ==========================================
+    // PREPARE TEMPLATE PARAMETERS
+    // EXACT ORDER: {{1}} TO {{7}}
+    // ==========================================
 
-    const billDateObj = bill.createdAt ? new Date(bill.createdAt) : new Date();
+    // {{1}} Customer Name
+    const customerName =
+        String(bill.customerName || "Customer").trim() || "Customer";
+
+    // {{2}} Date of Bill
+    const billDateObj = bill.createdAt
+        ? new Date(bill.createdAt)
+        : new Date();
+
     const validDate = Number.isNaN(billDateObj.getTime())
         ? new Date()
         : billDateObj;
@@ -767,24 +784,19 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
         year: "numeric"
     });
 
+    // {{3}} Item Details
     const rawItemsText = Array.isArray(bill.items) && bill.items.length > 0
-        ? bill.items
-            .map((item) => {
-                const name =
-                    item.product?.name ||
-                    item.productName ||
-                    item.name ||
-                    "Item";
+        ? bill.items.map((item) => {
 
-                const unit = item.saleType || "unit";
-                const qty = Number(item.quantity ?? 1);
-                const price = Number(item.price ?? 0);
-                const rawAmount = item.total ?? (qty * price);
-                const amount = Number.isFinite(Number(rawAmount)) ? Number(rawAmount) : 0;
+            const unit = String(item.saleType || "unit");
 
-                return `${name} (${unit}) x ${qty} = ₹${amount}`;
-            })
-            .join(", ")
+            const quantity = Number(item.quantity ?? 1);
+
+            const price = Number(item.price ?? 0);
+
+            return `${quantity} ${unit} × ${price}`;
+
+        }).join(", ")
         : "No items";
 
     const itemsSummary = (
@@ -793,63 +805,128 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
             : rawItemsText
     ).replace(/[\r\n]+/g, " ");
 
+    // Format monetary values
     const formatMoney = (val) => {
         const num = Number(val ?? 0);
+
         if (!Number.isFinite(num)) return "0";
-        return String(Number.isInteger(num) ? num : Number(num.toFixed(2)));
+
+        return String(
+            Number.isInteger(num)
+                ? num
+                : Number(num.toFixed(2))
+        );
     };
 
-    const totalAmountNum = Number(bill.grandTotal ?? bill.subTotal ?? 0);
+    // {{4}} Total Amount
+    const totalAmountNum = Number(
+        bill.grandTotal ?? bill.subTotal ?? 0
+    );
+
+    // {{5}} Amount Paid
     const amountPaidNum = Number(bill.paidAmount ?? 0);
+
+    // {{6}} Balance Due
     const balanceDueNum = Number(
-        bill.balanceAmount ?? Math.max(totalAmountNum - amountPaidNum, 0)
+        bill.balanceAmount ??
+        Math.max(totalAmountNum - amountPaidNum, 0)
     );
 
     const totalAmount = formatMoney(totalAmountNum);
+
     const amountPaid = formatMoney(amountPaidNum);
+
     const balanceDue = formatMoney(balanceDueNum);
 
-    // {{7}} Payment Type & {{8}} Bill Status - Two separate parameters
-    const paymentType = String(bill.paymentType || "CREDIT").trim().toUpperCase();
-    const rawStatus = String(bill.status || "PENDING").trim().toLowerCase();
-    const billStatus = rawStatus
+    // {{7}} Payment Status
+    const rawStatus = String(
+        bill.status || "PENDING"
+    ).trim().toLowerCase();
+
+    const paymentStatus = rawStatus
         ? rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)
         : "Pending";
 
+    // ==========================================
+    // EXACT META TEMPLATE PARAMETER ORDER
+    // ==========================================
+
     const bodyParameters = [
-        { type: "text", text: customerName },   // {{1}}
-        { type: "text", text: invoiceDate },    // {{2}}
-        { type: "text", text: itemsSummary },   // {{3}}
-        { type: "text", text: totalAmount },    // {{4}}
-        { type: "text", text: amountPaid },     // {{5}}
-        { type: "text", text: balanceDue },     // {{6}}
-        { type: "text", text: paymentType },    // {{7}}
-        { type: "text", text: billStatus }      // {{8}}
+        {
+            type: "text",
+            text: customerName
+        }, // {{1}} Customer Name
+
+        {
+            type: "text",
+            text: invoiceDate
+        }, // {{2}} Date of Bill
+
+        {
+            type: "text",
+            text: itemsSummary
+        }, // {{3}} Item Details
+
+        {
+            type: "text",
+            text: totalAmount
+        }, // {{4}} Total Amount
+
+        {
+            type: "text",
+            text: amountPaid
+        }, // {{5}} Amount Paid
+
+        {
+            type: "text",
+            text: balanceDue
+        }, // {{6}} Balance Due
+
+        {
+            type: "text",
+            text: paymentStatus
+        } // {{7}} Payment Status
     ];
 
     // Debug template parameters
     console.log("========== CREDIT TEMPLATE PARAMETERS ==========");
-    bodyParameters.forEach((p, i) => console.log(`{{${i + 1}}}:`, p.text));
+
+    bodyParameters.forEach((p, i) => {
+        console.log(`{{${i + 1}}}:`, p.text);
+    });
+
     console.log("Template:", templateName, "| Lang:", templateLanguage);
+
     console.log("=================================================");
 
-    // Send approved WhatsApp credit template
+    // ==========================================
+    // SEND APPROVED WHATSAPP CREDIT TEMPLATE
+    // ==========================================
+
     try {
+
         const response = await axios.post(
             `https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`,
             {
                 messaging_product: "whatsapp",
+
                 recipient_type: "individual",
+
                 to: formattedNumber,
+
                 type: "template",
+
                 template: {
                     name: templateName,
+
                     language: {
                         code: templateLanguage
                     },
+
                     components: [
                         {
                             type: "body",
+
                             parameters: bodyParameters
                         }
                     ]
@@ -860,23 +937,34 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
                     Authorization: `Bearer ${accessToken}`,
                     "Content-Type": "application/json"
                 },
+
                 timeout: 15000
             }
         );
 
         return res.status(200).json({
             success: true,
+
             message: "WhatsApp credit template message accepted by Meta",
+
             data: response.data
         });
 
     } catch (err) {
+
         const metaError = err.response?.data;
 
         console.error("========== WHATSAPP CREDIT API ERROR ==========");
+
         console.error("HTTP Status:", err.response?.status);
-        console.error("Meta Error:", JSON.stringify(metaError, null, 2));
+
+        console.error(
+            "Meta Error:",
+            JSON.stringify(metaError, null, 2)
+        );
+
         console.error("Error Message:", err.message);
+
         console.error("==============================================");
 
         const errorMessage =
