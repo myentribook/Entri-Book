@@ -1,5 +1,4 @@
 import axios from "axios";
-
 import {
     shareCreditBillFailure,
     shareCreditBillRequest,
@@ -23,12 +22,14 @@ export const shareCreditBill = (id, shareData = {}) => async (dispatch) => {
     try {
         dispatch(shareCreditBillRequest());
 
-        if (!id) {
-            throw new Error("Bill ID is required");
+        const trimmedId = id ? String(id).trim() : "";
+        if (!trimmedId) {
+            const err = new Error("Bill ID is required");
+            dispatch(shareCreditBillFailure(err.message));
+            throw err;
         }
 
-        const encodedId = encodeURIComponent(String(id).trim());
-
+        const encodedId = encodeURIComponent(trimmedId);
         const { data } = await axios.post(
             `/api/v1/share-whatsapp/credit/${encodedId}`,
             shareData,
@@ -39,14 +40,14 @@ export const shareCreditBill = (id, shareData = {}) => async (dispatch) => {
         );
 
         dispatch(shareCreditBillSuccess(data));
-
         return data;
-
     } catch (error) {
         const errorMessage = getErrorMessage(error);
-
         dispatch(shareCreditBillFailure(errorMessage));
 
-        throw error;
+        const normalizedError = new Error(errorMessage);
+        normalizedError.status = error?.response?.status;
+        normalizedError.data = error?.response?.data;
+        throw normalizedError;
     }
 };

@@ -1,1119 +1,896 @@
-
-import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { getCreditBills, updateCreditBills } from '../../actions/creditActions';
-import { shareCreditBill } from '../../actions/shareCreditBillAction';
+import { useState, useEffect, useRef } from 'react';
+import toast, { Toaster } from "react-hot-toast";
+import axios from 'axios';
+import { createBill, getBills } from '../../actions/billingActions';
+import { resetBill } from '../../slices/billSlice';
+import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
-import '../styles/credit.css';
+import '../styles/billing.css';
 
-export default function Credit() {
-    const dispatch = useDispatch();
-    const { Credit, loading } = useSelector((state) => state?.creditState || {});
-    const { isAuthenticated, user } = useSelector((state) => state?.authState || {});
-    const { loading: sharingCreditLoading } = useSelector((state) => state?.shareCreditBillState || {});
-
-    const [modalData, setModalData] = useState({ name: '', amount: '', id: '' });
-    const [payAmount, setPayAmount] = useState('');
-    const [searchQuery, setSearchQuery] = useState('');
-    const [isStatementOpen, setIsStatementOpen] = useState(false);
-    const [statementCustomerQuery, setStatementCustomerQuery] = useState('');
-    const [fromDate, setFromDate] = useState('');
-    const [toDate, setToDate] = useState('');
-    const [sharingBillId, setSharingBillId] = useState(null);
-    const [selectedShareBill, setSelectedShareBill] = useState(null);
-
-    const isLoggedIn = isAuthenticated !== false && Boolean(user || isAuthenticated === undefined);
-
-    const loggedUserName =
-        user && typeof user.name === 'string' && user.name.trim() !== ''
-            ? user.name.trim()
-            : 'User';
-    const loggedUserGst =
-        user?.gstin || user?.GSTIN || user?.gstNumber || 'N/A';
-    const loggedUserMobile =
-        user?.mobile || user?.phone || user?.contact || user?.customerMobile || 'N/A';
-
-    useEffect(() => {
-        if (isLoggedIn) {
-            dispatch(getCreditBills());
-        } else {
-            setModalData({ name: '', amount: '', id: '' });
-            setPayAmount('');
-            setSearchQuery('');
-            setIsStatementOpen(false);
-            setStatementCustomerQuery('');
-            setFromDate('');
-            setToDate('');
-            setSharingBillId(null);
-            setSelectedShareBill(null);
-            const modal = document.getElementById('payModal');
-            if (modal) modal.style.display = 'none';
-        }
-    }, [dispatch, isLoggedIn]);
-
-    const openModal = (id, name, balance) => {
-        if (!isLoggedIn) return;
-        setModalData({ id: id || '', name: name || '', amount: balance ?? '' });
-        const modal = document.getElementById('payModal');
-        if (modal) modal.style.display = 'flex';
-    };
-
-    const closeModal = () => {
-        setPayAmount('');
-        const modal = document.getElementById('payModal');
-        if (modal) modal.style.display = 'none';
-    };
-
-    const handleConfirm = () => {
-        if (!isLoggedIn) return;
-        if (!payAmount || Number(payAmount) <= 0 || !Number.isFinite(Number(payAmount))) {
-            alert("Please enter a valid amount");
-            return;
-        }
-        dispatch(updateCreditBills(modalData.id, { paidAmount: Number(payAmount) }));
-        closeModal();
-    };
-
-    // ==========================================
-    // WHATSAPP CREDIT BILL PREVIEW
-    // ==========================================
-
-    const handleShareCreditWhatsapp = (bill) => {
-        if (!isLoggedIn || !bill?._id || sharingBillId === bill._id) return;
-
-        // Open preview first. Do not send immediately.
-        setSelectedShareBill(bill);
-    };
-
-    const closeSharePreview = () => {
-        if (sharingCreditLoading) return;
-
-        setSelectedShareBill(null);
-    };
-
-    const confirmShareCreditWhatsapp = async () => {
-        const bill = selectedShareBill;
-
-        if (!isLoggedIn || !bill?._id || sharingBillId === bill._id) return;
-
-        setSharingBillId(bill._id);
-
-        try {
-            await dispatch(
-                shareCreditBill(bill._id, {
-                    customerMobile: bill?.customerMobile
-                })
-            );
-
-            setSelectedShareBill(null);
-
-        } catch (_) {
-            // Error state is handled by Redux slice
-
-        } finally {
-            setSharingBillId(null);
-        }
-    };
-
-    // Same item details format used by the WhatsApp controller
-    const getCreditBillPreviewItems = (bill) => {
-        if (!Array.isArray(bill?.items) || bill.items.length === 0) {
-            return 'No items';
-        }
-
-        return bill.items.map((item) => {
-            const quantity = Number(item?.quantity ?? 1);
-            const unit = String(item?.saleType || 'unit');
-            const price = Number(item?.price ?? 0);
-
-            return `${quantity} ${unit} × ${price}`;
-        }).join(', ');
-    };
-
-    // Payment status for template {{7}}
-    const getCreditBillStatus = (bill) => {
-        const status = String(bill?.status || 'PENDING').trim().toLowerCase();
-
-        return status
-            ? status.charAt(0).toUpperCase() + status.slice(1)
-            : 'Pending';
-    };
-
-    const formatDateDisplay = (d) => {
-        const dt = d ? new Date(d) : new Date();
-        if (Number.isNaN(dt.getTime())) return '-';
-        return dt.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-        });
-    };
-
-    const formatLongDate = (d) => {
-        const dt = d ? new Date(d) : new Date();
-        if (Number.isNaN(dt.getTime())) return '-';
-        return dt.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        });
-    };
-
-    const openStatementPopup = () => {
-        if (!isLoggedIn) return;
-        setStatementCustomerQuery('');
-        setFromDate('');
-        setToDate('');
-        setIsStatementOpen(true);
-    };
-
-    const closeStatementPopup = () => {
-        setStatementCustomerQuery('');
-        setFromDate('');
-        setToDate('');
-        setIsStatementOpen(false);
-    };
-
-    const buildGroupedStatementCustomers = () => {
-        const customerFilterText = String(statementCustomerQuery || '').trim().toLowerCase();
-        const hasDateFilter = Boolean(fromDate || toDate);
-
-        if (!customerFilterText && !hasDateFilter) {
-            return [];
-        }
-
-        const creditOnlyBills = (Array.isArray(Credit) ? Credit : []).filter(
-            (b) => String(b?.paymentType || 'CREDIT').toUpperCase() === 'CREDIT'
-        );
-
-        const startObj = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
-        const endObj = toDate ? new Date(`${toDate}T23:59:59.999`) : null;
-        const hasValidStart = startObj && !Number.isNaN(startObj.getTime());
-        const hasValidEnd = endObj && !Number.isNaN(endObj.getTime());
-
-        const filteredByDate = creditOnlyBills.filter((b) => {
-            const billDate = b?.createdAt ? new Date(b.createdAt) : new Date();
-            if (Number.isNaN(billDate.getTime())) return false;
-            if (hasValidStart && billDate < startObj) return false;
-            if (hasValidEnd && billDate > endObj) return false;
-            return true;
-        });
-
-        const queryDigits = customerFilterText.replace(/\D/g, '');
-        const groupedMap = new Map();
-
-        filteredByDate.forEach((b) => {
-            const custName = String(b?.customerName || 'N/A').trim() || 'N/A';
-            const custMobile = String(b?.customerMobile || 'N/A').trim() || 'N/A';
-            const mobileDigits = custMobile.replace(/\D/g, '');
-            const groupKey = `${custName.toLowerCase()}__${mobileDigits}`;
-
-            if (customerFilterText) {
-                const matchesName = custName.toLowerCase().includes(customerFilterText);
-                const matchesMobile = queryDigits.length > 0 && mobileDigits.includes(queryDigits);
-                if (!matchesName && !matchesMobile) return;
-            }
-
-            if (!groupedMap.has(groupKey)) {
-                groupedMap.set(groupKey, {
-                    customerName: custName,
-                    customerMobile: custMobile,
-                    totalAmount: 0,
-                    totalPaid: 0,
-                    totalDue: 0,
-                    bills: []
-                });
-            }
-
-            const grp = groupedMap.get(groupKey);
-            const billTotal = Number(b?.grandTotal || 0);
-            const billPaid = Number(b?.paidAmount || 0);
-            const billDue = Number(b?.balanceAmount ?? Math.max(0, billTotal - billPaid));
-
-            grp.totalAmount = Number((grp.totalAmount + billTotal).toFixed(2));
-            grp.totalPaid = Number((grp.totalPaid + billPaid).toFixed(2));
-            grp.totalDue = Number((grp.totalDue + billDue).toFixed(2));
-
-            grp.bills.push({
-                _id: b?._id,
-                customerName: custName,
-                invoiceNo: b?.invoiceNo || '-',
-                date: b?.createdAt || new Date(),
-                grandTotal: billTotal,
-                paidAmount: billPaid,
-                balanceAmount: billDue,
-                status: b?.status || 'PENDING',
-                paymentHistory: Array.isArray(b?.paymentHistory) ? b.paymentHistory : []
-            });
-        });
-
-        return Array.from(groupedMap.values()).map((grp) => {
-            grp.bills.sort((a, b) => new Date(a.date) - new Date(b.date));
-            return grp;
-        });
-    };
-
-    const groupedStatementData = isStatementOpen ? buildGroupedStatementCustomers() : [];
-
-    const buildStatementTemplateHtml = () => {
-        const statementDateStr = formatLongDate(new Date());
-        const refNoStr = `STMT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
-
-        const customersHtml =
-            groupedStatementData.length === 0
-                ? `<div class="tpl-empty">No data</div>`
-                : groupedStatementData
-                    .map((cust) => {
-                        const rowsHtml = cust.bills
-                            .map(
-                                (bl) => `
-                                  <tr>
-                                      <td>
-                                          <div class="tpl-item-main">${bl.customerName} (${bl.invoiceNo})</div>
-                                          <div class="tpl-item-sub">Date: ${formatDateDisplay(bl.date)} • Status: ${bl.status}</div>
-                                      </td>
-                                      <td class="tpl-num">₹${bl.grandTotal}</td>
-                                      <td class="tpl-num">₹${bl.paidAmount}</td>
-                                      <td class="tpl-num">₹${bl.balanceAmount}</td>
-                                  </tr>
-                              `
-                            )
-                            .join('');
-
-                        return `
-                              <section class="tpl-customer-block">
-                                  <div class="tpl-parties-row">
-                                      <div class="tpl-party-col">
-                                          <div class="tpl-party-title">${cust.customerName}</div>
-                                          <div class="tpl-party-line">Mobile: ${cust.customerMobile}</div>
-                                          <div class="tpl-party-line">Credit Bills: ${cust.bills.length}</div>
-                                      </div>
-                                      <div class="tpl-party-col tpl-right">
-                                          <div class="tpl-party-title">${loggedUserName}</div>
-                                          <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
-                                          <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
-                                      </div>
-                                  </div>
-
-                                  <table class="tpl-table">
-                                      <thead>
-                                          <tr>
-                                              <th class="tpl-left">Description</th>
-                                              <th class="tpl-num">Total</th>
-                                              <th class="tpl-num">Paid</th>
-                                              <th class="tpl-num">Due</th>
-                                          </tr>
-                                      </thead>
-                                      <tbody>
-                                          ${rowsHtml}
-                                      </tbody>
-                                  </table>
-
-                                  <div class="tpl-summary-wrap">
-                                      <div class="tpl-summary-row">
-                                          <span class="tpl-summary-label">Total Billed</span>
-                                          <span class="tpl-summary-val">₹${cust.totalAmount}</span>
-                                      </div>
-                                      <div class="tpl-summary-row">
-                                          <span class="tpl-summary-label">Total Paid</span>
-                                          <span class="tpl-summary-val">₹${cust.totalPaid}</span>
-                                      </div>
-                                      <div class="tpl-total-row">
-                                          <span class="tpl-total-label">Total Amount Due</span>
-                                          <span class="tpl-total-val">₹${cust.totalDue}</span>
-                                      </div>
-                                  </div>
-                              </section>
-                          `;
-                    })
-                    .join('');
-
-        return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<title>Credit Statement - ${refNoStr}</title>
-<style>
-- { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 40px 48px;
-    background: #ececec;
-    color: #262626;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  }
-  .tpl-sheet {
-    max-width: 780px;
-    margin: 0 auto;
-    background: #ececec;
-    padding: 12px 16px;
-  }
-  .tpl-doc-title {
-    font-size: 46px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    color: #2b2b2b;
-    margin: 0 0 12px 0;
-    line-height: 1.05;
-  }
-  .tpl-meta-row {
-    display: flex;
-    gap: 44px;
-    font-size: 12.5px;
-    color: #525252;
-    margin-bottom: 34px;
-  }
-  .tpl-customer-block {
-    margin-bottom: 36px;
-  }
-  .tpl-parties-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 34px;
-    font-size: 12.5px;
-    line-height: 1.55;
-    color: #3f3f46;
-  }
-  .tpl-party-title {
-    font-weight: 500;
-    color: #262626;
-  }
-  .tpl-party-line {
-    color: #525252;
-  }
-  .tpl-right {
-    text-align: right;
-  }
-  .tpl-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .tpl-table th {
-    font-size: 12px;
-    font-weight: 500;
-    color: #525252;
-    padding: 10px 4px;
-    border-bottom: 1px solid #c9c9c9;
-  }
-  .tpl-table td {
-    padding: 14px 4px;
-    border-bottom: 1px solid #cfcfcf;
-    vertical-align: top;
-    font-size: 12.5px;
-    color: #2b2b2b;
-  }
-  .tpl-left {
-    text-align: left;
-  }
-  .tpl-num {
-    text-align: right;
-    white-space: nowrap;
-    width: 110px;
-  }
-  .tpl-item-main {
-    font-weight: 400;
-    color: #262626;
-    margin-bottom: 3px;
-  }
-  .tpl-item-sub {
-    font-size: 11.5px;
-    color: #6b7280;
-  }
-  .tpl-summary-wrap {
-    margin-top: 12px;
-  }
-  .tpl-summary-row {
-    display: flex;
-    justify-content: flex-end;
-    gap: 56px;
-    padding: 10px 4px;
-    font-size: 12.5px;
-    color: #3f3f46;
-  }
-  .tpl-summary-label {
-    color: #525252;
-  }
-  .tpl-summary-val {
-    min-width: 110px;
-    text-align: right;
-    color: #262626;
-  }
-  .tpl-total-row {
-    display: flex;
-    justify-content: flex-end;
-    align-items: baseline;
-    gap: 44px;
-    padding: 16px 4px 8px 4px;
-    border-top: 1px solid #c9c9c9;
-    margin-top: 6px;
-  }
-  .tpl-total-label {
-    font-size: 12.5px;
-    color: #3f3f46;
-  }
-  .tpl-total-val {
-    font-size: 24px;
-    font-weight: 500;
-    color: #262626;
-    min-width: 110px;
-    text-align: right;
-  }
-  .tpl-empty {
-    border-top: 1px solid #c9c9c9;
-    border-bottom: 1px solid #c9c9c9;
-    padding: 28px 12px;
-    text-align: center;
-    font-size: 13px;
-    color: #525252;
-  }
-  @media print {
-    body {
-      padding: 16px 24px;
-      background: #ffffff;
-    }
-    .tpl-sheet {
-      background: #ffffff;
-      padding: 0;
-      max-width: 100%;
-    }
-  }
-</style>
-</head>
-<body>
-  <div class="tpl-sheet">
-    <h1 class="tpl-doc-title">Statement</h1>
-    <div class="tpl-meta-row">
-      <span>no. ${refNoStr}</span>
-      <span>${statementDateStr}</span>
+function FloatingField({ label, helperText, hasValue, children, className = '' }) {
+  return (
+    <div className={`bill-mgr-input-group ${className}`}>
+      <div className={`bill-mgr-floating-box ${hasValue ? 'has-value' : ''}`}>
+        {children}
+        <label className="bill-mgr-floating-label">{label}</label>
+      </div>
+      {helperText && <span className="bill-mgr-helper-text">{helperText}</span>}
     </div>
-    ${customersHtml}
-  </div>
-</body>
-</html>`;
+  );
+}
+
+function SlidingOption({ label, className = '', onClick, style = {} }) {
+  const containerRef = useRef(null);
+  const textRef = useRef(null);
+  const [slidePx, setSlidePx] = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const container = containerRef.current;
+      const text = textRef.current;
+      if (!container || !text) return;
+
+      const overflow = text.scrollWidth - container.clientWidth;
+      setSlidePx(overflow > 2 ? overflow + 10 : 0);
     };
 
-    const handlePrintStatement = () => {
-        const htmlContent = buildStatementTemplateHtml();
-        const printWindow = window.open('', '_blank', 'width=860,height=700');
-        if (!printWindow) {
-            window.print();
-            return;
-        }
-        printWindow.document.open();
-        printWindow.document.write(htmlContent);
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.onload = () => {
-            printWindow.print();
-        };
-        setTimeout(() => {
-            if (!printWindow.closed) {
-                printWindow.print();
-            }
-        }, 250);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [label]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`${className} ${slidePx > 0 ? 'can-slide-left' : ''}`}
+      style={{
+        ...style,
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        '--slide-left-distance': `-${slidePx}px`,
+      }}
+      onClick={onClick}
+    >
+      <span ref={textRef} className="bill-mgr-sliding-option-text">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function FloatingSelect({ label, value, onChange, options, placeholderOption, searchable = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
     };
-
-    const handleDownloadStatement = () => {
-        const htmlContent = buildStatementTemplateHtml();
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `credit-statement-${new Date().toISOString().slice(0, 10)}.html`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
     };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
 
-    const safeCreditList = isLoggedIn && Array.isArray(Credit) ? Credit : [];
-    const normalizedQuery = String(searchQuery || '').toLowerCase();
+  useEffect(() => {
+    if (isOpen && searchable && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isOpen, searchable]);
 
-    const filteredBills = safeCreditList.length > 0 ? safeCreditList.filter((bill) =>
-        String(bill?.customerName || '').toLowerCase().includes(normalizedQuery) ||
-        String(bill?.customerMobile || '').includes(searchQuery)
-    ) : [];
+  const safeOptions = Array.isArray(options) ? options : [];
+  const selectedOption = safeOptions.find((opt) => String(opt.value) === String(value));
+  const filteredOptions = searchable && searchTerm.trim()
+    ? safeOptions.filter((opt) =>
+      String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
+    )
+    : safeOptions;
+  const hasValue =
+    Boolean(selectedOption) ||
+    (searchable && searchTerm.trim().length > 0) ||
+    (Boolean(placeholderOption) && value !== '');
 
-    return (
-        <>
-            {loading ? <Loader /> : (
-                <div className="credit-page-container">
-                    <div className="credit-header-row">
-                        <div className="credit-title-wrapper">
-                            <div className="credit-icon-box">
-                                <i className="fa-solid fa-book"></i>
-                            </div>
-                            <div>
-                                <h2 className="credit-title-heading">Credit Management</h2>
-                                <p className="credit-subtitle-text">
-                                    Track, manage, and settle your customer credit balances and due payments seamlessly.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+  const emitChange = (nextValue) => {
+    if (typeof onChange === 'function') {
+      onChange({ target: { value: nextValue } });
+    }
+    setIsOpen(false);
+    setSearchTerm('');
+  };
 
-                    <div className="credit-main-card">
-                        <div className="credit-card-top-bar">
-                            <div className="credit-section-header">
-                                <span className="credit-section-icon">
-                                    <i className="fa-solid fa-clock-rotate-left"></i>
-                                </span>
-                                <span>Customer Accounts</span>
-                            </div>
-                            <div className="credit-toolbar-actions">
-                                <button
-                                    type="button"
-                                    className="credit-pay-button credit-statement-trigger"
-                                    onClick={openStatementPopup}
-                                >
-                                    <i className="fa-solid fa-file-lines"></i> Account Statement
-                                </button>
-                                <div className="credit-search-box">
-                                    <i className="fa-solid fa-magnifying-glass credit-search-icon"></i>
-                                    <input
-                                        type="text"
-                                        className="credit-search-bar"
-                                        placeholder="Search Customers ..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                    />
-                                </div>
-                            </div>
-                        </div>
+  return (
+    <div className="bill-mgr-input-group">
+      <div
+        ref={dropdownRef}
+        className={`bill-mgr-floating-box bill-mgr-custom-select-wrap ${hasValue ? 'has-value' : ''} ${isOpen ? 'is-open' : ''}`}
+      >
+        {searchable ? (
+          <div
+            className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger bill-mgr-combo-trigger"
+            onClick={() => {
+              setIsOpen(true);
+              if (searchInputRef.current) {
+                searchInputRef.current.focus();
+              }
+            }}
+          >
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="bill-mgr-combo-input"
+              value={isOpen ? searchTerm : (selectedOption ? selectedOption.label : '')}
+              placeholder={isOpen ? (selectedOption?.label || placeholderOption || '') : (placeholderOption || '')}
+              onFocus={() => {
+                setIsOpen(true);
+                setSearchTerm('');
+              }}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                if (!isOpen) setIsOpen(true);
+              }}
+            />
+            <button
+              type="button"
+              className="bill-mgr-combo-arrow-btn"
+              aria-expanded={isOpen}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen((prev) => {
+                  const next = !prev;
+                  if (!next) {
+                    setSearchTerm('');
+                  } else if (searchInputRef.current) {
+                    searchInputRef.current.focus();
+                  }
+                  return next;
+                });
+              }}
+            >
+              <i className={`fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-custom-select-arrow`}></i>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((prev) => {
+              const next = !prev;
+              if (!next) setSearchTerm('');
+              return next;
+            })}
+          >
+            <span className={`bill-mgr-custom-select-text ${!selectedOption ? 'is-placeholder' : ''}`}>
+              {selectedOption ? selectedOption.label : (placeholderOption || '')}
+            </span>
+            <i className={`fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-custom-select-arrow`}></i>
+          </button>
+        )}
 
-                        <div className="credit-table-scroll">
-                            <table className="credit-info-table">
-                                <thead>
-                                    <tr>
-                                        <th>CUSTOMER</th>
-                                        <th>MOBILE</th>
-                                        <th>TOTAL</th>
-                                        <th>PAID</th>
-                                        <th>DUE</th>
-                                        <th>STATUS</th>
-                                        <th>ACTION</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredBills.length > 0 ? (
-                                        filteredBills.map((bill, idx) => {
-                                            const isPaid = String(bill?.status || '').toLowerCase() === 'paid';
-                                            const isSharingRow = sharingBillId === bill?._id && sharingCreditLoading;
+        <label className="bill-mgr-floating-label">{label}</label>
 
-                                            return (
-                                                <tr key={bill?._id || idx}>
-                                                    <td data-label="Customer">{bill?.customerName || 'N/A'}</td>
-                                                    <td data-label="Contact">{bill?.customerMobile || 'N/A'}</td>
-                                                    <td data-label="Total">{bill?.grandTotal ?? 0}</td>
-                                                    <td data-label="Paid">{bill?.paidAmount ?? 0}</td>
-                                                    <td data-label="Due">{bill?.balanceAmount ?? 0}</td>
-                                                    <td data-label="Status">{bill?.status || 'N/A'}</td>
-                                                    <td data-label="Action">
-                                                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                                                            <button
-                                                                type="button"
-                                                                className="credit-pay-button"
-                                                                onClick={() => openModal(bill?._id, bill?.customerName, bill?.balanceAmount)}
-                                                                disabled={isPaid}
-                                                                style={{
-                                                                    opacity: isPaid ? 0.6 : 1,
-                                                                    cursor: isPaid ? 'not-allowed' : 'pointer'
-                                                                }}
-                                                            >
-                                                                <i className="fa-solid fa-wallet"></i> Receive
-                                                            </button>
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleShareCreditWhatsapp(bill)}
-                                                                disabled={isSharingRow}
-                                                                style={{
-                                                                    display: 'inline-flex',
-                                                                    alignItems: 'center',
-                                                                    gap: '6px',
-                                                                    padding: '7px 14px',
-                                                                    borderRadius: '10px',
-                                                                    border: '1px solid #86efac',
-                                                                    backgroundColor: '#eefcf3',
-                                                                    color: '#15803d',
-                                                                    fontWeight: 600,
-                                                                    fontSize: '13px',
-                                                                    cursor: isSharingRow ? 'not-allowed' : 'pointer',
-                                                                    opacity: isSharingRow ? 0.65 : 1
-                                                                }}
-                                                            >
-                                                                <i className={`fa-brands fa-whatsapp ${isSharingRow ? 'fa-spin' : ''}`}></i>
-                                                                <span>{isSharingRow ? 'Sharing...' : 'Share'}</span>
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })
-                                    ) : (
-                                        <tr>
-                                            <td colSpan="7" className="credit-empty-cell">
-                                                <div className="credit-empty-state">
-                                                    <i className="fa-regular fa-file-lines"></i>
-                                                    <span>No credit bills found</span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div id="payModal" className="credit-modal-overlay" style={{ display: 'none' }}>
-                        <div className="credit-modal-window">
-                            <h2>{modalData?.name || ''}</h2>
-                            <p>Due Amount: ₹{modalData?.amount ?? ''}</p>
-
-                            <div className="credit-modal-input-group">
-                                <input
-                                    type="number"
-                                    value={payAmount}
-                                    onChange={(e) => setPayAmount(e.target.value)}
-                                    placeholder=" "
-                                />
-                                <label className="credit-modal-label">Enter Amount</label>
-                            </div>
-
-                            <div className="credit-modal-footer">
-                                <button
-                                    type="button"
-                                    className="credit-modal-action-btn credit-modal-cancel-btn"
-                                    onClick={closeModal}
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    type="button"
-                                    className="credit-modal-action-btn credit-modal-confirm-btn"
-                                    onClick={handleConfirm}
-                                >
-                                    Confirm
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* ==========================================
-                        WHATSAPP CREDIT BILL PREVIEW POPUP
-                    ========================================== */}
-
-                    {selectedShareBill && (
-                        <div
-                            className="credit-modal-overlay"
-                            style={{ zIndex: 1200 }}
-                            onClick={(e) => {
-                                if (e.target === e.currentTarget) {
-                                    closeSharePreview();
-                                }
-                            }}
-                        >
-                            <div
-                                className="credit-modal-window"
-                                style={{
-                                    width: 'min(520px, 94vw)',
-                                    maxWidth: '520px',
-                                    padding: '24px',
-                                    maxHeight: '85vh',
-                                    overflowY: 'auto'
-                                }}
-                            >
-                                {/* Preview Header */}
-                                <div
-                                    style={{
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        gap: '12px',
-                                        marginBottom: '18px'
-                                    }}
-                                >
-                                    <div>
-                                        <h2 style={{ margin: 0, fontSize: '20px' }}>
-                                            Credit Bill Preview
-                                        </h2>
-
-                                        <p style={{
-                                            margin: '5px 0 0',
-                                            color: '#64748b',
-                                            fontSize: '13px'
-                                        }}>
-                                            Review the details before sending on WhatsApp.
-                                        </p>
-                                    </div>
-
-                                    <i
-                                        className="fa-brands fa-whatsapp"
-                                        style={{
-                                            color: '#16a34a',
-                                            fontSize: '28px'
-                                        }}
-                                    ></i>
-                                </div>
-
-                                {/* WhatsApp Template Preview */}
-                                <div
-                                    style={{
-                                        border: '1px solid #e2e8f0',
-                                        borderRadius: '12px',
-                                        padding: '18px',
-                                        background: '#ffffff'
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            textAlign: 'center',
-                                            paddingBottom: '14px',
-                                            borderBottom: '1px dashed #cbd5e1'
-                                        }}
-                                    >
-                                        <strong style={{
-                                            fontSize: '17px',
-                                            color: '#0f172a'
-                                        }}>
-                                            Credit Bill Notification
-                                        </strong>
-
-                                        <p style={{
-                                            margin: '8px 0 0',
-                                            color: '#475569',
-                                            fontSize: '13px'
-                                        }}>
-                                            Dear {selectedShareBill.customerName || 'Customer'},
-                                        </p>
-                                    </div>
-
-                                    <p style={{
-                                        margin: '14px 0',
-                                        fontSize: '13px',
-                                        color: '#334155'
-                                    }}>
-                                        Please find your credit bill summary below:
-                                    </p>
-
-                                    <div style={{
-                                        display: 'grid',
-                                        gap: '12px',
-                                        fontSize: '13px',
-                                        color: '#334155'
-                                    }}>
-
-                                        {/* {{2}} Date of Bill */}
-                                        <div style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            gap: '12px'
-                                        }}>
-                                            <span>Date of Bill</span>
-
-                                            <strong>
-                                                {formatLongDate(selectedShareBill.createdAt)}
-                                            </strong>
-                                        </div>
-
-                                        {/* {{3}} Item Details */}
-                                        <div style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            gap: '12px',
-                                            alignItems: 'flex-start'
-                                        }}>
-                                            <span>Item Details</span>
-
-                                            <strong style={{
-                                                textAlign: 'right',
-                                                maxWidth: '65%',
-                                                overflowWrap: 'anywhere'
-                                            }}>
-                                                {getCreditBillPreviewItems(selectedShareBill)}
-                                            </strong>
-                                        </div>
-
-                                        {/* {{4}} Total Amount */}
-                                        <div style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            gap: '12px'
-                                        }}>
-                                            <span>Total Amount</span>
-
-                                            <strong>
-                                                INR {Number(selectedShareBill.grandTotal ?? 0).toFixed(2).replace(/\.00$/, '')}
-                                            </strong>
-                                        </div>
-
-                                        {/* {{5}} Amount Paid */}
-                                        <div style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            gap: '12px'
-                                        }}>
-                                            <span>Amount Paid</span>
-
-                                            <strong>
-                                                INR {Number(selectedShareBill.paidAmount ?? 0).toFixed(2).replace(/\.00$/, '')}
-                                            </strong>
-                                        </div>
-
-                                        {/* {{6}} Balance Due */}
-                                        <div style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            gap: '12px'
-                                        }}>
-                                            <span>Balance Due</span>
-
-                                            <strong>
-                                                INR {Number(
-                                                    selectedShareBill.balanceAmount ??
-                                                    Math.max(
-                                                        Number(selectedShareBill.grandTotal ?? 0) -
-                                                        Number(selectedShareBill.paidAmount ?? 0),
-                                                        0
-                                                    )
-                                                ).toFixed(2).replace(/\.00$/, '')}
-                                            </strong>
-                                        </div>
-
-                                        {/* {{7}} Payment Status */}
-                                        <div style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            gap: '12px',
-                                            paddingTop: '11px',
-                                            borderTop: '1px solid #e2e8f0'
-                                        }}>
-                                            <span>Payment Status</span>
-
-                                            <strong style={{
-                                                color: getCreditBillStatus(selectedShareBill).toLowerCase() === 'paid'
-                                                    ? '#15803d'
-                                                    : '#b45309'
-                                            }}>
-                                                {getCreditBillStatus(selectedShareBill)}
-                                            </strong>
-                                        </div>
-                                    </div>
-
-                                    <p style={{
-                                        margin: '16px 0 0',
-                                        paddingTop: '12px',
-                                        borderTop: '1px dashed #cbd5e1',
-                                        color: '#64748b',
-                                        fontSize: '12px',
-                                        textAlign: 'center'
-                                    }}>
-                                        Thank you for your business.
-                                    </p>
-                                </div>
-
-                                {/* Popup Buttons */}
-                                <div style={{
-                                    display: 'flex',
-                                    justifyContent: 'flex-end',
-                                    gap: '10px',
-                                    marginTop: '20px'
-                                }}>
-                                    <button
-                                        type="button"
-                                        className="credit-modal-action-btn credit-modal-cancel-btn"
-                                        onClick={closeSharePreview}
-                                        disabled={sharingCreditLoading}
-                                    >
-                                        Close
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="credit-modal-action-btn credit-modal-confirm-btn"
-                                        onClick={confirmShareCreditWhatsapp}
-                                        disabled={sharingCreditLoading}
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '7px'
-                                        }}
-                                    >
-                                        <i className={`fa-brands fa-whatsapp ${sharingCreditLoading ? 'fa-spin' : ''}`}></i>
-
-                                        {sharingCreditLoading
-                                            ? 'Sending...'
-                                            : 'Confirm & Send'}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {isStatementOpen && (
-                        <div className="credit-modal-overlay stmt-modal-overlay">
-                            <div
-                                id="creditStatementPrintableArea"
-                                className="credit-modal-window stmt-modal-window"
-                            >
-                                <div className="stmt-header-bar">
-                                    <div className="stmt-party-info">
-                                        <div className="stmt-company-name">{loggedUserName}</div>
-                                        <div className="stmt-company-meta">
-                                            GST No: {loggedUserGst} | Mobile: {loggedUserMobile}
-                                        </div>
-                                    </div>
-
-                                    <div className="stmt-title-meta">
-                                        <div className="stmt-doc-title">CREDIT STATEMENT</div>
-                                        <div className="stmt-doc-date">
-                                            DATE: {formatDateDisplay(new Date())}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="statement-no-print stmt-actions-row">
-                                    <button
-                                        type="button"
-                                        className="stmt-action-btn stmt-btn-primary"
-                                        onClick={handleDownloadStatement}
-                                    >
-                                        Download
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="stmt-action-btn stmt-btn-primary"
-                                        onClick={handlePrintStatement}
-                                    >
-                                        Print
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="stmt-action-btn stmt-btn-secondary"
-                                        onClick={closeStatementPopup}
-                                    >
-                                        Close
-                                    </button>
-                                </div>
-
-                                <div className="statement-no-print stmt-filters-grid">
-                                    <div className="stmt-filter-field">
-                                        <span className="stmt-filter-label">Customer:</span>
-
-                                        <input
-                                            type="text"
-                                            placeholder="Customer name"
-                                            value={statementCustomerQuery}
-                                            onChange={(e) => setStatementCustomerQuery(e.target.value)}
-                                            className="stmt-filter-input"
-                                        />
-                                    </div>
-
-                                    <label className="stmt-filter-field">
-                                        <span className="stmt-filter-label">From Date:</span>
-
-                                        <input
-                                            type="date"
-                                            value={fromDate}
-                                            onChange={(e) => setFromDate(e.target.value)}
-                                            className="stmt-filter-input"
-                                        />
-                                    </label>
-
-                                    <label className="stmt-filter-field">
-                                        <span className="stmt-filter-label">To Date:</span>
-
-                                        <input
-                                            type="date"
-                                            value={toDate}
-                                            onChange={(e) => setToDate(e.target.value)}
-                                            className="stmt-filter-input"
-                                        />
-                                    </label>
-                                </div>
-
-                                {groupedStatementData.length > 0 ? (
-                                    groupedStatementData.map((cust) => (
-                                        <div
-                                            key={`${cust.customerName}-${cust.customerMobile}`}
-                                            className="stmt-customer-card"
-                                        >
-                                            <div className="stmt-customer-summary">
-                                                <div className="stmt-customer-identity">
-                                                    <strong>{cust.customerName}</strong>{' '}
-                                                    <span className="stmt-customer-mobile">
-                                                        ({cust.customerMobile})
-                                                    </span>
-                                                </div>
-
-                                                <div className="stmt-customer-totals">
-                                                    Total: <strong>₹{cust.totalAmount}</strong> |
-                                                    Paid: <strong>₹{cust.totalPaid}</strong> |
-                                                    Due: <strong>₹{cust.totalDue}</strong>
-                                                </div>
-                                            </div>
-
-                                            <div className="credit-table-scroll">
-                                                <table className="credit-info-table stmt-bills-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>DATE</th>
-                                                            <th>NAME</th>
-                                                            <th>TOTAL</th>
-                                                            <th>PAID</th>
-                                                            <th>DUE</th>
-                                                            <th>STATUS</th>
-                                                        </tr>
-                                                    </thead>
-
-                                                    <tbody>
-                                                        {cust.bills.map((bItem, bIdx) => (
-                                                            <tr key={bItem._id || bIdx}>
-                                                                <td data-label="Date">
-                                                                    {formatDateDisplay(bItem.date)}
-                                                                </td>
-
-                                                                <td data-label="Name">
-                                                                    {bItem.customerName}
-                                                                </td>
-
-                                                                <td data-label="Total">
-                                                                    ₹{bItem.grandTotal}
-                                                                </td>
-
-                                                                <td data-label="Paid">
-                                                                    ₹{bItem.paidAmount}
-                                                                </td>
-
-                                                                <td data-label="Due">
-                                                                    ₹{bItem.balanceAmount}
-                                                                </td>
-
-                                                                <td data-label="Status">
-                                                                    {bItem.status}
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className="stmt-empty-box">
-                                        no data
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </div>
+        {isOpen && (
+          <div className="bill-mgr-custom-menu" onClick={(e) => e.stopPropagation()}>
+            {placeholderOption && !searchTerm.trim() && (
+              <SlidingOption
+                className={`bill-mgr-custom-option ${value === '' ? 'is-active' : ''}`}
+                onClick={() => emitChange('')}
+                label={placeholderOption}
+              />
             )}
-        </>
-    );
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => (
+                <SlidingOption
+                  key={opt.value}
+                  className={`bill-mgr-custom-option ${String(opt.value) === String(value) ? 'is-active' : ''}`}
+                  onClick={() => emitChange(opt.value)}
+                  label={opt.label}
+                />
+              ))
+            ) : (
+              <div className="bill-mgr-custom-option" style={{ color: '#9ca3af', cursor: 'default' }}>
+                No matching item
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Billing() {
+  const dispatch = useDispatch();
+
+  const { bills = [], loading, error, message } = useSelector((state) => state?.billingState || {});
+  const { products = [] } = useSelector((state) => state?.productState || { products: [] });
+
+  const safeProducts = Array.isArray(products) ? products : [];
+  const safeBills = Array.isArray(bills) ? bills : [];
+
+  const [keyword, setKeyword] = useState('');
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [selectedBill, setSelectedBill] = useState(null);
+  const [sharing, setSharing] = useState(false);
+  const [isSavingInvoice, setIsSavingInvoice] = useState(false);
+
+  useEffect(() => {
+    dispatch(getProducts());
+    dispatch(getBills());
+    return () => {
+      dispatch(resetBill());
+    };
+  }, [dispatch]);
+
+  const [customerName, setCustomerName] = useState('');
+  const [mobilenumber, setMobileNumber] = useState('');
+  const [paymentType, setPaymentType] = useState('CASH');
+  const [paidAmount, setPaidAmount] = useState('');
+  const [cgstPercent] = useState(0);
+  const [sgstPercent] = useState(0);
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [saleType, setSaleType] = useState('bag');
+  const [price, setPrice] = useState('');
+  const [tempItems, setTempItems] = useState([]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(String(error));
+    }
+    if (message) {
+      toast.success(String(message));
+      dispatch(getBills());
+    }
+  }, [error, message, dispatch]);
+
+  const itemsSubTotal = tempItems.reduce((sum, item) => sum + (Number(item?.total) || 0), 0);
+  const computedGrandTotal =
+    itemsSubTotal +
+    (itemsSubTotal * (Number(cgstPercent) || 0)) / 100 +
+    (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
+
+  const rawPayingNum = paidAmount === '' ? 0 : Number(paidAmount);
+  const payingAmountError = paymentType === 'CREDIT'
+    ? (!Number.isFinite(rawPayingNum) || rawPayingNum < 0
+      ? 'Paying amount must be 0 or greater.'
+      : (rawPayingNum > computedGrandTotal + 0.001
+        ? `Paying amount cannot exceed Grand Total (₹${computedGrandTotal.toFixed(2)}).`
+        : ''))
+    : '';
+
+  const numericPaidAmount = paymentType === 'CREDIT'
+    ? (payingAmountError ? 0 : Math.max(0, Math.min(rawPayingNum, computedGrandTotal)))
+    : computedGrandTotal;
+  const computedBalanceAmount = paymentType === 'CREDIT'
+    ? Math.max(0, computedGrandTotal - numericPaidAmount)
+    : 0;
+
+  const handleAddTemp = () => {
+    const qtyNum = Number(quantity);
+    const priceNum = Number(price);
+    if (!selectedProductId || quantity === '' || price === '') {
+      return toast.error("Please fill all product fields");
+    }
+    if (!Number.isFinite(qtyNum) || qtyNum <= 0 || !Number.isFinite(priceNum) || priceNum < 0) {
+      return toast.error("Please enter valid quantity and price");
+    }
+    const selectedProduct = safeProducts.find((p) => String(p?._id) === String(selectedProductId));
+    const newItem = {
+      product: selectedProductId,
+      productName: selectedProduct?.name || "Unknown",
+      saleType,
+      quantity: qtyNum,
+      price: priceNum,
+      total: qtyNum * priceNum
+    };
+    setTempItems((prev) => [...prev, newItem]);
+    setQuantity('');
+    setPrice('');
+    setSelectedProductId('');
+  };
+
+  const handleSaveInvoice = async () => {
+    if (isSavingInvoice) return;
+
+    const trimmedCustomerName = String(customerName || '').trim();
+    const cleanMobile = String(mobilenumber || '').replace(/[^0-9]/g, '');
+    if (!trimmedCustomerName || tempItems.length === 0) {
+      return toast.error("Please add details and items");
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanMobile)) {
+      return toast.error("Please enter a valid 10-digit mobile number");
+    }
+    if (paymentType === 'CREDIT' && payingAmountError) {
+      return toast.error(payingAmountError);
+    }
+
+    const safeCgst = Number.isFinite(Number(cgstPercent)) ? Number(cgstPercent) : 0;
+    const safeSgst = Number.isFinite(Number(sgstPercent)) ? Number(sgstPercent) : 0;
+    const parsedPaid = paymentType === 'CREDIT'
+      ? (String(paidAmount).trim() === '' ? 0 : Number(paidAmount))
+      : computedGrandTotal;
+
+    if (paymentType === 'CREDIT') {
+      if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
+        return toast.error("Please enter a valid paying amount");
+      }
+      if (parsedPaid > computedGrandTotal + 0.001) {
+        return toast.error("Paying amount cannot exceed grand total");
+      }
+    }
+
+    const payloadPaidAmount = paymentType === 'CREDIT'
+      ? Number(parsedPaid.toFixed(2))
+      : Number(computedGrandTotal.toFixed(2));
+
+    const billPayload = {
+      customerName: trimmedCustomerName,
+      customerMobile: `91${cleanMobile}`,
+      paymentType,
+      paymentMode: paymentType,
+      paidAmount: payloadPaidAmount,
+      cgstPercent: safeCgst,
+      sgstPercent: safeSgst,
+      items: tempItems.map((item) => ({
+        product: item.product,
+        saleType: item.saleType,
+        quantity: item.quantity,
+        price: item.price
+      }))
+    };
+
+    setIsSavingInvoice(true);
+    try {
+      const actionResult = dispatch(createBill(billPayload));
+      const result = typeof actionResult?.unwrap === 'function'
+        ? await actionResult.unwrap()
+        : await actionResult;
+
+      const isExplicitFailure =
+        Boolean(result?.error) ||
+        result?.success === false ||
+        result?.payload?.success === false ||
+        result?.data?.success === false;
+      if (isExplicitFailure) {
+        return;
+      }
+
+      const updatedProductsFromApi =
+        result?.data?.products ||
+        result?.payload?.products ||
+        result?.products ||
+        result?.data?.updatedProducts ||
+        result?.payload?.updatedProducts ||
+        [];
+
+      const billItemsFromApi =
+        result?.data?.bill?.items ||
+        result?.payload?.bill?.items ||
+        result?.bill?.items ||
+        result?.data?.items ||
+        result?.payload?.items ||
+        [];
+
+      const itemsSnapshot = [...tempItems];
+      const productsSnapshot = [...safeProducts];
+
+      setTimeout(() => {
+        itemsSnapshot.forEach((item, idx) => {
+          const itemProductId = String(item?.product?._id ?? item?.product ?? '');
+          const apiProduct = Array.isArray(updatedProductsFromApi)
+            ? updatedProductsFromApi.find((p) => String(p?._id ?? p?.productId ?? '') === itemProductId)
+            : null;
+          const apiBillItem = Array.isArray(billItemsFromApi)
+            ? billItemsFromApi.find((bi) => String(bi?.product?._id ?? bi?.product ?? '') === itemProductId)
+            : null;
+          const matchedProduct = productsSnapshot.find((p) => String(p?._id) === itemProductId);
+
+          const apiStockVal = Number(
+            apiProduct?.stock ??
+            apiProduct?.quantity ??
+            apiProduct?.count ??
+            apiProduct?.availableStock ??
+            apiBillItem?.remainingStock ??
+            apiBillItem?.product?.stock
+          );
+          const storeStockVal = Number(
+            matchedProduct?.stock ??
+            matchedProduct?.quantity ??
+            matchedProduct?.count ??
+            matchedProduct?.availableStock
+          );
+
+          let remainingStock = NaN;
+          if (Number.isFinite(apiStockVal)) {
+            remainingStock = Math.max(0, Number(apiStockVal.toFixed(4)));
+          } else if (Number.isFinite(storeStockVal)) {
+            remainingStock = Math.max(0, Number((storeStockVal - (Number(item.quantity) || 0)).toFixed(4)));
+          }
+
+          const displayName =
+            item.productName ||
+            apiProduct?.name ||
+            apiBillItem?.product?.name ||
+            matchedProduct?.name ||
+            'Product';
+
+          if (Number.isFinite(remainingStock) && remainingStock <= 10) {
+            const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
+            toast(`Inventory Alert: ${displayName} | Remaining Stock: ${remainingStock}`, {
+              id: `low-stock-${toastKey}`,
+              icon: '⚠️',
+              duration: 6000,
+            });
+          }
+        });
+      }, 3000);
+
+      setTempItems([]);
+      setCustomerName('');
+      setMobileNumber('');
+      setPaidAmount('');
+      setPaymentType('CASH');
+      dispatch(getBills());
+      dispatch(getProducts());
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || "Failed to save invoice");
+    } finally {
+      setIsSavingInvoice(false);
+    }
+  };
+
+  const handleOpenShareModal = (bill) => {
+    setSelectedBill(bill || null);
+    setShowShareModal(true);
+  };
+
+  const handleConfirmShare = async () => {
+    if (!selectedBill?._id || sharing) {
+      if (!selectedBill?._id) toast.error("Please select a bill");
+      return;
+    }
+
+    const pType = String(selectedBill?.paymentType ?? selectedBill?.paymentMode ?? "CASH")
+      .trim()
+      .toUpperCase();
+    const endpoint = pType === 'CREDIT'
+      ? `/api/v1/share-whatsapp/credit/${encodeURIComponent(String(selectedBill._id))}`
+      : `/api/v1/share-whatsapp/${encodeURIComponent(String(selectedBill._id))}`;
+
+    try {
+      setSharing(true);
+
+      const { data } = await axios.post(
+        endpoint,
+        { customerMobile: selectedBill.customerMobile },
+        {
+          withCredentials: true,
+          timeout: 20000
+        }
+      );
+
+      if (data?.success) {
+        toast.success("WhatsApp message accepted by Meta!");
+        setShowShareModal(false);
+        setSelectedBill(null);
+      } else {
+        toast.error(data?.message || "WhatsApp message could not be sent");
+      }
+    } catch (err) {
+      console.error("Share Bill Error:", err?.response?.data || err?.message);
+      const errorMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to send WhatsApp message";
+      toast.error(errorMsg);
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const normalizedKeyword = String(keyword || '').toLowerCase();
+
+  const filteredBills = safeBills.length > 0
+    ? safeBills
+      .filter((bill) => {
+        const pType = String(bill?.paymentType ?? bill?.paymentMode ?? "CASH").trim().toUpperCase();
+        return pType === 'CASH' || pType === '';
+      })
+      .filter((bill) =>
+        String(bill?.customerName ?? "").toLowerCase().includes(normalizedKeyword) ||
+        String(bill?.invoiceNo ?? "").toLowerCase().includes(normalizedKeyword)
+      )
+    : [];
+
+  return (
+    <>
+      <Toaster position="top-right" />
+      {loading ? <Loader /> : (
+        <div className="bill-mgr-wrapper">
+          <div className="bill-mgr-header-row">
+            <div className="bill-mgr-badge-icon"><i className="fa-solid fa-file-invoice"></i></div>
+            <div className="bill-mgr-header-text">
+              <h2 className="bill-mgr-title">Invoice & Bill Management</h2>
+              <p className="bill-mgr-subtitle">Create, manage, and share your customer retail invoices seamlessly.</p>
+            </div>
+          </div>
+
+          <div className="bill-mgr-card">
+            <div className="bill-mgr-grid-form">
+              <FloatingField label="Customer / Client Name" hasValue={String(customerName).trim().length > 0}>
+                <input
+                  className="bill-mgr-input bill-mgr-floating-control"
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder=" "
+                />
+              </FloatingField>
+
+              <FloatingField label="Mobile Number " hasValue={String(mobilenumber).trim().length > 0}>
+                <input
+                  className="bill-mgr-input bill-mgr-floating-control"
+                  type="text"
+                  maxLength="10"
+                  value={mobilenumber}
+                  onChange={(e) => setMobileNumber(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder=" "
+                />
+              </FloatingField>
+
+              <FloatingSelect
+                label="Payment"
+                value={paymentType}
+                onChange={(e) => {
+                  const nextType = e.target.value;
+                  setPaymentType(nextType);
+                  if (nextType !== 'CREDIT') {
+                    setPaidAmount('');
+                  }
+                }}
+                options={[
+                  { value: 'CASH', label: 'Cash' },
+                  { value: 'CREDIT', label: 'Credit' }
+                ]}
+              />
+            </div>
+
+            <div className="bill-mgr-entry-box">
+              <FloatingSelect
+                label="Product"
+                value={selectedProductId}
+                onChange={(e) => setSelectedProductId(e.target.value)}
+                placeholderOption="Select Item"
+                searchable={true}
+                options={safeProducts.map((p) => ({ value: p?._id, label: p?.name || 'Item' }))}
+              />
+
+              <FloatingSelect
+                label="Type"
+                value={saleType}
+                onChange={(e) => setSaleType(e.target.value)}
+                options={[
+                  { value: 'bag', label: 'Unit' },
+                  { value: 'kg', label: 'Kg' }
+                ]}
+              />
+
+              <FloatingField label="Qty" hasValue={String(quantity).trim().length > 0}>
+                <input
+                  className="bill-mgr-input bill-mgr-floating-control"
+                  type="number"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder=" "
+                />
+              </FloatingField>
+
+              <FloatingField label="Price - 1 kg or 1 bag" hasValue={String(price).trim().length > 0}>
+                <input
+                  className="bill-mgr-input bill-mgr-floating-control"
+                  type="number"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder=" "
+                />
+              </FloatingField>
+
+              <button type="button" className="bill-mgr-btn bill-mgr-btn-primary" onClick={handleAddTemp}>
+                <i className="fa-solid fa-plus"></i> Add Item
+              </button>
+            </div>
+
+            <div className="bill-mgr-table-wrapper">
+              <table className="bill-mgr-table">
+                <thead>
+                  <tr>
+                    <th className="bill-mgr-th">PRODUCT</th>
+                    <th className="bill-mgr-th">TYPE</th>
+                    <th className="bill-mgr-th">QTY</th>
+                    <th className="bill-mgr-th">PRICE</th>
+                    <th className="bill-mgr-th">TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tempItems.length > 0 ? (
+                    tempItems.map((item, idx) => (
+                      <tr key={idx}>
+                        <td className="bill-mgr-td" data-label="Product Name">{item.productName}</td>
+                        <td className="bill-mgr-td" data-label="Type">{item.saleType}</td>
+                        <td className="bill-mgr-td" data-label="Quantity">{item.quantity}</td>
+                        <td className="bill-mgr-td" data-label="Price">{item.price}</td>
+                        <td className="bill-mgr-td" data-label="Total">{item.total}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="5">
+                        <div className="bill-mgr-empty-state">
+                          <i className="fa-solid fa-box-open bill-mgr-empty-icon"></i>
+                          <span className="bill-mgr-empty-text">No products added yet</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+
+              <div className="bill-mgr-save-wrapper">
+                <div className={`bill-mgr-payment-summary ${paymentType === 'CREDIT' ? 'is-credit' : 'is-cash'}`}>
+                  {paymentType === 'CREDIT' && (
+                    <>
+                      <div className="bill-mgr-summary-item bill-mgr-paying-section">
+                        <FloatingField
+                          label="Paying Amount"
+                          hasValue={String(paidAmount).trim().length > 0}
+                          className="bill-mgr-paid-amount-field"
+                        >
+                          <input
+                            className="bill-mgr-input bill-mgr-floating-control"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            max={Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0}
+                            value={paidAmount}
+                            onChange={(e) => setPaidAmount(e.target.value)}
+                            placeholder=" "
+                          />
+                        </FloatingField>
+
+                        {payingAmountError && (
+                          <span className="bill-mgr-payment-error">
+                            {payingAmountError}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="bill-mgr-summary-item">
+                        <span className="bill-mgr-grand-total-label">Due Amount</span>
+                        <span className="bill-mgr-grand-total-value">
+                          ₹{(Number.isFinite(computedBalanceAmount) ? computedBalanceAmount : 0).toFixed(2)}
+                        </span>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="bill-mgr-summary-item">
+                    <span className="bill-mgr-grand-total-label">Grand Total</span>
+                    <span className="bill-mgr-grand-total-value">
+                      ₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bill-mgr-save-action-row">
+                  <button
+                    type="button"
+                    className="bill-mgr-save-btn"
+                    onClick={handleSaveInvoice}
+                    disabled={loading || isSavingInvoice}
+                  >
+                    <i className="fa-regular fa-floppy-disk"></i>
+                    {loading || isSavingInvoice ? "Saving..." : "Save Invoice →"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bill-mgr-card bill-mgr-history-card">
+            <div className="bill-mgr-section-header">
+              <h2 className="bill-mgr-subheading">
+                <span className="bill-mgr-history-icon"><i className="fa-solid fa-clock-rotate-left"></i></span>
+                Invoice History
+              </h2>
+              <div className="bill-mgr-search-box">
+                <i className="fa-solid fa-magnifying-glass bill-mgr-search-icon"></i>
+                <input
+                  className="bill-mgr-search-input"
+                  type="text"
+                  placeholder="Search Invoices ..."
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="bill-mgr-table-wrapper">
+              <table className="bill-mgr-table">
+                <thead>
+                  <tr>
+                    <th className="bill-mgr-th">CUSTOMER</th>
+                    <th className="bill-mgr-th">DATE</th>
+                    <th className="bill-mgr-th">ITEMS</th>
+                    <th className="bill-mgr-th">TOTAL</th>
+                    <th className="bill-mgr-th">ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredBills.length > 0 ? filteredBills.map((bill, idx) => (
+                    <tr key={bill?._id || idx}>
+                      <td className="bill-mgr-td" data-label="Customer">
+                        {bill?.customerName || 'N/A'} ({bill?.invoiceNo || 'N/A'})
+                      </td>
+                      <td className="bill-mgr-td" data-label="Date">
+                        {bill?.createdAt ? String(bill.createdAt).split('T')[0] : 'N/A'}
+                      </td>
+                      <td className="bill-mgr-td" data-label="Item">
+                        {Array.isArray(bill?.items) ? bill.items.length : 0}
+                      </td>
+                      <td className="bill-mgr-td" data-label="Price">₹{bill?.grandTotal ?? 0}</td>
+                      <td className="bill-mgr-td" data-label="Action">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenShareModal(bill)}
+                          className="bill-mgr-btn bill-mgr-btn-view"
+                        >
+                          <i className="fa-brands fa-whatsapp"></i> Share
+                        </button>
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="5">
+                        <div className="bill-mgr-empty-state">
+                          <i className="fa-regular fa-file-lines bill-mgr-empty-icon"></i>
+                          <span className="bill-mgr-empty-text">No Invoice found</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {showShareModal && selectedBill && (
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                backgroundColor: 'rgba(0,0,0,0.5)',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                zIndex: 1000
+              }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget && !sharing) {
+                  setShowShareModal(false);
+                }
+              }}
+            >
+              <div
+                style={{
+                  background: '#fff',
+                  padding: '24px',
+                  borderRadius: '16px',
+                  width: '400px',
+                  maxWidth: '90%',
+                  boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)'
+                }}
+              >
+                <h3
+                  style={{
+                    margin: '0 0 16px 0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: '#0F172A',
+                    fontWeight: '800'
+                  }}
+                >
+                  <i className="fa-solid fa-file-invoice" style={{ color: "var(--primary)" }}></i> Bill Details Preview
+                </h3>
+                <div style={{ fontSize: '14px', color: '#475569', marginBottom: '16px', lineHeight: '1.6' }}>
+                  <p><strong>Customer:</strong> {selectedBill?.customerName || 'N/A'}</p>
+                  <p><strong>Mobile:</strong> {selectedBill?.customerMobile || 'N/A'}</p>
+                  <p><strong>Payment Type:</strong> {selectedBill?.paymentType || selectedBill?.paymentMode || 'N/A'}</p>
+                  <p><strong>Date:</strong> {selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A'}</p>
+                  <p><strong>GSTIN :</strong> {selectedBill?.gstin || 'N/A'}</p>
+                  <div
+                    style={{
+                      maxHeight: '120px',
+                      overflowY: 'auto',
+                      margin: '10px 0',
+                      border: '1px solid #E2E8F0',
+                      padding: '8px',
+                      borderRadius: '8px'
+                    }}
+                  >
+                    <strong>Items:</strong>
+                    {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
+                      <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
+                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ fontSize: '14px', color: '#64748B' }}>SubTotal: ₹{selectedBill?.subTotal ?? 0}</p>
+                  <p style={{ fontSize: '14px', color: '#64748B' }}>Tax (CGST+SGST): ₹{selectedBill?.totalTax ?? 0}</p>
+                  <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#0F172A', marginTop: '4px' }}>
+                    Grand Total: ₹{selectedBill?.grandTotal ?? 0}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowShareModal(false)}
+                    disabled={sharing}
+                    style={{
+                      padding: '10px 16px',
+                      background: '#E2E8F0',
+                      color: '#334155',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontWeight: '600'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmShare}
+                    disabled={sharing}
+                    style={{
+                      padding: '10px 16px',
+                      background: '#25D366',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontWeight: '600',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <i className="fa-brands fa-whatsapp"></i> {sharing ? "Sending..." : "Confirm & Send"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
 }
