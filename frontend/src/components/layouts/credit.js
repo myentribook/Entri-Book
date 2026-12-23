@@ -669,7 +669,7 @@ export default function Credit() {
                                                                         gap: '6px',
                                                                         padding: '7px 14px',
                                                                         borderRadius: '10px',
-                                                                        // border: '1px solid #93c5fd',
+                                                                        border: '1px solid #062c54',
                                                                         backgroundColor: '#062c54',
                                                                         color: '#ffffff',
                                                                         fontWeight: 600,
