@@ -20,6 +20,9 @@ export default function Credit() {
     const [toDate, setToDate] = useState('');
     const [sharingBillId, setSharingBillId] = useState(null);
     const [selectedShareBill, setSelectedShareBill] = useState(null);
+    const [isMobileView, setIsMobileView] = useState(() =>
+        typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+    );
 
     const isLoggedIn = isAuthenticated !== false && Boolean(user || isAuthenticated === undefined);
 
@@ -31,6 +34,15 @@ export default function Credit() {
         user?.gstin || user?.GSTIN || user?.gstNumber || 'N/A';
     const loggedUserMobile =
         user?.mobile || user?.phone || user?.contact || user?.customerMobile || 'N/A';
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return undefined;
+        const mediaQuery = window.matchMedia('(max-width: 768px)');
+        const handleChange = () => setIsMobileView(mediaQuery.matches);
+        handleChange();
+        mediaQuery.addEventListener('change', handleChange);
+        return () => mediaQuery.removeEventListener('change', handleChange);
+    }, []);
 
     useEffect(() => {
         if (isLoggedIn) {
@@ -71,6 +83,22 @@ export default function Credit() {
         }
         dispatch(updateCreditBills(modalData.id, { paidAmount: Number(payAmount) }));
         closeModal();
+    };
+
+    const handleCallCustomer = (mobile) => {
+        if (!isMobileView) return;
+        const digits = String(mobile || '').replace(/\D/g, '');
+        if (!digits) {
+            alert("Customer mobile number is missing");
+            return;
+        }
+        const dialNumber =
+            digits.length === 10
+                ? `+91${digits}`
+                : digits.startsWith('91') && digits.length === 12
+                    ? `+${digits}`
+                    : digits;
+        window.location.href = `tel:${dialNumber}`;
     };
 
     // ==========================================
@@ -323,7 +351,7 @@ export default function Credit() {
                                       </div>
                                       <div class="tpl-summary-row">
                                           <span class="tpl-summary-label">Total Paid</span>
-                                          <span class="tpl-summary-val">₹${cust.totalPaid}</span>
+                                          <span className="tpl-summary-val">₹${cust.totalPaid}</span>
                                       </div>
                                       <div class="tpl-total-row">
                                           <span class="tpl-total-label">Total Amount Due</span>
@@ -630,6 +658,29 @@ export default function Credit() {
                                                             >
                                                                 <i className="fa-solid fa-wallet"></i> Receive
                                                             </button>
+                                                            
+                                                            {isMobileView && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleCallCustomer(bill?.customerMobile)}
+                                                                    style={{
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: '6px',
+                                                                        padding: '7px 14px',
+                                                                        borderRadius: '10px',
+                                                                        border: '1px solid #93c5fd',
+                                                                        backgroundColor: '#eff6ff',
+                                                                        color: '#1d4ed8',
+                                                                        fontWeight: 600,
+                                                                        fontSize: '13px',
+                                                                        cursor: 'pointer'
+                                                                    }}
+                                                                >
+                                                                    <i className="fa-solid fa-phone"></i>
+                                                                    <span>Call</span>
+                                                                </button>
+                                                            )}
 
                                                             <button
                                                                 type="button"
@@ -653,6 +704,8 @@ export default function Credit() {
                                                                 <i className={`fa-brands fa-whatsapp ${isSharingRow ? 'fa-spin' : ''}`}></i>
                                                                 <span>{isSharingRow ? 'Sharing...' : 'Share'}</span>
                                                             </button>
+
+
                                                         </div>
                                                     </td>
                                                 </tr>

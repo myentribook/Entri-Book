@@ -784,32 +784,198 @@ export default function Billing() {
           </div>
 
           {showShareModal && selectedBill && (
-            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-              <div style={{ background: '#fff', padding: '24px', borderRadius: '16px', width: '400px', maxWidth: '90%', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)' }}>
-                <h3 style={{ margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', color: '#0F172A', fontWeight: '800' }}>
-                  <i className="fa-solid fa-file-invoice" style={{ color: "var(--primary)" }}></i> Bill Details Preview
-                </h3>
-                <div style={{ fontSize: '14px', color: '#475569', marginBottom: '16px', lineHeight: '1.6' }}>
-                  <p><strong>Customer:</strong> {selectedBill?.customerName || 'N/A'}</p>
-                  <p><strong>Mobile:</strong> {selectedBill?.customerMobile || 'N/A'}</p>
-                  <p><strong>Payment Type:</strong> {selectedBill?.paymentType || selectedBill?.paymentMode || 'N/A'}</p>
-                  <p><strong>Date:</strong> {selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A'}</p>
-                  <p><strong>GSTIN :</strong> {selectedBill?.gstin || 'N/A'}</p>
-                  <div style={{ maxHeight: '120px', overflowY: 'auto', margin: '10px 0', border: '1px solid #E2E8F0', padding: '8px', borderRadius: '8px' }}>
-                    <strong>Items:</strong>
-                    {Array.isArray(selectedBill?.items) && selectedBill.items.map((it, i) => (
-                      <div key={i} style={{ fontSize: '13px', borderBottom: '1px solid #F1F5F9', padding: '4px 0' }}>
-                        - {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
-                      </div>
-                    ))}
+            <div
+              className="credit-modal-overlay credit-modal-overlay--open"
+              style={{ zIndex: 2100 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget && !sharing) {
+                  setShowShareModal(false);
+                }
+              }}
+            >
+              <div
+                className="credit-modal-window"
+                style={{
+                  width: 'min(520px, 94vw)',
+                  maxWidth: '520px',
+                  padding: '24px',
+                  maxHeight: '85vh',
+                  overflowY: 'auto'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                    marginBottom: '18px'
+                  }}
+                >
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: '20px' }}>
+                      Bill Details Preview
+                    </h2>
+                    <p style={{
+                      margin: '5px 0 0',
+                      color: '#64748b',
+                      fontSize: '13px'
+                    }}>
+                      Review the details before sending on WhatsApp.
+                    </p>
                   </div>
-                  <p style={{ fontSize: '14px', color: '#64748B' }}>SubTotal: ₹{selectedBill?.subTotal ?? 0}</p>
-                  <p style={{ fontSize: '14px', color: '#64748B' }}>Tax (CGST+SGST): ₹{selectedBill?.totalTax ?? 0}</p>
-                  <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#0F172A', marginTop: '4px' }}>Grand Total: ₹{selectedBill?.grandTotal ?? 0}</p>
+                  <i
+                    className="fa-brands fa-whatsapp"
+                    style={{
+                      color: '#16a34a',
+                      fontSize: '28px'
+                    }}
+                  ></i>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                  <button type="button" onClick={() => setShowShareModal(false)} disabled={sharing} style={{ padding: '10px 16px', background: '#E2E8F0', color: '#334155', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>Cancel</button>
-                  <button type="button" onClick={handleConfirmShare} disabled={sharing} style={{ padding: '10px 16px', background: '#25D366', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
+
+                <div
+                  style={{
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '12px',
+                    padding: '18px',
+                    background: '#ffffff'
+                  }}
+                >
+                  <div
+                    style={{
+                      textAlign: 'left',
+                      paddingBottom: '14px',
+                      borderBottom: '1px dashed #cbd5e1'
+                    }}
+                  >
+                    <strong style={{
+                      display: 'block',
+                      fontSize: '17px',
+                      color: '#0f172a'
+                    }}>
+                      Bill Summary Notification
+                    </strong>
+                    <p style={{
+                      margin: '8px 0 0',
+                      color: '#475569',
+                      fontSize: '13px'
+                    }}>
+                      Dear {selectedBill?.customerName || 'N/A'},
+                    </p>
+                  </div>
+
+                  <p style={{
+                    margin: '14px 0',
+                    fontSize: '13px',
+                    color: '#334155'
+                  }}>
+                    Please find your bill summary below:
+                  </p>
+
+                  <div style={{
+                    display: 'grid',
+                    gap: '12px',
+                    fontSize: '13px',
+                    color: '#334155'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <span>Mobile</span>
+                      <strong>{selectedBill?.customerMobile || 'N/A'}</strong>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <span>Payment Type</span>
+                      <strong>{selectedBill?.paymentType || selectedBill?.paymentMode || 'N/A'}</strong>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <span>Date</span>
+                      <strong>{selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A'}</strong>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <span>GSTIN</span>
+                      <strong>{selectedBill?.gstin || 'N/A'}</strong>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start' }}>
+                      <span>Items</span>
+                      <strong style={{ textAlign: 'right', maxWidth: '65%', overflowWrap: 'anywhere' }}>
+                        {Array.isArray(selectedBill?.items) && selectedBill.items.length > 0
+                          ? selectedBill.items.map((it, i) => (
+                              <div key={i} style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}>
+                                {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                              </div>
+                            ))
+                          : 'No items'}
+                      </strong>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <span>SubTotal</span>
+                      <strong>₹{selectedBill?.subTotal ?? 0}</strong>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <span>Tax (CGST+SGST)</span>
+                      <strong>₹{selectedBill?.totalTax ?? 0}</strong>
+                    </div>
+
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      paddingTop: '11px',
+                      borderTop: '1px solid #e2e8f0'
+                    }}>
+                      <span>Grand Total</span>
+                      <strong style={{ color: '#062c54', fontSize: '15px' }}>
+                        ₹{selectedBill?.grandTotal ?? 0}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div style={{
+                    margin: '16px 0 0',
+                    paddingTop: '12px',
+                    borderTop: '1px dashed #cbd5e1',
+                    textAlign: 'left'
+                  }}>
+                    <p style={{ margin: 0, color: '#475569', fontSize: '12.5px' }}>
+                      Thank you for your business.
+                    </p>
+                    <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '12px' }}>
+                      Entri Book - Digital Billing Ledger
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                  marginTop: '20px'
+                }}>
+                  <button
+                    type="button"
+                    className="credit-modal-action-btn credit-modal-cancel-btn"
+                    onClick={() => setShowShareModal(false)}
+                    disabled={sharing}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="credit-modal-action-btn credit-modal-confirm-btn"
+                    onClick={handleConfirmShare}
+                    disabled={sharing}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '7px'
+                    }}
+                  >
                     <i className="fa-brands fa-whatsapp"></i> {sharing ? "Sending..." : "Confirm & Send"}
                   </button>
                 </div>
