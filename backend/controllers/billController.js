@@ -746,12 +746,6 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
         );
     }
 
-    const formatMoney = (val) => {
-        const num = Number(val ?? 0);
-        if (!Number.isFinite(num)) return "0";
-        return String(Number.isInteger(num) ? num : Number(num.toFixed(2)));
-    };
-
     const customerName = String(bill.customerName || "Customer").trim() || "Customer";
 
     const billDateObj = bill.createdAt ? new Date(bill.createdAt) : new Date();
@@ -762,16 +756,20 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
         year: "numeric"
     });
 
+    const formatMoney = (val) => {
+        const num = Number(val ?? 0);
+        if (!Number.isFinite(num)) return "0";
+        return String(Number.isInteger(num) ? num : Number(num.toFixed(2)));
+    };
+
     const rawItemsText =
         Array.isArray(bill.items) && bill.items.length > 0
             ? bill.items
                   .map((item) => {
-                      const productName = item?.product?.name || item?.productName || item?.name || "Item";
-                      const unit = String(item?.saleType || "unit");
-                      const quantity = Number(item?.quantity ?? 1);
-                      const price = Number(item?.price ?? 0);
-                      const lineTotal = formatMoney(quantity * price);
-                      return `${productName} (${quantity} ${unit} × ${price} = ${lineTotal})`;
+                      const unit = String(item.saleType || "unit");
+                      const quantity = Number(item.quantity ?? 1);
+                      const price = Number(item.price ?? 0);
+                      return `${formatMoney(quantity)} ${unit} × ${formatMoney(price)}`;
                   })
                   .join(", ")
             : "No items";
@@ -792,13 +790,13 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
         : "Pending";
 
     const bodyParameters = [
-        { type: "text", text: customerName },                  // {{1}}
-        { type: "text", text: invoiceDate },                   // {{2}}
-        { type: "text", text: itemsSummary },                  // {{3}}
-        { type: "text", text: formatMoney(totalAmountNum) },   // {{4}}
-        { type: "text", text: formatMoney(amountPaidNum) },    // {{5}}
-        { type: "text", text: formatMoney(balanceDueNum) },    // {{6}}
-        { type: "text", text: paymentStatus }                  // {{7}}
+        { type: "text", text: customerName },                         // {{1}}
+        { type: "text", text: invoiceDate },                          // {{2}}
+        { type: "text", text: itemsSummary },                         // {{3}}
+        { type: "text", text: `INR ${formatMoney(totalAmountNum)}` }, // {{4}}
+        { type: "text", text: `INR ${formatMoney(amountPaidNum)}` },  // {{5}}
+        { type: "text", text: `INR ${formatMoney(balanceDueNum)}` },  // {{6}}
+        { type: "text", text: paymentStatus }                         // {{7}}
     ];
 
     try {
