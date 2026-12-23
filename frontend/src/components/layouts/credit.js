@@ -658,7 +658,7 @@ export default function Credit() {
                                                             >
                                                                 <i className="fa-solid fa-wallet"></i> Receive
                                                             </button>
-                                                            
+
                                                             {isMobileView && (
                                                                 <button
                                                                     type="button"
@@ -669,9 +669,9 @@ export default function Credit() {
                                                                         gap: '6px',
                                                                         padding: '7px 14px',
                                                                         borderRadius: '10px',
-                                                                        border: '1px solid #93c5fd',
-                                                                        backgroundColor: '#eff6ff',
-                                                                        color: '#1d4ed8',
+                                                                        // border: '1px solid #93c5fd',
+                                                                        backgroundColor: '#062c54',
+                                                                        color: '#ffffff',
                                                                         fontWeight: 600,
                                                                         fontSize: '13px',
                                                                         cursor: 'pointer'

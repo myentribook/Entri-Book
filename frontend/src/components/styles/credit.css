@@ -680,6 +680,10 @@ body {
         letter-spacing: 0.5px;
     }
 
+    .credit-info-table td:last-child::before {
+        content: none;
+    }
+
     .credit-info-table td:last-child {
         padding-top: 14px;
         justify-content: flex-end;
