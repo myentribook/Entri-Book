@@ -114,24 +114,24 @@ export default function Credit() {
         }
     };
 
+    const formatTemplateNumber = (val) => {
+        const num = Number(val ?? 0);
+        if (!Number.isFinite(num)) return '0';
+        return String(Number.isInteger(num) ? num : Number(num.toFixed(2)));
+    };
+
     // Same item details format used by the WhatsApp controller
     const getCreditBillPreviewItems = (bill) => {
         if (!Array.isArray(bill?.items) || bill.items.length === 0) {
             return 'No items';
         }
 
-        const formatNum = (val) => {
-            const num = Number(val ?? 0);
-            if (!Number.isFinite(num)) return '0';
-            return String(Number.isInteger(num) ? num : Number(num.toFixed(2)));
-        };
-
         const rawText = bill.items.map((item) => {
             const quantity = Number(item?.quantity ?? 1);
             const unit = String(item?.saleType || 'unit');
             const price = Number(item?.price ?? 0);
 
-            return `${formatNum(quantity)} ${unit} × ${formatNum(price)}`;
+            return `${formatTemplateNumber(quantity)} ${unit} × ${formatTemplateNumber(price)}`;
         }).join(', ');
 
         return (rawText.length > 250 ? `${rawText.slice(0, 247)}...` : rawText).replace(/[\r\n]+/g, ' ');
@@ -714,8 +714,8 @@ export default function Credit() {
 
                     {selectedShareBill && (
                         <div
-                            className="credit-modal-overlay"
-                            style={{ zIndex: 1200 }}
+                            className="credit-modal-overlay credit-modal-overlay--open"
+                            style={{ zIndex: 2100 }}
                             onClick={(e) => {
                                 if (e.target === e.currentTarget) {
                                     closeSharePreview();
@@ -853,7 +853,7 @@ export default function Credit() {
                                             <span>Total Amount</span>
 
                                             <strong>
-                                                INR {Number(selectedShareBill.grandTotal ?? 0).toFixed(2).replace(/\.00$/, '')}
+                                                INR {formatTemplateNumber(selectedShareBill.grandTotal ?? 0)}
                                             </strong>
                                         </div>
 
@@ -866,7 +866,7 @@ export default function Credit() {
                                             <span>Amount Paid</span>
 
                                             <strong>
-                                                INR {Number(selectedShareBill.paidAmount ?? 0).toFixed(2).replace(/\.00$/, '')}
+                                                INR {formatTemplateNumber(selectedShareBill.paidAmount ?? 0)}
                                             </strong>
                                         </div>
 
@@ -879,14 +879,14 @@ export default function Credit() {
                                             <span>Balance Due</span>
 
                                             <strong>
-                                                INR {Number(
+                                                INR {formatTemplateNumber(
                                                     selectedShareBill.balanceAmount ??
                                                     Math.max(
                                                         Number(selectedShareBill.grandTotal ?? 0) -
                                                         Number(selectedShareBill.paidAmount ?? 0),
                                                         0
                                                     )
-                                                ).toFixed(2).replace(/\.00$/, '')}
+                                                )}
                                             </strong>
                                         </div>
 

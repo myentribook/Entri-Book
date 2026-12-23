@@ -287,6 +287,10 @@ body {
     box-sizing: border-box;
 }
 
+.credit-modal-overlay--open {
+    display: flex !important;
+}
+
 .credit-modal-window {
     width: 100%;
     max-width: 400px;
