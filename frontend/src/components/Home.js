@@ -7,6 +7,8 @@ import Loader from "./layouts/loader";
 import { Link } from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 
+const INSTALL_TOAST_ID = "pwa-install";
+
 export default function Home() {
   const dispatch = useDispatch();
 
@@ -17,58 +19,45 @@ export default function Home() {
     (state) => state.dashboardState || {}
   );
 
-  // App Install / PWA State
   const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
 
   useEffect(() => {
-    if (authLoading) return;
-
-    if (error) {
-      // toast.error(error);
-    } else if (isAuthenticated && user) {
+    if (authLoading || error) return;
+    if (isAuthenticated && user) {
       dispatch(getDashboardReports());
     }
   }, [dispatch, error, isAuthenticated, authLoading, user]);
 
-  // Catch & Sync PWA Install Prompt Event
   useEffect(() => {
     const checkStandalone = () => {
       const standalone =
         window.matchMedia("(display-mode: standalone)").matches ||
         window.navigator.standalone === true;
       setIsInstalled(standalone);
-      if (standalone) {
-        setIsInstallable(false);
-      }
-    };
-
-    const syncPrompt = () => {
-      if (window.deferredPwaPrompt) {
-        setDeferredPrompt(window.deferredPwaPrompt);
-        setIsInstallable(true);
-      }
     };
 
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
       window.deferredPwaPrompt = e;
       setDeferredPrompt(e);
-      setIsInstallable(true);
     };
 
     const handleAppInstalled = () => {
       window.deferredPwaPrompt = null;
       setDeferredPrompt(null);
-      setIsInstallable(false);
       setIsInstalled(true);
-      toast.success("Entri Book app installed!");
+      setIsInstalling(false);
+      toast.success("Entri Book installed successfully.", {
+        id: INSTALL_TOAST_ID,
+      });
     };
 
     checkStandalone();
-    syncPrompt();
+    if (window.deferredPwaPrompt) {
+      setDeferredPrompt(window.deferredPwaPrompt);
+    }
 
     const mediaQuery = window.matchMedia("(display-mode: standalone)");
     if (mediaQuery?.addEventListener) {
@@ -76,27 +65,24 @@ export default function Home() {
     }
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("pwa-install-available", syncPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
-    window.addEventListener("pwa-installed", handleAppInstalled);
 
     return () => {
       if (mediaQuery?.removeEventListener) {
         mediaQuery.removeEventListener("change", checkStandalone);
       }
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("pwa-install-available", syncPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
-      window.removeEventListener("pwa-installed", handleAppInstalled);
     };
   }, []);
 
-  // Download / Install Button Handler
   const handleInstallClick = async (e) => {
     e.preventDefault();
 
     if (isInstalled) {
-      toast("Entri Book is already installed on this device.", { icon: "✅" });
+      toast("Entri Book is already installed on this device.", {
+        id: INSTALL_TOAST_ID,
+      });
       return;
     }
 
@@ -104,16 +90,12 @@ export default function Home() {
     if (!promptEvent || typeof promptEvent.prompt !== "function") {
       const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-      if (isIOS) {
-        toast("Tap Share (↑) and select 'Add to Home Screen' to install.", {
-          icon: "📲",
-        });
-      } else {
-        toast(
-          "Install prompt ready illa. Browser menu (⋮) -> 'Install app' check pannunga.",
-          { icon: "📲" }
-        );
-      }
+      toast(
+        isIOS
+          ? "Tap Share and select 'Add to Home Screen' to install."
+          : "Open the browser menu and select 'Install app'.",
+        { id: INSTALL_TOAST_ID }
+      );
       return;
     }
 
@@ -125,18 +107,19 @@ export default function Home() {
         : null;
 
       if (choiceResult?.outcome === "accepted") {
-        setIsInstallable(false);
-        setIsInstalled(true);
-        toast.success("Installing Entri Book...");
+        toast.loading("Installing Entri Book...", { id: INSTALL_TOAST_ID });
       } else {
-        toast("Install cancelled.");
+        toast.dismiss(INSTALL_TOAST_ID);
+        setIsInstalling(false);
       }
     } catch {
-      toast.error("Install panna mudiyala. Please try again.");
+      toast.error("Unable to install the app. Please try again.", {
+        id: INSTALL_TOAST_ID,
+      });
+      setIsInstalling(false);
     } finally {
       window.deferredPwaPrompt = null;
       setDeferredPrompt(null);
-      setIsInstalling(false);
     }
   };
 
@@ -181,16 +164,16 @@ export default function Home() {
     {
       bg: "#f5c7df",
       color: "#871b4b",
-      title: "prior month Revenue",
+      title: "Prior Month Revenue",
       icon: "fa-calendar-days",
-      text: `last month Revenue : ${report?.previousMonthSales ?? 0}`,
+      text: `Last month Revenue : ₹${report?.previousMonthSales ?? 0}`,
     },
     {
       bg: "#f8e2a6",
       color: "#7a4907",
-      title: "Month on Month Growth (%) ",
+      title: "Month on Month Growth (%)",
       icon: "fa-chart-line",
-      text: `Growth over previous month : ${report?.growthPercentage ?? 0}`,
+      text: `Growth over previous month : ${report?.growthPercentage ?? 0}%`,
     },
     {
       bg: "#bae6ee",
@@ -208,6 +191,7 @@ export default function Home() {
       <Fragment>
         <Toaster />
         <MetaData title={"Entri Book"} />
+
         <div className="section-wrapper">
           <h2 className="upi-title" style={{ marginBottom: "30px" }}>
             <i
@@ -223,8 +207,8 @@ export default function Home() {
 
           <div className="upi-grid">
             <Link
-              style={{ textDecoration: "none" }}
               to="/billing"
+              style={{ textDecoration: "none" }}
               className="upi-btn"
               aria-label="Sales and Billing"
             >
@@ -232,8 +216,7 @@ export default function Home() {
                 <i className="fa-solid fa-receipt"></i>
               </div>
               <span className="upi-label">
-                Invoicing <br />
-                & Sales
+                Invoicing <br />& Sales
               </span>
             </Link>
 
@@ -247,8 +230,7 @@ export default function Home() {
                 <i className="fa-solid fa-boxes-stacked"></i>
               </div>
               <span className="upi-label">
-                Inventory <br />
-                & Stocks
+                Inventory <br />& Stocks
               </span>
             </Link>
 
@@ -277,8 +259,7 @@ export default function Home() {
                 <i className="fa-solid fa-dolly"></i>
               </div>
               <span className="upi-label">
-                Procurement <br />
-                & Purchases{" "}
+                Procurement <br />& Purchases
               </span>
             </Link>
           </div>
@@ -293,12 +274,12 @@ export default function Home() {
                 marginRight: "10px",
                 fontWeight: "bold",
               }}
-            ></i>{" "}
+            ></i>
             Financial Overview
           </h2>
           <div className="dashboard-grid">
-            {dashboardData.map((card, index) => (
-              <div key={card.title || index} className="card-wrapper">
+            {dashboardData.map((card) => (
+              <div key={card.title} className="card-wrapper">
                 <div
                   className="overview-badge"
                   style={{ backgroundColor: card.bg, color: card.color }}
@@ -347,8 +328,6 @@ export default function Home() {
                   ? "Installing..."
                   : isInstalled
                   ? "App Installed"
-                  : isInstallable
-                  ? "Download App"
                   : "Download App"}
               </button>
             </div>
@@ -435,7 +414,7 @@ export default function Home() {
               <div className="footer-meta-text">
                 For any queries or issues, contact us via
                 <br />
-                What&apos;s app
+                WhatsApp
               </div>
               <div className="footer-social-row">
                 <a
