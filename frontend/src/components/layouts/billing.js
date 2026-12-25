@@ -916,10 +916,10 @@ export default function Billing() {
                       <strong>₹{selectedBill?.subTotal ?? 0}</strong>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                    {/* <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>Tax (CGST+SGST)</span>
                       <strong>₹{selectedBill?.totalTax ?? 0}</strong>
-                    </div>
+                    </div> */}
 
                     <div style={{
                       display: 'flex',
