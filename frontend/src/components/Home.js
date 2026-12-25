@@ -31,14 +31,21 @@ export default function Home() {
   useEffect(() => {
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
+      window.deferredPwaPrompt = e;
       setDeferredPrompt(e);
       setIsInstallable(true);
     };
 
     const handleAppInstalled = () => {
+      window.deferredPwaPrompt = null;
       setDeferredPrompt(null);
       setIsInstallable(false);
     };
+
+    if (window.deferredPwaPrompt) {
+      setDeferredPrompt(window.deferredPwaPrompt);
+      setIsInstallable(true);
+    }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
@@ -52,22 +59,29 @@ export default function Home() {
   // Download / Install Button Handler
   const handleInstallClick = async (e) => {
     e.preventDefault();
-    if (!deferredPrompt) {
-      // toast.success("App browser menu via-va 'Add to Home Screen' pannalaam!");
+    const promptEvent = deferredPrompt || window.deferredPwaPrompt;
+    if (!promptEvent) {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS) {
+        toast("Tap Share button and select 'Add to Home Screen' to install.", { icon: "📲" });
+      } else {
+        toast("Open browser menu (⋮) and tap 'Install app' or 'Add to Home Screen'.", { icon: "📲" });
+      }
       return;
     }
 
     try {
-      if (typeof deferredPrompt.prompt === 'function') {
-        deferredPrompt.prompt();
+      if (typeof promptEvent.prompt === 'function') {
+        await promptEvent.prompt();
       }
-      const choiceResult = deferredPrompt.userChoice ? await deferredPrompt.userChoice : null;
+      const choiceResult = promptEvent.userChoice ? await promptEvent.userChoice : null;
       if (choiceResult?.outcome === 'accepted') {
         setIsInstallable(false);
       }
     } catch {
       // Ignore prompt rejection or unsupported browser errors safely
     } finally {
+      window.deferredPwaPrompt = null;
       setDeferredPrompt(null);
     }
   };
