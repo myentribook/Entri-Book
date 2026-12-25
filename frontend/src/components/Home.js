@@ -49,7 +49,7 @@ export default function Home() {
       setDeferredPrompt(null);
       setIsInstalled(true);
       setIsInstalling(false);
-      toast.success("Entri Book installed successfully.", {
+      toast.success("Entri Book installing...", {
         id: INSTALL_TOAST_ID,
       });
     };
