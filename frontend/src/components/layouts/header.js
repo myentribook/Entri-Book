@@ -78,7 +78,7 @@ export default function Header() {
                         </Link>
                     )}
                     <span style={{ marginLeft: "25px" }} className='app-name'>
-                        entri<span className='app-name'>book<span className='dotin'>.in</span></span>
+                        myentri<span className='app-name'>book<span className='dotin'>.in</span></span>
                     </span>
                 </div>
             </div>
