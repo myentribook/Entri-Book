@@ -1,97 +1,56 @@
 import React, { useState } from 'react';
+import html2pdf from 'html2pdf.js';
 import '../styles/legal.css';
 
 export default function LegalInformation() {
   const [manualLang, setManualLang] = useState('both'); // 'both' | 'en' | 'ta'
+  const [showDownloadConfirm, setShowDownloadConfirm] = useState(false);
+  const [isDownloadingPDF, setIsDownloadingPDF] = useState(false);
 
-  const handleDownloadManualPDF = () => {
+  const handleDownloadManualPDF = async () => {
     const manualElement = document.getElementById('user-manual-printable');
-    if (!manualElement) return;
+    if (!manualElement || isDownloadingPDF) return;
 
-    const printWindow = window.open('', '_blank', 'width=900,height=700');
-    if (!printWindow) {
-      alert('Please allow pop-ups to download the User Manual PDF.');
-      return;
+    setIsDownloadingPDF(true);
+
+    const exportContainer = document.createElement('div');
+    exportContainer.style.cssText = `
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      color: #1e293b;
+      background: #ffffff;
+      padding: 24px;
+      line-height: 1.65;
+    `;
+    exportContainer.innerHTML = `
+      <h1 style="color:#0d4b82;font-size:22px;margin:0 0 4px;">Entri Book — User Manual / பயன்பாட்டு கையேடு</h1>
+      <div style="color:#475569;font-size:12.5px;margin-bottom:18px;padding-bottom:10px;border-bottom:2px solid #e2e8f0;">
+        Complete guide for Products, Purchases, Billing, Credit Ledger &amp; Statements (English &amp; Tamil)
+      </div>
+      ${manualElement.innerHTML}
+    `;
+
+    const options = {
+      margin: [10, 10, 10, 10],
+      filename: 'Entri-Book-User-Manual.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+    };
+
+    try {
+      await html2pdf().set(options).from(exportContainer).save();
+    } catch (error) {
+      console.error('Failed to download User Manual PDF:', error);
+      alert('Unable to download the PDF right now. Please try again.');
+    } finally {
+      setIsDownloadingPDF(false);
     }
+  };
 
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8" />
-        <title>Entri Book - User Manual</title>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
-        <style>
-          body {
-            font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
-            color: #1e293b;
-            background: #ffffff;
-            padding: 32px;
-            line-height: 1.65;
-          }
-          h1 {
-            color: #0d4b82;
-            font-size: 24px;
-            margin-bottom: 4px;
-          }
-          .subtitle {
-            color: #475569;
-            font-size: 13px;
-            margin-bottom: 24px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid #e2e8f0;
-          }
-          .manual-card {
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 16px 20px;
-            margin-bottom: 16px;
-            page-break-inside: avoid;
-          }
-          .manual-step-title {
-            font-size: 15px;
-            font-weight: 700;
-            color: #082f5c;
-            margin: 0 0 8px 0;
-          }
-          .lang-block {
-            margin-bottom: 8px;
-          }
-          .lang-label {
-            display: inline-block;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: #034EBA;
-            background: #eff6ff;
-            padding: 2px 8px;
-            border-radius: 4px;
-            margin-bottom: 4px;
-          }
-          p {
-            margin: 0;
-            font-size: 13.5px;
-            color: #334155;
-          }
-          @media print {
-            body { padding: 16px; }
-          }
-        </style>
-      </head>
-      <body>
-        <h1>Entri Book — User Manual / பயன்பாட்டு கையேடு</h1>
-        <div class="subtitle">Complete guide for Products, Purchases, Billing, Credit Ledger &amp; Statements (English &amp; Tamil)</div>
-        ${manualElement.innerHTML}
-        <script>
-          window.onload = function() {
-            window.focus();
-            window.print();
-          };
-        </script>
-      </body>
-      </html>
-    `);
-    printWindow.document.close();
+  const handleConfirmDownload = async () => {
+    setShowDownloadConfirm(false);
+    await handleDownloadManualPDF();
   };
 
   return (
@@ -233,8 +192,8 @@ export default function LegalInformation() {
 
         {/* USER MANUAL SECTION */}
         <section id="user-manual" className="legal-section-card">
-          <div className="legal-section-top" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
+          <div className="legal-section-top legal-manual-header">
+            <div className="legal-manual-title-group">
               <span className="legal-section-icon legal-icon-blue">
                 <i className="fa-solid fa-book-open"></i>
               </span>
@@ -246,53 +205,26 @@ export default function LegalInformation() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ display: 'inline-flex', background: '#f1f5f9', borderRadius: '8px', padding: '3px' }}>
+            <div className="legal-manual-actions">
+              <div className="legal-lang-toggle">
                 <button
                   type="button"
                   onClick={() => setManualLang('both')}
-                  style={{
-                    border: 'none',
-                    padding: '6px 10px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: manualLang === 'both' ? '#0d4b82' : 'transparent',
-                    color: manualLang === 'both' ? '#fff' : '#334155',
-                  }}
+                  className={`legal-lang-btn ${manualLang === 'both' ? 'active' : ''}`}
                 >
                   Both
                 </button>
                 <button
                   type="button"
                   onClick={() => setManualLang('en')}
-                  style={{
-                    border: 'none',
-                    padding: '6px 10px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: manualLang === 'en' ? '#0d4b82' : 'transparent',
-                    color: manualLang === 'en' ? '#fff' : '#334155',
-                  }}
+                  className={`legal-lang-btn ${manualLang === 'en' ? 'active' : ''}`}
                 >
                   English
                 </button>
                 <button
                   type="button"
                   onClick={() => setManualLang('ta')}
-                  style={{
-                    border: 'none',
-                    padding: '6px 10px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: manualLang === 'ta' ? '#0d4b82' : 'transparent',
-                    color: manualLang === 'ta' ? '#fff' : '#334155',
-                  }}
+                  className={`legal-lang-btn ${manualLang === 'ta' ? 'active' : ''}`}
                 >
                   தமிழ்
                 </button>
@@ -300,23 +232,12 @@ export default function LegalInformation() {
 
               <button
                 type="button"
-                onClick={handleDownloadManualPDF}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: '#0d4b82',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '8px 14px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                disabled={isDownloadingPDF}
+                onClick={() => setShowDownloadConfirm(true)}
+                className="legal-download-btn"
               >
-                <i className="fa-solid fa-file-pdf"></i>
-                <span>Download PDF</span>
+                <i className={`fa-solid ${isDownloadingPDF ? 'fa-spinner fa-spin' : 'fa-file-pdf'}`}></i>
+                <span>{isDownloadingPDF ? 'Downloading...' : 'Download PDF'}</span>
               </button>
             </div>
           </div>
@@ -330,8 +251,8 @@ export default function LegalInformation() {
                   Adding Products &amp; Opening Stock / பொருட்கள் மற்றும் தொடக்க ஸ்டாக் சேர்த்தல்
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -341,7 +262,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -360,8 +281,8 @@ export default function LegalInformation() {
                   Adding Purchases &amp; Paying Dues / பர்சேஸ் சேர்த்தல் மற்றும் பாக்கி (Due) செலுத்துதல்
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -371,7 +292,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -390,8 +311,8 @@ export default function LegalInformation() {
                   Billing (Cash Option) / பில்லிங் (Cash ஆப்ஷன்)
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -401,7 +322,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -420,8 +341,8 @@ export default function LegalInformation() {
                   Billing (Credit Option) / பில்லிங் (Credit ஆப்ஷன்)
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -431,7 +352,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -450,8 +371,8 @@ export default function LegalInformation() {
                   Credit Ledger / கிரெடிட் லெட்ஜர்
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -461,7 +382,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -480,8 +401,8 @@ export default function LegalInformation() {
                   Credit Account Statement / கிரெடிட் அக்கவுண்ட் ஸ்டேட்மென்ட்
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -491,7 +412,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -510,8 +431,8 @@ export default function LegalInformation() {
                   Purchase Statement / பர்சேஸ் ஸ்டேட்மென்ட்
                 </h3>
                 {(manualLang === 'both' || manualLang === 'en') && (
-                  <div className="lang-block" style={{ marginBottom: manualLang === 'both' ? '10px' : '0' }}>
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#034EBA', background: '#eff6ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                  <div className={`lang-block ${manualLang === 'both' ? 'lang-block-spaced' : ''}`}>
+                    <span className="lang-label lang-label-en">
                       English
                     </span>
                     <p className="legal-clause-text">
@@ -521,7 +442,7 @@ export default function LegalInformation() {
                 )}
                 {(manualLang === 'both' || manualLang === 'ta') && (
                   <div className="lang-block">
-                    <span className="lang-label" style={{ display: 'inline-block', fontSize: '11px', fontWeight: 700, color: '#0d4b82', background: '#f0f9ff', padding: '2px 8px', borderRadius: '4px', marginBottom: '4px' }}>
+                    <span className="lang-label lang-label-ta">
                       தமிழ்
                     </span>
                     <p className="legal-clause-text">
@@ -534,6 +455,80 @@ export default function LegalInformation() {
           </div>
         </section>
       </div>
+
+      {/* Confirm Download Modal */}
+      {showDownloadConfirm && (
+        <div
+          className="legal-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="download-modal-title"
+          onClick={() => setShowDownloadConfirm(false)}
+        >
+          <div className="legal-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="legal-modal-header">
+              <div>
+                <h3 id="download-modal-title" className="legal-modal-title">
+                  Download User Manual
+                </h3>
+                <p className="legal-modal-subtitle">
+                  Confirm the details before downloading as PDF.
+                </p>
+              </div>
+              <span className="legal-modal-icon">
+                <i className="fa-solid fa-file-pdf"></i>
+              </span>
+            </div>
+
+            <div className="legal-modal-preview">
+              <div className="legal-modal-preview-title">
+                Document Summary
+              </div>
+              <div className="legal-modal-divider"></div>
+              <div className="legal-modal-row">
+                <span className="legal-modal-label">File Name</span>
+                <span className="legal-modal-value">Entri Book - User Manual</span>
+              </div>
+              <div className="legal-modal-row">
+                <span className="legal-modal-label">Format</span>
+                <span className="legal-modal-value">PDF</span>
+              </div>
+              <div className="legal-modal-row">
+                <span className="legal-modal-label">Language</span>
+                <span className="legal-modal-value legal-modal-highlight">
+                  {manualLang === 'both'
+                    ? 'English & Tamil'
+                    : manualLang === 'en'
+                    ? 'English'
+                    : 'தமிழ்'}
+                </span>
+              </div>
+              <div className="legal-modal-divider"></div>
+              <p className="legal-modal-note">
+                Entri Book - Digital Billing Ledger
+              </p>
+            </div>
+
+            <div className="legal-modal-actions">
+              <button
+                type="button"
+                className="legal-modal-btn-cancel"
+                onClick={() => setShowDownloadConfirm(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="legal-modal-btn-confirm"
+                onClick={handleConfirmDownload}
+              >
+                <i className="fa-solid fa-download"></i>
+                <span>OK, Download</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
