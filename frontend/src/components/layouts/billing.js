@@ -250,7 +250,7 @@ export default function Billing() {
   const hasConversionFactor =
     rawConversionFactor !== null &&
     rawConversionFactor !== undefined &&
-    rawConversionFactor !== '' &&
+    String(rawConversionFactor).trim() !== '' &&
     Number.isFinite(Number(rawConversionFactor)) &&
     Number(rawConversionFactor) > 0;
 
@@ -304,7 +304,7 @@ export default function Billing() {
     const productHasCf =
       productCf !== null &&
       productCf !== undefined &&
-      productCf !== '' &&
+      String(productCf).trim() !== '' &&
       Number.isFinite(Number(productCf)) &&
       Number(productCf) > 0;
     if (saleType === 'kg' && !productHasCf) {
