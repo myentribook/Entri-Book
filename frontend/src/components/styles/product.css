@@ -347,6 +347,15 @@
     background: #dbeafe;
 }
 
+.prod-mgr-btn-manage {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.prod-mgr-btn-manage:hover {
+    background: #dbeafe;
+}
+
 /* Modal Styles */
 .prod-mgr-modal-overlay {
     position: fixed;
@@ -389,6 +398,11 @@
     flex: 1;
     color: var(--prod-mgr-text-main);
     font-weight: 600;
+}
+
+.prod-mgr-btn-danger-outline {
+    background: #fde8e8;
+    color: #dc2626;
 }
 
 .prod-mgr-btn-confirm {
