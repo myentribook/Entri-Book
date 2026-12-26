@@ -20,7 +20,7 @@ function FloatingField({ label, helperText, hasValue, children, className = '' }
   );
 }
 
-function SlidingOption({ label, className = '', onClick, style = {} }) {
+function SlidingOption({ label, className = '', onClick, style = {}, disabled = false }) {
   const containerRef = useRef(null);
   const textRef = useRef(null);
   const [slidePx, setSlidePx] = useState(0);
@@ -49,8 +49,10 @@ function SlidingOption({ label, className = '', onClick, style = {} }) {
         overflow: 'hidden',
         whiteSpace: 'nowrap',
         '--slide-left-distance': `-${slidePx}px`,
+        ...(disabled ? { opacity: 0.45, cursor: 'not-allowed', pointerEvents: 'none' } : {}),
       }}
-      onClick={onClick}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
     >
       <span ref={textRef} className="bill-mgr-sliding-option-text">
         {label}
@@ -194,6 +196,7 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
                 <SlidingOption
                   key={opt.value}
                   className={`bill-mgr-custom-option ${String(opt.value) === String(value) ? 'is-active' : ''}`}
+                  disabled={Boolean(opt.disabled)}
                   onClick={() => emitChange(opt.value)}
                   label={opt.label}
                 />
@@ -242,6 +245,21 @@ export default function Billing() {
   const [price, setPrice] = useState('');
   const [tempItems, setTempItems] = useState([]);
 
+  const selectedProductObj = safeProducts.find(p => String(p?._id) === String(selectedProductId));
+  const rawConversionFactor = selectedProductObj?.conversionFactor;
+  const hasConversionFactor =
+    rawConversionFactor !== null &&
+    rawConversionFactor !== undefined &&
+    rawConversionFactor !== '' &&
+    Number.isFinite(Number(rawConversionFactor)) &&
+    Number(rawConversionFactor) > 0;
+
+  useEffect(() => {
+    if (selectedProductId && !hasConversionFactor && saleType === 'kg') {
+      setSaleType('bag');
+    }
+  }, [selectedProductId, hasConversionFactor, saleType]);
+
   useEffect(() => {
     if (error) {
       toast.error(String(error));
@@ -282,6 +300,16 @@ export default function Billing() {
       return toast.error("Please enter valid quantity and price");
     }
     const selectedProduct = safeProducts.find(p => String(p?._id) === String(selectedProductId));
+    const productCf = selectedProduct?.conversionFactor;
+    const productHasCf =
+      productCf !== null &&
+      productCf !== undefined &&
+      productCf !== '' &&
+      Number.isFinite(Number(productCf)) &&
+      Number(productCf) > 0;
+    if (saleType === 'kg' && !productHasCf) {
+      return toast.error("Kg sale is not available for products without conversion factor");
+    }
     const newItem = {
       product: selectedProductId,
       productName: selectedProduct?.name || "Unknown",
@@ -403,7 +431,12 @@ export default function Billing() {
         if (Number.isFinite(apiStockVal)) {
           remainingStock = Math.max(0, Number(apiStockVal.toFixed(4)));
         } else if (Number.isFinite(storeStockVal)) {
-          remainingStock = Math.max(0, Number((storeStockVal - (Number(item.quantity) || 0)).toFixed(4)));
+          const cf = Number(matchedProduct?.conversionFactor);
+          const deductedQty =
+            item.saleType === 'kg' && Number.isFinite(cf) && cf > 0
+              ? (Number(item.quantity) || 0) / cf
+              : (Number(item.quantity) || 0);
+          remainingStock = Math.max(0, Number((storeStockVal - deductedQty).toFixed(4)));
         }
 
         const displayName =
@@ -413,7 +446,7 @@ export default function Billing() {
           matchedProduct?.name ||
           'Product';
 
-        if (Number.isFinite(remainingStock) && remainingStock <= 10) {
+        if (Number.isFinite(remainingStock) && remainingStock < 10) {
           const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
           seenProductIds.add(toastKey);
           toast(`Inventory Alert: ${displayName} | Remaining Stock: ${remainingStock}`, {
@@ -593,7 +626,7 @@ export default function Billing() {
                 onChange={(e) => setSaleType(e.target.value)}
                 options={[
                   { value: 'bag', label: 'Unit' },
-                  { value: 'kg', label: 'Kg' }
+                  { value: 'kg', label: 'Kg', disabled: Boolean(selectedProductId) && !hasConversionFactor }
                 ]}
               />
 
