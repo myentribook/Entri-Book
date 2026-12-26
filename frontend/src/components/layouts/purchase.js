@@ -1045,9 +1045,11 @@ export default function Purchase() {
                                 Create, manage, and track your supplier purchases and stock inventories seamlessly.
                             </p>
                             <p className="pur-stock-subtitle">
-                                Read it before create purchases - Don't enter the weight for bottled items, and put the price of 1 piece with GST.
+                                Read before adding a purchase:<br />
+                                - <b>Bottled items:</b> Don't enter weight. Enter the 1-piece price (with GST).<br />
+                                - <b>Kg items:</b> Don't enter weight. Just enter the total kg in Qty (Ex: 200 kg seeds = Qty 200) and the 1-kg price. The total amount will be calculated automatically.
                             </p>
-                            
+
                         </div>
                     </div>
 
