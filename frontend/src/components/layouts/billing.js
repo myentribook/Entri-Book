@@ -450,10 +450,55 @@ export default function Billing() {
           matchedProduct?.name ||
           'Product';
 
-        if (Number.isFinite(remainingStock) && remainingStock < 10) {
+        const rawExpiryDate =
+          apiProduct?.expiryDate ??
+          apiProduct?.expiry ??
+          apiProduct?.expDate ??
+          apiProduct?.expirationDate ??
+          apiProduct?.bestBefore ??
+          apiBillItem?.product?.expiryDate ??
+          apiBillItem?.product?.expiry ??
+          apiBillItem?.expiryDate ??
+          matchedProduct?.expiryDate ??
+          matchedProduct?.expiry ??
+          matchedProduct?.expDate ??
+          matchedProduct?.expirationDate ??
+          matchedProduct?.bestBefore;
+
+        let expiryAlertText = '';
+        if (rawExpiryDate) {
+          const expDateObj = new Date(rawExpiryDate);
+          if (!Number.isNaN(expDateObj.getTime())) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            expDateObj.setHours(0, 0, 0, 0);
+            const daysLeft = Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+            const formattedExpiry = expDateObj.toISOString().split('T')[0];
+
+            if (daysLeft < 0) {
+              expiryAlertText = `Expired (${formattedExpiry}) [Critical]`;
+            } else if (daysLeft <= 30) {
+              expiryAlertText = `Expiring This Month (${formattedExpiry}, ${daysLeft}d left) [High]`;
+            } else if (daysLeft <= 60) {
+              expiryAlertText = `Expiry Approaching (${formattedExpiry}, ${daysLeft}d left) [Medium]`;
+            } else if (daysLeft <= 90) {
+              expiryAlertText = `Expiring Soon (${formattedExpiry}, ${daysLeft}d left) [Low]`;
+            }
+          }
+        }
+
+        const isLowStock = Number.isFinite(remainingStock) && remainingStock < 10;
+        if (isLowStock || expiryAlertText) {
           const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
           seenProductIds.add(toastKey);
-          toast(`Inventory Alert: ${displayName} | Remaining Stock: ${remainingStock}`, {
+          const alertParts = [];
+          if (isLowStock) {
+            alertParts.push(`Remaining Stock: ${remainingStock}`);
+          }
+          if (expiryAlertText) {
+            alertParts.push(`Expiry Alert: ${expiryAlertText}`);
+          }
+          toast(`Inventory Alert: ${displayName} | ${alertParts.join(' | ')}`, {
             id: `low-stock-${toastKey}`,
             icon: '⚠️',
             duration: 6000,
