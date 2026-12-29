@@ -227,7 +227,6 @@ export default function Billing() {
   const [selectedBill, setSelectedBill] = useState(null);
   const [sharing, setSharing] = useState(false);
 
-  // Opening Balance Popup State
   const [showOpeningModal, setShowOpeningModal] = useState(false);
   const [openingCustomerName, setOpeningCustomerName] = useState('');
   const [openingMobile, setOpeningMobile] = useState('');
@@ -391,131 +390,6 @@ export default function Billing() {
       return;
     }
 
-    const updatedProductsFromApi =
-      result?.data?.products ||
-      result?.payload?.products ||
-      result?.products ||
-      result?.data?.updatedProducts ||
-      result?.payload?.updatedProducts ||
-      [];
-
-    const billItemsFromApi =
-      result?.data?.bill?.items ||
-      result?.payload?.bill?.items ||
-      result?.bill?.items ||
-      result?.data?.items ||
-      result?.payload?.items ||
-      [];
-
-    const itemsSnapshot = [...tempItems];
-    const productsSnapshot = [...safeProducts];
-
-    setTimeout(() => {
-      const seenProductIds = new Set();
-      itemsSnapshot.forEach((item, idx) => {
-        const itemProductId = String(item?.product?._id ?? item?.product ?? '');
-        const apiProduct = Array.isArray(updatedProductsFromApi)
-          ? updatedProductsFromApi.find((p) => String(p?._id ?? p?.productId ?? '') === itemProductId)
-          : null;
-        const apiBillItem = Array.isArray(billItemsFromApi)
-          ? billItemsFromApi.find((bi) => String(bi?.product?._id ?? bi?.product ?? '') === itemProductId)
-          : null;
-        const matchedProduct = productsSnapshot.find(
-          (p) => String(p?._id) === itemProductId
-        );
-
-        const apiStockVal = Number(
-          apiProduct?.stock ??
-          apiProduct?.quantity ??
-          apiProduct?.count ??
-          apiProduct?.availableStock ??
-          apiBillItem?.remainingStock ??
-          apiBillItem?.product?.stock
-        );
-
-        const storeStockVal = Number(
-          matchedProduct?.stock ??
-          matchedProduct?.quantity ??
-          matchedProduct?.count ??
-          matchedProduct?.availableStock
-        );
-
-        let remainingStock = NaN;
-        if (Number.isFinite(apiStockVal)) {
-          remainingStock = Math.max(0, Number(apiStockVal.toFixed(4)));
-        } else if (Number.isFinite(storeStockVal)) {
-          const cf = Number(matchedProduct?.conversionFactor);
-          const deductedQty =
-            item.saleType === 'kg' && Number.isFinite(cf) && cf > 0
-              ? (Number(item.quantity) || 0) / cf
-              : (Number(item.quantity) || 0);
-          remainingStock = Math.max(0, Number((storeStockVal - deductedQty).toFixed(4)));
-        }
-
-        const displayName =
-          item.productName ||
-          apiProduct?.name ||
-          apiBillItem?.product?.name ||
-          matchedProduct?.name ||
-          'Product';
-
-        const rawExpiryDate =
-          apiProduct?.expiryDate ??
-          apiProduct?.expiry ??
-          apiProduct?.expDate ??
-          apiProduct?.expirationDate ??
-          apiProduct?.bestBefore ??
-          apiBillItem?.product?.expiryDate ??
-          apiBillItem?.product?.expiry ??
-          apiBillItem?.expiryDate ??
-          matchedProduct?.expiryDate ??
-          matchedProduct?.expiry ??
-          matchedProduct?.expDate ??
-          matchedProduct?.expirationDate ??
-          matchedProduct?.bestBefore;
-
-        let expiryAlertText = '';
-        if (rawExpiryDate) {
-          const expDateObj = new Date(rawExpiryDate);
-          if (!Number.isNaN(expDateObj.getTime())) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            expDateObj.setHours(0, 0, 0, 0);
-            const daysLeft = Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-            const formattedExpiry = expDateObj.toISOString().split('T')[0];
-
-            if (daysLeft < 0) {
-              expiryAlertText = `Expired (${formattedExpiry}) [Critical]`;
-            } else if (daysLeft <= 30) {
-              expiryAlertText = `Expiring This Month (${formattedExpiry}, ${daysLeft}d left) [High]`;
-            } else if (daysLeft <= 60) {
-              expiryAlertText = `Expiry Approaching (${formattedExpiry}, ${daysLeft}d left) [Medium]`;
-            } else if (daysLeft <= 90) {
-              expiryAlertText = `Expiring Soon (${formattedExpiry}, ${daysLeft}d left) [Low]`;
-            }
-          }
-        }
-
-        const isLowStock = Number.isFinite(remainingStock) && remainingStock < 10;
-        if (isLowStock || expiryAlertText) {
-          const toastKey = itemProductId ? `${itemProductId}-${idx}` : `row-${idx}`;
-          seenProductIds.add(toastKey);
-          const alertParts = [];
-          if (isLowStock) {
-            alertParts.push(`Remaining Stock: ${remainingStock}`);
-          }
-          if (expiryAlertText) {
-            alertParts.push(`Expiry Alert: ${expiryAlertText}`);
-          }
-          toast(`Inventory Alert: ${displayName} | ${alertParts.join(' | ')}`, {
-            id: `low-stock-${toastKey}`,
-            icon: '⚠️',
-            duration: 10000,
-          });
-        }
-      });
-    }, 3000);
-
     setTempItems([]);
     setCustomerName('');
     setMobileNumber('');
@@ -572,18 +446,10 @@ export default function Billing() {
 
     try {
       setSharing(true);
-
-      const requestData = {
-        customerMobile: selectedBill.customerMobile
-      };
-
       const { data } = await axios.post(
         `/api/v1/share-whatsapp/${selectedBill._id}`,
-        requestData,
-        {
-          withCredentials: true,
-          timeout: 20000
-        }
+        { customerMobile: selectedBill.customerMobile },
+        { withCredentials: true, timeout: 20000 }
       );
 
       if (data?.success) {
@@ -593,20 +459,8 @@ export default function Billing() {
       } else {
         toast.error(data?.message || "WhatsApp message could not be sent");
       }
-
     } catch (err) {
-      console.error(
-        "Share Bill Error:",
-        err?.response?.data || err?.message
-      );
-
-      const errorMsg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Failed to send WhatsApp message";
-
-      toast.error(errorMsg);
-
+      toast.error(err?.response?.data?.message || err?.message || "Failed to send WhatsApp message");
     } finally {
       setSharing(false);
     }
@@ -800,12 +654,7 @@ export default function Billing() {
                             placeholder=" "
                           />
                         </FloatingField>
-
-                        {payingAmountError && (
-                          <span className="bill-mgr-payment-error">
-                            {payingAmountError}
-                          </span>
-                        )}
+                        {payingAmountError && <span className="bill-mgr-payment-error">{payingAmountError}</span>}
                       </div>
 
                       <div className="bill-mgr-summary-item">
@@ -870,20 +719,19 @@ export default function Billing() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredBills.length > 0 ? filteredBills
-                    .map((bill, idx) => (
-                      <tr key={bill?._id || idx}>
-                        <td className="bill-mgr-td" data-label="Customer">{bill?.customerName || 'N/A'} ({bill?.invoiceNo || 'N/A'})</td>
-                        <td className="bill-mgr-td" data-label="Date">{bill?.createdAt ? String(bill.createdAt).split('T')[0] : 'N/A'}</td>
-                        <td className="bill-mgr-td" data-label="Item">{Array.isArray(bill?.items) && bill.items.length > 0 ? bill.items.length : '(no data)'}</td>
-                        <td className="bill-mgr-td" data-label="Price">₹{bill?.grandTotal ?? 0}</td>
-                        <td className="bill-mgr-td" data-label="Action">
-                          <button type="button" onClick={() => handleOpenShareModal(bill)} className="bill-mgr-btn bill-mgr-btn-view" >
-                            <i className="fa-brands fa-whatsapp"></i> Share
-                          </button>
-                        </td>
-                      </tr>
-                    )) : (
+                  {filteredBills.length > 0 ? filteredBills.map((bill, idx) => (
+                    <tr key={bill?._id || idx}>
+                      <td className="bill-mgr-td" data-label="Customer">{bill?.customerName || 'N/A'} ({bill?.invoiceNo || 'N/A'})</td>
+                      <td className="bill-mgr-td" data-label="Date">{bill?.createdAt ? String(bill.createdAt).split('T')[0] : 'N/A'}</td>
+                      <td className="bill-mgr-td" data-label="Item">{Array.isArray(bill?.items) && bill.items.length > 0 ? bill.items.length : '(no data)'}</td>
+                      <td className="bill-mgr-td" data-label="Price">₹{bill?.grandTotal ?? 0}</td>
+                      <td className="bill-mgr-td" data-label="Action">
+                        <button type="button" onClick={() => handleOpenShareModal(bill)} className="bill-mgr-btn bill-mgr-btn-view">
+                          <i className="fa-brands fa-whatsapp"></i> Share
+                        </button>
+                      </td>
+                    </tr>
+                  )) : (
                     <tr>
                       <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="5">
                         <div className="bill-mgr-empty-state">
@@ -903,20 +751,12 @@ export default function Billing() {
               className="credit-modal-overlay credit-modal-overlay--open"
               style={{ zIndex: 2100 }}
               onClick={(e) => {
-                if (e.target === e.currentTarget && !openingLoading) {
-                  setShowOpeningModal(false);
-                }
+                if (e.target === e.currentTarget && !openingLoading) setShowOpeningModal(false);
               }}
             >
               <form
                 className="credit-modal-window"
-                style={{
-                  width: 'min(480px, 94vw)',
-                  maxWidth: '480px',
-                  padding: '24px',
-                  maxHeight: '85vh',
-                  overflowY: 'auto'
-                }}
+                style={{ width: 'min(480px, 94vw)', maxWidth: '480px', padding: '24px', maxHeight: '85vh', overflowY: 'auto' }}
                 onSubmit={handleSaveOpeningBalance}
               >
                 <h2 style={{ margin: 0, fontSize: '20px' }}>Opening Credit Balance</h2>
@@ -926,59 +766,20 @@ export default function Billing() {
 
                 <div style={{ display: 'grid', gap: '12px' }}>
                   <FloatingField label="Customer Name" hasValue={openingCustomerName.trim().length > 0}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="text"
-                      value={openingCustomerName}
-                      onChange={(e) => setOpeningCustomerName(e.target.value)}
-                      required
-                    />
+                    <input className="bill-mgr-input bill-mgr-floating-control" type="text" value={openingCustomerName} onChange={(e) => setOpeningCustomerName(e.target.value)} required />
                   </FloatingField>
-
                   <FloatingField label="Mobile Number" hasValue={openingMobile.trim().length > 0}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="text"
-                      maxLength="10"
-                      value={openingMobile}
-                      onChange={(e) => setOpeningMobile(e.target.value.replace(/[^0-9]/g, ''))}
-                      required
-                    />
+                    <input className="bill-mgr-input bill-mgr-floating-control" type="text" maxLength="10" value={openingMobile} onChange={(e) => setOpeningMobile(e.target.value.replace(/[^0-9]/g, ''))} required />
                   </FloatingField>
-
                   <FloatingField label="Date of Bill" hasValue={Boolean(openingDate)}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="date"
-                      value={openingDate}
-                      onChange={(e) => setOpeningDate(e.target.value)}
-                      required
-                    />
+                    <input className="bill-mgr-input bill-mgr-floating-control" type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} required />
                   </FloatingField>
-
                   <FloatingField label="Total Amount" hasValue={openingTotal !== ''}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      value={openingTotal}
-                      onChange={(e) => setOpeningTotal(e.target.value)}
-                      required
-                    />
+                    <input className="bill-mgr-input bill-mgr-floating-control" type="number" min="0.01" step="0.01" value={openingTotal} onChange={(e) => setOpeningTotal(e.target.value)} required />
                   </FloatingField>
-
                   <FloatingField label="Paid Amount" hasValue={openingPaid !== ''}>
-                    <input
-                      className="bill-mgr-input bill-mgr-floating-control"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={openingPaid}
-                      onChange={(e) => setOpeningPaid(e.target.value)}
-                    />
+                    <input className="bill-mgr-input bill-mgr-floating-control" type="number" min="0" step="0.01" value={openingPaid} onChange={(e) => setOpeningPaid(e.target.value)} />
                   </FloatingField>
-
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', fontSize: '13px' }}>
                     <span>Due Amount</span>
                     <strong>₹{openingDueNum.toFixed(2)}</strong>
@@ -986,19 +787,8 @@ export default function Billing() {
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-                  <button
-                    type="button"
-                    className="credit-modal-action-btn credit-modal-cancel-btn"
-                    onClick={() => setShowOpeningModal(false)}
-                    disabled={openingLoading}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="credit-modal-action-btn credit-modal-confirm-btn"
-                    disabled={openingLoading}
-                  >
+                  <button type="button" className="credit-modal-action-btn credit-modal-cancel-btn" onClick={() => setShowOpeningModal(false)} disabled={openingLoading}>Cancel</button>
+                  <button type="submit" className="credit-modal-action-btn credit-modal-confirm-btn" disabled={openingLoading}>
                     {openingLoading ? "Saving..." : "Save Opening Balance"}
                   </button>
                 </div>
@@ -1011,106 +801,35 @@ export default function Billing() {
               className="credit-modal-overlay credit-modal-overlay--open"
               style={{ zIndex: 2100 }}
               onClick={(e) => {
-                if (e.target === e.currentTarget && !sharing) {
-                  setShowShareModal(false);
-                }
+                if (e.target === e.currentTarget && !sharing) setShowShareModal(false);
               }}
             >
-              <div
-                className="credit-modal-window"
-                style={{
-                  width: 'min(520px, 94vw)',
-                  maxWidth: '520px',
-                  padding: '24px',
-                  maxHeight: '85vh',
-                  overflowY: 'auto'
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '12px',
-                    marginBottom: '18px'
-                  }}
-                >
+              <div className="credit-modal-window" style={{ width: 'min(520px, 94vw)', maxWidth: '520px', padding: '24px', maxHeight: '85vh', overflowY: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '18px' }}>
                   <div>
-                    <h2 style={{ margin: 0, fontSize: '20px' }}>
-                      Bill Details Preview
-                    </h2>
-                    <p style={{
-                      margin: '5px 0 0',
-                      color: '#64748b',
-                      fontSize: '13px'
-                    }}>
-                      Review the details before sending on WhatsApp.
-                    </p>
+                    <h2 style={{ margin: 0, fontSize: '20px' }}>Bill Details Preview</h2>
+                    <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '13px' }}>Review the details before sending on WhatsApp.</p>
                   </div>
-                  <i
-                    className="fa-brands fa-whatsapp"
-                    style={{
-                      color: '#16a34a',
-                      fontSize: '28px'
-                    }}
-                  ></i>
+                  <i className="fa-brands fa-whatsapp" style={{ color: '#16a34a', fontSize: '28px' }}></i>
                 </div>
 
-                <div
-                  style={{
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    padding: '18px',
-                    background: '#ffffff'
-                  }}
-                >
-                  <div
-                    style={{
-                      textAlign: 'left',
-                      paddingBottom: '14px',
-                      borderBottom: '1px dashed #cbd5e1'
-                    }}
-                  >
-                    <strong style={{
-                      display: 'block',
-                      fontSize: '17px',
-                      color: '#0f172a'
-                    }}>
-                      Bill Summary Notification
-                    </strong>
-                    <p style={{
-                      margin: '8px 0 0',
-                      color: '#475569',
-                      fontSize: '13px'
-                    }}>
-                      Dear {selectedBill?.customerName || 'N/A'},
-                    </p>
+                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px', background: '#ffffff' }}>
+                  <div style={{ textAlign: 'left', paddingBottom: '14px', borderBottom: '1px dashed #cbd5e1' }}>
+                    <strong style={{ display: 'block', fontSize: '17px', color: '#0f172a' }}>Bill Summary Notification</strong>
+                    <p style={{ margin: '8px 0 0', color: '#475569', fontSize: '13px' }}>Dear {selectedBill?.customerName || 'N/A'},</p>
                   </div>
 
-                  <p style={{
-                    margin: '14px 0',
-                    fontSize: '13px',
-                    color: '#334155'
-                  }}>
-                    Please find your bill summary below:
-                  </p>
+                  <p style={{ margin: '14px 0', fontSize: '13px', color: '#334155' }}>Please find your bill summary below:</p>
 
-                  <div style={{
-                    display: 'grid',
-                    gap: '12px',
-                    fontSize: '13px',
-                    color: '#334155'
-                  }}>
+                  <div style={{ display: 'grid', gap: '12px', fontSize: '13px', color: '#334155' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>Mobile</span>
                       <strong>{selectedBill?.customerMobile || 'N/A'}</strong>
                     </div>
-
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>Payment Type</span>
                       <strong>{selectedBill?.paymentType || selectedBill?.paymentMode || 'N/A'}</strong>
                     </div>
-
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>Date</span>
                       <strong>
@@ -1119,85 +838,41 @@ export default function Billing() {
                           : (selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A')}
                       </strong>
                     </div>
-
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>GSTIN</span>
                       <strong>{selectedBill?.gstin || 'N/A'}</strong>
                     </div>
-
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start' }}>
                       <span>Items</span>
                       <strong style={{ textAlign: 'right', maxWidth: '65%', overflowWrap: 'anywhere' }}>
                         {Array.isArray(selectedBill?.items) && selectedBill.items.length > 0
                           ? selectedBill.items.map((it, i) => (
-                              <div key={i} style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}>
-                                {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
-                              </div>
-                            ))
+                            <div key={i} style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}>
+                              {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                            </div>
+                          ))
                           : '(no data)'}
                       </strong>
                     </div>
-
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>SubTotal</span>
                       <strong>₹{selectedBill?.subTotal ?? 0}</strong>
                     </div>
-
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      paddingTop: '11px',
-                      borderTop: '1px solid #e2e8f0'
-                    }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', paddingTop: '11px', borderTop: '1px solid #e2e8f0' }}>
                       <span>Grand Total</span>
-                      <strong style={{ color: '#062c54', fontSize: '15px' }}>
-                        ₹{selectedBill?.grandTotal ?? 0}
-                      </strong>
+                      <strong style={{ color: '#062c54', fontSize: '15px' }}>₹{selectedBill?.grandTotal ?? 0}</strong>
                     </div>
                   </div>
 
-                  <div style={{
-                    margin: '16px 0 0',
-                    paddingTop: '12px',
-                    borderTop: '1px dashed #cbd5e1',
-                    textAlign: 'left'
-                  }}>
-                    <p style={{ margin: 0, color: '#475569', fontSize: '12.5px' }}>
-                      Thank you for your business.
-                    </p>
-                    <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '12px' }}>
-                      Entri Book - Digital Billing Ledger
-                    </p>
+                  <div style={{ margin: '16px 0 0', paddingTop: '12px', borderTop: '1px dashed #cbd5e1', textAlign: 'left' }}>
+                    <p style={{ margin: 0, color: '#475569', fontSize: '12.5px' }}>Thank you for your business.</p>
+                    <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '12px' }}>Entri Book - Digital Billing Ledger</p>
                   </div>
                 </div>
 
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '10px',
-                  marginTop: '20px'
-                }}>
-                  <button
-                    type="button"
-                    className="credit-modal-action-btn credit-modal-cancel-btn"
-                    onClick={() => setShowShareModal(false)}
-                    disabled={sharing}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="credit-modal-action-btn credit-modal-confirm-btn"
-                    onClick={handleConfirmShare}
-                    disabled={sharing}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '7px'
-                    }}
-                  >
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+                  <button type="button" className="credit-modal-action-btn credit-modal-cancel-btn" onClick={() => setShowShareModal(false)} disabled={sharing}>Cancel</button>
+                  <button type="button" className="credit-modal-action-btn credit-modal-confirm-btn" onClick={handleConfirmShare} disabled={sharing} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px' }}>
                     <i className="fa-brands fa-whatsapp"></i> {sharing ? "Sending..." : "Confirm & Send"}
                   </button>
                 </div>
