@@ -2,7 +2,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useState, useEffect, useRef } from 'react';
 import toast, { Toaster } from "react-hot-toast";
 import axios from 'axios';
-import { createBill, getBills } from '../../actions/billingActions';
+import { createBill, createOpeningBill, getBills } from '../../actions/billingActions';
 import { resetBill } from '../../slices/billSlice';
 import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
@@ -216,7 +216,7 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
 export default function Billing() {
   const dispatch = useDispatch();
 
-  const { bills = [], loading, error, message } = useSelector(state => state?.billingState || {});
+  const { bills = [], loading, error, message, openingLoading } = useSelector(state => state?.billingState || {});
   const { products = [] } = useSelector(state => state?.productState || { products: [] });
 
   const safeProducts = Array.isArray(products) ? products : [];
@@ -226,6 +226,14 @@ export default function Billing() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [selectedBill, setSelectedBill] = useState(null);
   const [sharing, setSharing] = useState(false);
+
+  // Opening Balance Popup State
+  const [showOpeningModal, setShowOpeningModal] = useState(false);
+  const [openingCustomerName, setOpeningCustomerName] = useState('');
+  const [openingMobile, setOpeningMobile] = useState('');
+  const [openingDate, setOpeningDate] = useState('');
+  const [openingTotal, setOpeningTotal] = useState('');
+  const [openingPaid, setOpeningPaid] = useState('');
 
   useEffect(() => {
     dispatch(getProducts());
@@ -266,7 +274,7 @@ export default function Billing() {
     }
     if (message) {
       toast.success(String(message));
-      dispatch(getBills()); // Refresh bill history on success message
+      dispatch(getBills());
     }
   }, [error, message, dispatch]);
 
@@ -291,6 +299,10 @@ export default function Billing() {
   const computedBalanceAmount = paymentType === 'CREDIT'
     ? Math.max(0, computedGrandTotal - numericPaidAmount)
     : 0;
+
+  const openingTotalNum = Number(openingTotal) || 0;
+  const openingPaidNum = openingPaid === '' ? 0 : Math.max(0, Number(openingPaid) || 0);
+  const openingDueNum = Math.max(0, openingTotalNum - openingPaidNum);
 
   const handleAddTemp = () => {
     const qtyNum = Number(quantity);
@@ -352,8 +364,6 @@ export default function Billing() {
       ? Number(parsedPaid.toFixed(2))
       : Number(computedGrandTotal.toFixed(2));
 
-    // Send the selected payment type and paid amount exactly as entered.
-    // The backend decides whether a fully-paid CREDIT bill becomes CASH.
     const billPayload = {
       customerName: trimmedCustomerName,
       customerMobile: `91${cleanMobile}`,
@@ -372,7 +382,6 @@ export default function Billing() {
 
     const result = await dispatch(createBill(billPayload));
 
-    // Never clear the entered bill if the API request failed.
     const isExplicitFailure =
       Boolean(result?.error) ||
       result?.success === false ||
@@ -501,7 +510,7 @@ export default function Billing() {
           toast(`Inventory Alert: ${displayName} | ${alertParts.join(' | ')}`, {
             id: `low-stock-${toastKey}`,
             icon: '⚠️',
-            duration: 6000,
+            duration: 10000,
           });
         }
       });
@@ -516,6 +525,38 @@ export default function Billing() {
     setSgstPercent(0);
     dispatch(getBills());
     dispatch(getProducts());
+  };
+
+  const handleSaveOpeningBalance = async (e) => {
+    e.preventDefault();
+    const trimmedName = String(openingCustomerName || '').trim();
+    const cleanMobile = String(openingMobile || '').replace(/[^0-9]/g, '');
+    if (!trimmedName) return toast.error("Please enter customer name");
+    if (cleanMobile.length !== 10) return toast.error("Please enter a valid 10-digit mobile number");
+    if (!openingDate) return toast.error("Please select date of bill");
+    if (!Number.isFinite(openingTotalNum) || openingTotalNum <= 0) return toast.error("Please enter a valid total amount");
+    if (openingPaidNum < 0 || openingPaidNum > openingTotalNum + 0.001) return toast.error("Paid amount cannot exceed total amount");
+
+    const result = await dispatch(createOpeningBill({
+      customerName: trimmedName,
+      customerMobile: `91${cleanMobile}`,
+      billDate: openingDate,
+      totalAmount: Number(openingTotalNum.toFixed(2)),
+      paidAmount: Number(openingPaidNum.toFixed(2))
+    }));
+
+    if (result?.error) {
+      toast.error(String(result.error));
+      return;
+    }
+
+    toast.success("Opening credit balance saved!");
+    setShowOpeningModal(false);
+    setOpeningCustomerName('');
+    setOpeningMobile('');
+    setOpeningDate('');
+    setOpeningTotal('');
+    setOpeningPaid('');
   };
 
   const handleOpenShareModal = (bill) => {
@@ -576,7 +617,6 @@ export default function Billing() {
   const filteredBills = safeBills.length > 0
     ? safeBills
       .filter(bill => {
-        // Relaxed filter to prevent hiding bills if paymentType/paymentMode is missing or formatted differently
         const pType = String(bill?.paymentType ?? bill?.paymentMode ?? "CASH").trim().toUpperCase();
         return pType === 'CASH' || pType === '';
       })
@@ -591,12 +631,21 @@ export default function Billing() {
       <Toaster />
       {loading ? <Loader /> : (
         <div className="bill-mgr-wrapper">
-          <div className="bill-mgr-header-row">
-            <div className="bill-mgr-badge-icon"><i className="fa-solid fa-file-invoice"></i></div>
-            <div className="bill-mgr-header-text">
-              <h2 className="bill-mgr-title">Invoice & Bill Management</h2>
-              <p className="bill-mgr-subtitle">Create, manage, and share your customer retail invoices seamlessly.</p>
+          <div className="bill-mgr-header-row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div className="bill-mgr-badge-icon"><i className="fa-solid fa-file-invoice"></i></div>
+              <div className="bill-mgr-header-text">
+                <h2 className="bill-mgr-title">Invoice & Bill Management</h2>
+                <p className="bill-mgr-subtitle">Create, manage, and share your customer retail invoices seamlessly.</p>
+              </div>
             </div>
+            <button
+              type="button"
+              className="bill-mgr-btn bill-mgr-btn-primary"
+              onClick={() => setShowOpeningModal(true)}
+            >
+              <i className="fa-solid fa-clock-rotate-left"></i> Opening Balance
+            </button>
           </div>
 
           <div className="bill-mgr-card">
@@ -637,26 +686,6 @@ export default function Billing() {
                   { value: 'CREDIT', label: 'Credit' }
                 ]}
               />
-
-              {/* <FloatingField label="CGST %" hasValue={cgstPercent !== '' && cgstPercent !== null && cgstPercent !== undefined}>
-                <input
-                  className="bill-mgr-input bill-mgr-floating-control"
-                  type="number"
-                  value={cgstPercent}
-                  onChange={(e) => setCgstPercent(e.target.value)}
-                  placeholder=" "
-                />
-              </FloatingField>
-
-              <FloatingField label="SGST %" hasValue={sgstPercent !== '' && sgstPercent !== null && sgstPercent !== undefined}>
-                <input
-                  className="bill-mgr-input bill-mgr-floating-control"
-                  type="number"
-                  value={sgstPercent}
-                  onChange={(e) => setSgstPercent(e.target.value)}
-                  placeholder=" "
-                />
-              </FloatingField> */}
             </div>
 
             <div className="bill-mgr-entry-box">
@@ -751,10 +780,7 @@ export default function Billing() {
               </table>
 
               <div className="bill-mgr-save-wrapper">
-
-                {/* Payment Summary Row */}
                 <div className={`bill-mgr-payment-summary ${paymentType === 'CREDIT' ? 'is-credit' : 'is-cash'}`}>
-
                   {paymentType === 'CREDIT' && (
                     <>
                       <div className="bill-mgr-summary-item bill-mgr-paying-section">
@@ -797,10 +823,8 @@ export default function Billing() {
                       ₹{(Number.isFinite(computedGrandTotal) ? computedGrandTotal : 0).toFixed(2)}
                     </span>
                   </div>
-
                 </div>
 
-                {/* Separate Save Invoice Row */}
                 <div className="bill-mgr-save-action-row">
                   <button
                     type="button"
@@ -812,9 +836,7 @@ export default function Billing() {
                     {loading ? "Saving..." : "Save Invoice →"}
                   </button>
                 </div>
-
               </div>
-
             </div>
           </div>
 
@@ -853,7 +875,7 @@ export default function Billing() {
                       <tr key={bill?._id || idx}>
                         <td className="bill-mgr-td" data-label="Customer">{bill?.customerName || 'N/A'} ({bill?.invoiceNo || 'N/A'})</td>
                         <td className="bill-mgr-td" data-label="Date">{bill?.createdAt ? String(bill.createdAt).split('T')[0] : 'N/A'}</td>
-                        <td className="bill-mgr-td" data-label="Item">{Array.isArray(bill?.items) ? bill.items.length : 0}</td>
+                        <td className="bill-mgr-td" data-label="Item">{Array.isArray(bill?.items) && bill.items.length > 0 ? bill.items.length : '(no data)'}</td>
                         <td className="bill-mgr-td" data-label="Price">₹{bill?.grandTotal ?? 0}</td>
                         <td className="bill-mgr-td" data-label="Action">
                           <button type="button" onClick={() => handleOpenShareModal(bill)} className="bill-mgr-btn bill-mgr-btn-view" >
@@ -875,6 +897,114 @@ export default function Billing() {
               </table>
             </div>
           </div>
+
+          {showOpeningModal && (
+            <div
+              className="credit-modal-overlay credit-modal-overlay--open"
+              style={{ zIndex: 2100 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget && !openingLoading) {
+                  setShowOpeningModal(false);
+                }
+              }}
+            >
+              <form
+                className="credit-modal-window"
+                style={{
+                  width: 'min(480px, 94vw)',
+                  maxWidth: '480px',
+                  padding: '24px',
+                  maxHeight: '85vh',
+                  overflowY: 'auto'
+                }}
+                onSubmit={handleSaveOpeningBalance}
+              >
+                <h2 style={{ margin: 0, fontSize: '20px' }}>Opening Credit Balance</h2>
+                <p style={{ margin: '6px 0 18px', color: '#64748b', fontSize: '13px' }}>
+                  Products, SubTotal, CGST, SGST, and Total Tax are skipped.
+                </p>
+
+                <div style={{ display: 'grid', gap: '12px' }}>
+                  <FloatingField label="Customer Name" hasValue={openingCustomerName.trim().length > 0}>
+                    <input
+                      className="bill-mgr-input bill-mgr-floating-control"
+                      type="text"
+                      value={openingCustomerName}
+                      onChange={(e) => setOpeningCustomerName(e.target.value)}
+                      required
+                    />
+                  </FloatingField>
+
+                  <FloatingField label="Mobile Number" hasValue={openingMobile.trim().length > 0}>
+                    <input
+                      className="bill-mgr-input bill-mgr-floating-control"
+                      type="text"
+                      maxLength="10"
+                      value={openingMobile}
+                      onChange={(e) => setOpeningMobile(e.target.value.replace(/[^0-9]/g, ''))}
+                      required
+                    />
+                  </FloatingField>
+
+                  <FloatingField label="Date of Bill" hasValue={Boolean(openingDate)}>
+                    <input
+                      className="bill-mgr-input bill-mgr-floating-control"
+                      type="date"
+                      value={openingDate}
+                      onChange={(e) => setOpeningDate(e.target.value)}
+                      required
+                    />
+                  </FloatingField>
+
+                  <FloatingField label="Total Amount" hasValue={openingTotal !== ''}>
+                    <input
+                      className="bill-mgr-input bill-mgr-floating-control"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={openingTotal}
+                      onChange={(e) => setOpeningTotal(e.target.value)}
+                      required
+                    />
+                  </FloatingField>
+
+                  <FloatingField label="Paid Amount" hasValue={openingPaid !== ''}>
+                    <input
+                      className="bill-mgr-input bill-mgr-floating-control"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={openingPaid}
+                      onChange={(e) => setOpeningPaid(e.target.value)}
+                    />
+                  </FloatingField>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', fontSize: '13px' }}>
+                    <span>Due Amount</span>
+                    <strong>₹{openingDueNum.toFixed(2)}</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+                  <button
+                    type="button"
+                    className="credit-modal-action-btn credit-modal-cancel-btn"
+                    onClick={() => setShowOpeningModal(false)}
+                    disabled={openingLoading}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="credit-modal-action-btn credit-modal-confirm-btn"
+                    disabled={openingLoading}
+                  >
+                    {openingLoading ? "Saving..." : "Save Opening Balance"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
 
           {showShareModal && selectedBill && (
             <div
@@ -983,7 +1113,11 @@ export default function Billing() {
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>Date</span>
-                      <strong>{selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A'}</strong>
+                      <strong>
+                        {String(selectedBill?.invoiceNo || '').startsWith('OPEN-') && selectedBill?.paymentHistory?.[0]?.date
+                          ? String(selectedBill.paymentHistory[0].date).split('T')[0]
+                          : (selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A')}
+                      </strong>
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
@@ -1000,7 +1134,7 @@ export default function Billing() {
                                 {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
                               </div>
                             ))
-                          : 'No items'}
+                          : '(no data)'}
                       </strong>
                     </div>
 
@@ -1008,11 +1142,6 @@ export default function Billing() {
                       <span>SubTotal</span>
                       <strong>₹{selectedBill?.subTotal ?? 0}</strong>
                     </div>
-
-                    {/* <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-                      <span>Tax (CGST+SGST)</span>
-                      <strong>₹{selectedBill?.totalTax ?? 0}</strong>
-                    </div> */}
 
                     <div style={{
                       display: 'flex',

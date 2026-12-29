@@ -6,7 +6,10 @@ import {
     billActionSuccess,
     billFailure,
     billRequest,
-    billSuccess
+    billSuccess,
+    openingBillFailure,
+    openingBillRequest,
+    openingBillSuccess
 } from '../slices/billSlice';
 
 const getErrorMessage = (error) => {
@@ -34,7 +37,6 @@ export const getBills = () => async (dispatch) => {
         });
 
         dispatch(billSuccess(data));
-
     } catch (error) {
         dispatch(billFailure(getErrorMessage(error)));
     }
@@ -58,11 +60,39 @@ export const createBill = (billData) => async (dispatch) => {
             success: true,
             data
         };
-
     } catch (error) {
         const errorMessage = getErrorMessage(error);
 
         dispatch(billActionFailure(errorMessage));
+
+        return {
+            error: errorMessage
+        };
+    }
+};
+
+export const createOpeningBill = (openingData) => async (dispatch) => {
+    try {
+        dispatch(openingBillRequest());
+
+        const { data } = await axios.post(
+            '/api/v1/bills/opening',
+            openingData,
+            { withCredentials: true }
+        );
+
+        dispatch(openingBillSuccess(data));
+
+        await dispatch(getBills());
+
+        return {
+            success: true,
+            data
+        };
+    } catch (error) {
+        const errorMessage = getErrorMessage(error);
+
+        dispatch(openingBillFailure(errorMessage));
 
         return {
             error: errorMessage

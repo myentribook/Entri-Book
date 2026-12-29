@@ -329,6 +329,97 @@ exports.createBill = catchAsyncError(async (req, res, next) => {
     });
 });
 
+// ===================== CREATE OPENING CREDIT BILL =====================
+exports.createOpeningBill = catchAsyncError(async (req, res, next) => {
+    const {
+        customerName,
+        customerMobile,
+        billDate,
+        totalAmount,
+        paidAmount = 0
+    } = req.body || {};
+
+    if (!String(customerName || "").trim()) {
+        return next(new ErrorHandler("Customer name is required", 400));
+    }
+
+    let cleanMobile = String(customerMobile || "").replace(/\D/g, "");
+    if (cleanMobile.length === 11 && cleanMobile.startsWith("0")) {
+        cleanMobile = cleanMobile.slice(1);
+    }
+    if (!/^(91)?[6-9]\d{9}$/.test(cleanMobile)) {
+        return next(new ErrorHandler("Invalid mobile number", 400));
+    }
+    const formattedMobile = cleanMobile.length === 10
+        ? `91${cleanMobile}`
+        : cleanMobile;
+
+    const grandTotal = roundTwo(Number(totalAmount));
+    const parsedPaid =
+        paidAmount === undefined || paidAmount === null || String(paidAmount).trim() === ""
+            ? 0
+            : roundTwo(Number(String(paidAmount).replace(/,/g, "").trim()));
+
+    if (!Number.isFinite(grandTotal) || grandTotal <= 0) {
+        return next(new ErrorHandler("Please enter a valid total amount", 400));
+    }
+    if (!Number.isFinite(parsedPaid) || parsedPaid < 0 || parsedPaid > grandTotal + 0.001) {
+        return next(new ErrorHandler("Invalid paid amount", 400));
+    }
+
+    const balanceAmount = roundTwo(Math.max(0, grandTotal - parsedPaid));
+    const status = balanceAmount <= 0
+        ? "PAID"
+        : (parsedPaid > 0 ? "PARTIAL" : "PENDING");
+
+    const parsedBillDate = billDate ? new Date(billDate) : new Date();
+    const validBillDate = Number.isNaN(parsedBillDate.getTime())
+        ? new Date()
+        : parsedBillDate;
+
+    const currentUser = await userModel.findById(req.user.id);
+    const gstin =
+        currentUser?.gstin ||
+        currentUser?.GSTIN ||
+        currentUser?.gstNumber ||
+        "";
+
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const invoiceNo = `OPEN-${yy}${mm}${dd}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const paymentHistory = parsedPaid > 0
+        ? [{ amount: parsedPaid, date: validBillDate }]
+        : [{ amount: 0, date: validBillDate }];
+
+    const bill = await billModel.create({
+        invoiceNo,
+        gstin,
+        customerName: customerName.trim(),
+        customerMobile: formattedMobile,
+        items: [],
+        subTotal: 0,
+        cgst: 0,
+        sgst: 0,
+        totalTax: 0,
+        grandTotal,
+        paymentType: "CREDIT",
+        paidAmount: parsedPaid,
+        balanceAmount,
+        status,
+        user: req.user.id,
+        paymentHistory
+    });
+
+    res.status(201).json({
+        success: true,
+        message: "Opening credit bill created successfully",
+        bill
+    });
+});
+
 // ===================== GET CREDIT BILLS =====================
 exports.getCreditBills = catchAsyncError(async (req, res, next) => {
     const apiFeatures = new APIFeature(
@@ -355,9 +446,13 @@ exports.getCreditBills = catchAsyncError(async (req, res, next) => {
     const customerMap = new Map();
 
     for (const b of allCreditBills) {
-        const billDate = b.createdAt
-            ? new Date(b.createdAt)
-            : new Date();
+        const isOpening = String(b.invoiceNo || "").startsWith("OPEN-") && (!Array.isArray(b.items) || b.items.length === 0);
+        const openingDate = Array.isArray(b.paymentHistory) && b.paymentHistory[0]?.date
+            ? new Date(b.paymentHistory[0].date)
+            : null;
+        const billDate = isOpening && openingDate && !Number.isNaN(openingDate.getTime())
+            ? openingDate
+            : (b.createdAt ? new Date(b.createdAt) : new Date());
 
         const custName = String(b.customerName || "Customer").trim() || "Customer";
         const custMobile = String(b.customerMobile || "").trim();
@@ -387,10 +482,12 @@ exports.getCreditBills = catchAsyncError(async (req, res, next) => {
         grp.balanceDue = roundTwo(grp.balanceDue + billBalance);
 
         const datedPayments = Array.isArray(b.paymentHistory)
-            ? b.paymentHistory.map((ph) => ({
-                amount: roundTwo(ph?.amount || 0),
-                date: ph?.date ? new Date(ph.date) : billDate
-            }))
+            ? b.paymentHistory
+                .filter((ph) => !(isOpening && Number(ph?.amount || 0) === 0))
+                .map((ph) => ({
+                    amount: roundTwo(ph?.amount || 0),
+                    date: ph?.date ? new Date(ph.date) : billDate
+                }))
             : [];
 
         grp.bills.push({
@@ -584,7 +681,7 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
                 return `${name} ( ${unit} ) x ${qty} ( ₹${amount} )`;
             })
             .join(", ")
-        : "No items";
+        : "(no data)";
 
     const itemsSummary = (
         rawItemsText.length > 250
@@ -686,7 +783,6 @@ exports.shareBillWhatsapp = catchAsyncError(async (req, res, next) => {
     }
 });
 
-
 exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
     const userId = req.user?._id || req.user?.id;
 
@@ -748,7 +844,13 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
 
     const customerName = String(bill.customerName || "Customer").trim() || "Customer";
 
-    const billDateObj = bill.createdAt ? new Date(bill.createdAt) : new Date();
+    const isOpening = String(bill.invoiceNo || "").startsWith("OPEN-") && (!Array.isArray(bill.items) || bill.items.length === 0);
+    const openingDate = Array.isArray(bill.paymentHistory) && bill.paymentHistory[0]?.date
+        ? new Date(bill.paymentHistory[0].date)
+        : null;
+    const billDateObj = isOpening && openingDate && !Number.isNaN(openingDate.getTime())
+        ? openingDate
+        : (bill.createdAt ? new Date(bill.createdAt) : new Date());
     const validDate = Number.isNaN(billDateObj.getTime()) ? new Date() : billDateObj;
     const invoiceDate = validDate.toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -772,7 +874,7 @@ exports.shareCreditBillWhatsapp = catchAsyncError(async (req, res, next) => {
                       return `${formatMoney(quantity)} ${unit} × ${formatMoney(price)}`;
                   })
                   .join(", ")
-            : "No items";
+            : "(no data)";
 
     const itemsSummary = (
         rawItemsText.length > 250 ? `${rawItemsText.slice(0, 247)}...` : rawItemsText
