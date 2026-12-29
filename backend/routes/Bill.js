@@ -41,6 +41,6 @@ Router.route('/share-whatsapp/:billId').post(isAuthenticatedUser, isSubscribed, 
 Router.route('/credit').get(isAuthenticatedUser, isSubscribed, getCreditBills);
 Router.route('/credit/:billId').put(isAuthenticatedUser, isSubscribed, updateCreditBills);
 Router.route('/share-whatsapp/credit/:billId').post( isAuthenticatedUser,isSubscribed, shareCreditBillWhatsapp)
-router.post("/bills/opening", isAuthenticatedUser, isSubscribed , createOpeningBill);
+Router.route("/bills/opening").post( isAuthenticatedUser, isSubscribed , createOpeningBill);
 
 module.exports = Router;
