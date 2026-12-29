@@ -687,7 +687,7 @@ export default function Billing() {
                             onClick={() => handleRemoveTempItem(idx)}
                             aria-label={`Remove ${item.productName}`}
                           >
-                            <i className="fa-solid fa-xmark"></i> Cancel
+                            <i className="fa-solid fa-xmark"></i>
                           </button>
                         </td>
                       </tr>

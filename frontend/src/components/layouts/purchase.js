@@ -1220,7 +1220,7 @@ export default function Purchase() {
                                                         onClick={() => handleRemoveTempItem(idx)}
                                                         aria-label={`Remove ${item.productName || 'item'}`}
                                                     >
-                                                        <i className="fa-solid fa-xmark"></i> Cancel
+                                                        <i className="fa-solid fa-xmark"></i>
                                                     </button>
                                                 </span>
                                             </td>
