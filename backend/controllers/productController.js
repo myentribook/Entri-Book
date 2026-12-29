@@ -132,11 +132,6 @@
 //     });
 // });
 
-
-
-
-
-
 const mongoose = require('mongoose');
 const productModel = require('../models/productModel'); // உங்கள் மாடல் பெயர் இதுதான்
 const catchAsyncError = require('../middlewares/catchAsyncError');

@@ -101,6 +101,11 @@ export default function Product() {
             return;
         }
 
+        if (hasStockInput && !editData.expiryDate) {
+            toast.error('Please enter expire date when adding opening stock');
+            return;
+        }
+
         const hasConvFactorInput = stockData.conversionFactor !== '';
         const parsedConvFactor = hasConvFactorInput ? Number(stockData.conversionFactor) : undefined;
         if (hasConvFactorInput && (Number.isNaN(parsedConvFactor) || parsedConvFactor < 0)) {
@@ -116,6 +121,7 @@ export default function Product() {
         const payload = {};
         if (hasStockInput) {
             payload.stock = (Number(stockData.currentStock) || 0) + parsedStock;
+            payload.expiryDate = editData.expiryDate;
         }
         if (hasConvFactorInput) {
             payload.conversionFactor = parsedConvFactor;
@@ -352,9 +358,13 @@ export default function Product() {
                             <button
                                 className="prod-mgr-btn-confirm"
                                 onClick={() => {
-                                    handleUpdate();
                                     const hasStockInput = stockData.stock !== '';
                                     const hasConvFactorInput = stockData.conversionFactor !== '';
+                                    if (hasStockInput && !editData.expiryDate) {
+                                        toast.error('Please enter expire date when adding opening stock');
+                                        return;
+                                    }
+                                    handleUpdate();
                                     if (hasStockInput || hasConvFactorInput) {
                                         handleStockUpdate();
                                     }
