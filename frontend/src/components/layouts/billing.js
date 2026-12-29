@@ -322,6 +322,10 @@ export default function Billing() {
     setQuantity(''); setPrice(''); setSelectedProductId('');
   };
 
+  const handleRemoveTempItem = (indexToRemove) => {
+    setTempItems(prev => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
   const handleSaveInvoice = async () => {
     const trimmedCustomerName = String(customerName || '').trim();
     const cleanMobile = String(mobilenumber || '').replace(/[^0-9]/g, '');
@@ -664,6 +668,7 @@ export default function Billing() {
                     <th className="bill-mgr-th">QTY</th>
                     <th className="bill-mgr-th">PRICE</th>
                     <th className="bill-mgr-th">TOTAL</th>
+                    <th className="bill-mgr-th">ACTION</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -675,11 +680,21 @@ export default function Billing() {
                         <td className="bill-mgr-td" data-label="Quantity">{item.quantity}</td>
                         <td className="bill-mgr-td" data-label="Price">{item.price}</td>
                         <td className="bill-mgr-td" data-label="Total">{item.total}</td>
+                        <td className="bill-mgr-td" data-label="Action">
+                          <button
+                            type="button"
+                            className="bill-mgr-btn bill-mgr-btn-remove"
+                            onClick={() => handleRemoveTempItem(idx)}
+                            aria-label={`Remove ${item.productName}`}
+                          >
+                            <i className="fa-solid fa-xmark"></i> Cancel
+                          </button>
+                        </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="5">
+                      <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="6">
                         <div className="bill-mgr-empty-state">
                           <i className="fa-solid fa-box-open bill-mgr-empty-icon"></i>
                           <span className="bill-mgr-empty-text">No products added yet</span>
