@@ -13,6 +13,11 @@ const productSchema = new mongoose.Schema({
         default: ''
     },
 
+    expiryDate: {
+        type: Date,
+        default: null
+    },
+
     // 1 Bag = ? Kg
     conversionFactor: {
         type: Number
@@ -34,4 +39,3 @@ const productSchema = new mongoose.Schema({
 });
 
 module.exports = mongoose.model("Product", productSchema);
-

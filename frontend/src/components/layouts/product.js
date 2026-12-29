@@ -59,7 +59,7 @@ export default function Product() {
     const [keyword, setKeyword] = useState('');
     const [newProductName, setNewProductName] = useState('');
     const [newHsnCode, setNewHsnCode] = useState('');
-    const [editData, setEditData] = useState({ id: '', name: '', hsnCode: '' });
+    const [editData, setEditData] = useState({ id: '', name: '', expiryDate: '', hsnCode: '' });
     const [stockData, setStockData] = useState({ id: '', name: '', currentStock: 0, stock: '', conversionFactor: '' });
     const [deleteId, setDeleteId] = useState(null);
     const [showEdit, setShowEdit] = useState(false);
@@ -87,7 +87,7 @@ export default function Product() {
 
     const handleUpdate = () => {
         if (!editData?.id) return;
-        dispatch(updateProduct(editData.id, { name: editData.name, hsnCode: editData.hsnCode }));
+        dispatch(updateProduct(editData.id, { name: editData.name, expiryDate: editData.expiryDate || null, hsnCode: editData.hsnCode }));
         setShowEdit(false);
     };
 
@@ -222,6 +222,7 @@ export default function Product() {
                                                                         setEditData({
                                                                             id: p._id,
                                                                             name: p.name || '',
+                                                                            expiryDate: p.expiryDate ? new Date(p.expiryDate).toISOString().split('T')[0] : '',
                                                                             hsnCode: p.hsnCode || ''
                                                                         });
                                                                         setStockData({
@@ -304,6 +305,10 @@ export default function Product() {
                             <div className="prod-mgr-input-group">
                                 <input value={editData.name} onChange={(e) => setEditData({ ...editData, name: e.target.value })} placeholder=" " />
                                 <label className="prod-mgr-label">Product Name</label>
+                            </div>
+                            <div className="prod-mgr-input-group">
+                                <input type="date" value={editData.expiryDate} onChange={(e) => setEditData({ ...editData, expiryDate: e.target.value })} placeholder=" " />
+                                <label className="prod-mgr-label">Expire Date</label>
                             </div>
                             <div className="prod-mgr-input-group">
                                 <input value={editData.hsnCode} onChange={(e) => setEditData({ ...editData, hsnCode: e.target.value })} placeholder=" " />
