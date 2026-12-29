@@ -215,6 +215,37 @@ body {
     background-color: #f8fafc;
 }
 
+/* Customer Name Slide Animation on Row Hover */
+.credit-name-cell {
+    max-width: 170px;
+    word-wrap: normal;
+}
+
+.credit-name-marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    width: 100%;
+}
+
+.credit-name-track {
+    display: inline-block;
+    white-space: nowrap;
+    transform: translateX(0);
+}
+
+.credit-row-hover:hover .credit-name-track {
+    animation: creditNameSlide 6s linear infinite alternate;
+}
+
+@keyframes creditNameSlide {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(calc(-100% + 140px));
+    }
+}
+
 /* Empty State */
 .credit-empty-cell {
     border-bottom: none !important;
@@ -687,6 +718,14 @@ body {
     .credit-info-table td:last-child {
         padding-top: 14px;
         justify-content: flex-end;
+    }
+
+    .credit-name-cell {
+        max-width: 100%;
+    }
+
+    .credit-row-hover:hover .credit-name-track {
+        animation: none;
     }
 
     .credit-pay-button {

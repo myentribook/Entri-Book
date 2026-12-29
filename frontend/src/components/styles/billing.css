@@ -962,3 +962,20 @@
         gap: 14px;
     }
 }
+
+
+/* ==================================== */
+
+.bill-mgr-btn-remove {
+  padding: 5px 10px;
+  font-size: 12px;
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+}
+
+.bill-mgr-btn-remove:hover {
+  background-color: #dc2626;
+  color: #ffffff;
+}

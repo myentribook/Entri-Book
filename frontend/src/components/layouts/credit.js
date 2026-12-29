@@ -637,8 +637,14 @@ export default function Credit() {
                                             const isSharingRow = sharingBillId === bill?._id && sharingCreditLoading;
 
                                             return (
-                                                <tr key={bill?._id || idx}>
-                                                    <td data-label="Customer">{bill?.customerName || 'N/A'}</td>
+                                                <tr key={bill?._id || idx} className="credit-row-hover">
+                                                    <td data-label="Customer" className="credit-name-cell">
+                                                        <div className="credit-name-marquee">
+                                                            <span className="credit-name-track">
+                                                                {bill?.customerName || 'N/A'}
+                                                            </span>
+                                                        </div>
+                                                    </td>
                                                     <td data-label="Contact">{bill?.customerMobile || 'N/A'}</td>
                                                     <td data-label="Total">{bill?.grandTotal ?? 0}</td>
                                                     <td data-label="Paid">{bill?.paidAmount ?? 0}</td>

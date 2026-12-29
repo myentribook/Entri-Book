@@ -248,6 +248,10 @@ export default function Purchase() {
         setQuantity(''); setConversionFactor(''); setPurchasePrice(''); setSelectedProductId(''); setProductSearch('');
     };
 
+    const handleRemoveTempItem = (indexToRemove) => {
+        setTempItems(prev => prev.filter((_, idx) => idx !== indexToRemove));
+    };
+
     const handleSavePurchase = () => {
         if (!supplierName || !supplierBillNo || tempItems.length === 0) return toast.error("Fill all fields and add items");
 
@@ -1197,6 +1201,7 @@ export default function Purchase() {
                                         <th className="pur-stock-th">CONV. F ( UOM )</th>
                                         <th className="pur-stock-th">PRICE</th>
                                         <th className="pur-stock-th">TOTAL</th>
+                                        <th className="pur-stock-th">ACTION</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1207,10 +1212,22 @@ export default function Purchase() {
                                             <td className="pur-stock-td" data-label="Conv. F."><span className="pur-td-val">{item.conversionFactor}</span></td>
                                             <td className="pur-stock-td" data-label="Price"><span className="pur-td-val">{item.purchasePrice}</span></td>
                                             <td className="pur-stock-td" data-label="Total"><span className="pur-td-val">{(Number(item.amount) || 0).toFixed(2)}</span></td>
+                                            <td className="pur-stock-td" data-label="Action">
+                                                <span className="pur-td-val">
+                                                    <button
+                                                        type="button"
+                                                        className="pur-stock-action-btn pur-stock-btn-remove"
+                                                        onClick={() => handleRemoveTempItem(idx)}
+                                                        aria-label={`Remove ${item.productName || 'item'}`}
+                                                    >
+                                                        <i className="fa-solid fa-xmark"></i> Cancel
+                                                    </button>
+                                                </span>
+                                            </td>
                                         </tr>
                                     )) : (
                                         <tr>
-                                            <td colSpan="5" className="pur-stock-td pur-stock-empty-td">
+                                            <td colSpan="6" className="pur-stock-td pur-stock-empty-td">
                                                 <div className="pur-stock-empty-box">
                                                     <i className="fa-regular fa-file-lines"></i>
                                                     <span>No items added</span>

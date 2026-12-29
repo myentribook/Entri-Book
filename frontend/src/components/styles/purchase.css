@@ -1391,3 +1391,20 @@
     color: var(--pur-text-main) !important;
     opacity: 1 !important;
 }
+
+
+/* ========================================= */
+
+.pur-stock-btn-remove {
+  padding: 5px 10px;
+  font-size: 12px;
+  background-color: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+}
+
+.pur-stock-btn-remove:hover {
+  background-color: #dc2626;
+  color: #ffffff;
+}
