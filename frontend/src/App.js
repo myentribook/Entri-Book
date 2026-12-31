@@ -25,7 +25,7 @@ import SearchProduct from './components/layouts/dashboard';
 import Subscription from './components/layouts/subscription';
 import Review from './components/layouts/review';
 import Admin from './components/admin/adminComponent';
-import openingCreditBalance from './components/layouts/openingCreditBalance'
+import OpeningCreditBalance from './components/layouts/openingCreditBalance';
 import io from 'socket.io-client'; // Socket.io import panniyachu
 
 // const SOCKET_URL = 'https://16.171.148.56:8000'; // Ungaloda backend port
@@ -108,7 +108,7 @@ function App() {
             <Route path='/subscription' element={<Subscription />} />
             <Route path='/review' element={<Review />} />
             <Route path='/admin' element={<Admin />} />
-            <Route path='/openingCreditBalance' element={<openingCreditBalance/>}/>
+            <Route path='/openingCreditBalance' element={<OpeningCreditBalance/>}/>
           </Routes>
         </HelmetProvider>
       </div>
