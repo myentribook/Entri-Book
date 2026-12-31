@@ -6,7 +6,7 @@ import { createBill, getBills } from '../../actions/billingActions';
 import { resetBill } from '../../slices/billSlice';
 import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
-import OpeningBalanceModal from './OpeningBalanceModal';
+import openingCreditBalance from './openingCreditBalance';
 import '../styles/billing.css';
 
 export function FloatingField({ label, helperText, hasValue, children, className = '' }) {
@@ -753,7 +753,7 @@ export default function Billing() {
             </div>
           </div>
 
-          <OpeningBalanceModal isOpen={showOpeningModal} onClose={() => setShowOpeningModal(false)} />
+          <openingCreditBalance isOpen={showOpeningModal} onClose={() => setShowOpeningModal(false)} />
 
           {showShareModal && selectedBill && (
             <div
