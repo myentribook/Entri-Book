@@ -20,6 +20,7 @@ export default function Credit() {
     const [toDate, setToDate] = useState('');
     const [sharingBillId, setSharingBillId] = useState(null);
     const [selectedShareBill, setSelectedShareBill] = useState(null);
+    const [selectedDetailsBill, setSelectedDetailsBill] = useState(null);
     const [isMobileView, setIsMobileView] = useState(() =>
         typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
     );
@@ -57,6 +58,7 @@ export default function Credit() {
             setToDate('');
             setSharingBillId(null);
             setSelectedShareBill(null);
+            setSelectedDetailsBill(null);
             const modal = document.getElementById('payModal');
             if (modal) modal.style.display = 'none';
         }
@@ -194,6 +196,26 @@ export default function Credit() {
         });
     };
 
+    const formatDateTimeDisplay = (d) => {
+        if (!d) return '-';
+        const dt = new Date(d);
+        if (Number.isNaN(dt.getTime())) return '-';
+        return dt.toLocaleString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
+    const getInitialPaymentDate = (bill) => {
+        if (Array.isArray(bill?.paymentHistory) && bill.paymentHistory.length > 0 && bill.paymentHistory[0]?.date) {
+            return bill.paymentHistory[0].date;
+        }
+        return bill?.date || bill?.createdAt || new Date();
+    };
+
     const openStatementPopup = () => {
         if (!isLoggedIn) return;
         setStatementCustomerQuery('');
@@ -227,7 +249,7 @@ export default function Credit() {
         const hasValidEnd = endObj && !Number.isNaN(endObj.getTime());
 
         const filteredByDate = creditOnlyBills.filter((b) => {
-            const billDate = b?.createdAt ? new Date(b.createdAt) : new Date();
+            const billDate = getInitialPaymentDate(b) ? new Date(getInitialPaymentDate(b)) : new Date();
             if (Number.isNaN(billDate.getTime())) return false;
             if (hasValidStart && billDate < startObj) return false;
             if (hasValidEnd && billDate > endObj) return false;
@@ -273,7 +295,11 @@ export default function Credit() {
                 _id: b?._id,
                 customerName: custName,
                 invoiceNo: b?.invoiceNo || '-',
-                date: b?.createdAt || new Date(),
+                gstin: b?.gstin || '-',
+                paymentType: b?.paymentType || 'CREDIT',
+                date: getInitialPaymentDate(b),
+                createdAt: b?.createdAt || null,
+                updatedAt: b?.updatedAt || null,
                 grandTotal: billTotal,
                 paidAmount: billPaid,
                 balanceAmount: billDue,
@@ -300,19 +326,32 @@ export default function Credit() {
                 : groupedStatementData
                     .map((cust) => {
                         const rowsHtml = cust.bills
-                            .map(
-                                (bl) => `
+                            .map((bl) => {
+                                const historyItemsHtml = Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0
+                                    ? `<div class="tpl-history-box">
+                                          <div class="tpl-history-title">Payment History:</div>
+                                          ${bl.paymentHistory
+                                              .map(
+                                                  (ph) =>
+                                                      `<div class="tpl-history-line">Date: ${formatDateDisplay(ph?.date)} — Paid: ₹${Number(ph?.amount ?? 0)}</div>`
+                                              )
+                                              .join('')}
+                                       </div>`
+                                    : `<div class="tpl-history-box"><div class="tpl-history-line">Payment History: No payments recorded</div></div>`;
+
+                                return `
                                   <tr>
                                       <td>
                                           <div class="tpl-item-main">${bl.customerName} (${bl.invoiceNo})</div>
-                                          <div class="tpl-item-sub">Date: ${formatDateDisplay(bl.date)} • Status: ${bl.status}</div>
+                                          <div class="tpl-item-sub">Credit Date: ${formatDateDisplay(bl.date)} • GSTIN: ${bl.gstin} • Type: ${bl.paymentType} • Status: ${bl.status}</div>
+                                          ${historyItemsHtml}
                                       </td>
                                       <td class="tpl-num">₹${bl.grandTotal}</td>
                                       <td class="tpl-num">₹${bl.paidAmount}</td>
                                       <td class="tpl-num">₹${bl.balanceAmount}</td>
                                   </tr>
-                              `
-                            )
+                              `;
+                            })
                             .join('');
 
                         return `
@@ -351,7 +390,7 @@ export default function Credit() {
                                       </div>
                                       <div class="tpl-summary-row">
                                           <span class="tpl-summary-label">Total Paid</span>
-                                          <span className="tpl-summary-val">₹${cust.totalPaid}</span>
+                                          <span class="tpl-summary-val">₹${cust.totalPaid}</span>
                                       </div>
                                       <div class="tpl-total-row">
                                           <span class="tpl-total-label">Total Amount Due</span>
@@ -454,6 +493,21 @@ export default function Credit() {
   .tpl-item-sub {
     font-size: 11.5px;
     color: #6b7280;
+  }
+  .tpl-history-box {
+    margin-top: 6px;
+    padding-left: 10px;
+    border-left: 2px solid #cbd5e1;
+    font-size: 11.5px;
+    color: #475569;
+  }
+  .tpl-history-title {
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 2px;
+  }
+  .tpl-history-line {
+    line-height: 1.45;
   }
   .tpl-summary-wrap {
     margin-top: 12px;
@@ -621,12 +675,11 @@ export default function Credit() {
                             <table className="credit-info-table">
                                 <thead>
                                     <tr>
+                                        <th>DATE</th>
                                         <th>CUSTOMER</th>
                                         <th>MOBILE</th>
                                         <th>TOTAL</th>
-                                        <th>PAID</th>
                                         <th>DUE</th>
-                                        <th>STATUS</th>
                                         <th>ACTION</th>
                                     </tr>
                                 </thead>
@@ -635,9 +688,11 @@ export default function Credit() {
                                         filteredBills.map((bill, idx) => {
                                             const isPaid = String(bill?.status || '').toLowerCase() === 'paid';
                                             const isSharingRow = sharingBillId === bill?._id && sharingCreditLoading;
+                                            const firstHistoryDate = bill?.paymentHistory?.[0]?.date;
 
                                             return (
                                                 <tr key={bill?._id || idx} className="credit-row-hover">
+                                                    <td data-label="Date">{formatDateDisplay(firstHistoryDate || bill?.createdAt)}</td>
                                                     <td data-label="Customer" className="credit-name-cell">
                                                         <div className="credit-name-marquee">
                                                             <span className="credit-name-track">
@@ -647,11 +702,30 @@ export default function Credit() {
                                                     </td>
                                                     <td data-label="Contact">{bill?.customerMobile || 'N/A'}</td>
                                                     <td data-label="Total">{bill?.grandTotal ?? 0}</td>
-                                                    <td data-label="Paid">{bill?.paidAmount ?? 0}</td>
                                                     <td data-label="Due">{bill?.balanceAmount ?? 0}</td>
-                                                    <td data-label="Status">{bill?.status || 'N/A'}</td>
                                                     <td data-label="Action">
                                                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                                                            <button
+                                                                type="button"
+                                                                title="Full Details"
+                                                                aria-label="Full Details"
+                                                                onClick={() => setSelectedDetailsBill(bill)}
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    width: '34px',
+                                                                    height: '34px',
+                                                                    borderRadius: '10px',
+                                                                    border: '1px solid #cbd5e1',
+                                                                    backgroundColor: '#f8fafc',
+                                                                    color: '#0f172a',
+                                                                    cursor: 'pointer'
+                                                                }}
+                                                            >
+                                                                <i className="fa-solid fa-eye"></i>
+                                                            </button>
+
                                                             <button
                                                                 type="button"
                                                                 className="credit-pay-button"
@@ -719,7 +793,7 @@ export default function Credit() {
                                         })
                                     ) : (
                                         <tr>
-                                            <td colSpan="7" className="credit-empty-cell">
+                                            <td colSpan="6" className="credit-empty-cell">
                                                 <div className="credit-empty-state">
                                                     <i className="fa-regular fa-file-lines"></i>
                                                     <span>No credit bills found</span>
@@ -731,6 +805,98 @@ export default function Credit() {
                             </table>
                         </div>
                     </div>
+
+                    {selectedDetailsBill && (
+                        <div
+                            className="credit-modal-overlay credit-modal-overlay--open"
+                            style={{ zIndex: 2150 }}
+                            onClick={(e) => {
+                                if (e.target === e.currentTarget) {
+                                    setSelectedDetailsBill(null);
+                                }
+                            }}
+                        >
+                            <div
+                                className="credit-modal-window"
+                                style={{
+                                    width: 'min(580px, 94vw)',
+                                    maxWidth: '580px',
+                                    padding: '24px',
+                                    maxHeight: '85vh',
+                                    overflowY: 'auto'
+                                }}
+                            >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                                    <h2 style={{ margin: 0, fontSize: '20px' }}>Full Credit Details</h2>
+                                    <button
+                                        type="button"
+                                        className="credit-modal-action-btn credit-modal-cancel-btn"
+                                        onClick={() => setSelectedDetailsBill(null)}
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+
+                                <div style={{ display: 'grid', gap: '8px', fontSize: '13.5px', color: '#1e293b' }}>
+                                    <div><strong>ID:</strong> {selectedDetailsBill?._id || '-'}</div>
+                                    <div><strong>Invoice No:</strong> {selectedDetailsBill?.invoiceNo || '-'}</div>
+                                    <div><strong>GSTIN:</strong> {selectedDetailsBill?.gstin || '-'}</div>
+                                    <div><strong>Customer Name:</strong> {selectedDetailsBill?.customerName || 'N/A'}</div>
+                                    <div><strong>Customer Mobile:</strong> {selectedDetailsBill?.customerMobile || 'N/A'}</div>
+                                    <div><strong>Payment Type:</strong> {selectedDetailsBill?.paymentType || 'CREDIT'}</div>
+                                    <div><strong>Sub Total:</strong> ₹{selectedDetailsBill?.subTotal ?? 0}</div>
+                                    <div><strong>CGST:</strong> ₹{selectedDetailsBill?.cgst ?? 0}</div>
+                                    <div><strong>SGST:</strong> ₹{selectedDetailsBill?.sgst ?? 0}</div>
+                                    <div><strong>Total Tax:</strong> ₹{selectedDetailsBill?.totalTax ?? 0}</div>
+                                    <div><strong>Grand Total:</strong> ₹{selectedDetailsBill?.grandTotal ?? 0}</div>
+                                    <div><strong>Paid Amount:</strong> ₹{selectedDetailsBill?.paidAmount ?? 0}</div>
+                                    <div><strong>Balance Amount:</strong> ₹{selectedDetailsBill?.balanceAmount ?? 0}</div>
+                                    <div><strong>Status:</strong> {selectedDetailsBill?.status || 'N/A'}</div>
+                                    <div><strong>Created At:</strong> {formatDateTimeDisplay(selectedDetailsBill?.createdAt)}</div>
+                                    <div><strong>Updated At:</strong> {formatDateTimeDisplay(selectedDetailsBill?.updatedAt)}</div>
+                                </div>
+
+                                <div style={{ marginTop: '16px' }}>
+                                    <h3 style={{ margin: '0 0 8px', fontSize: '15px' }}>Items</h3>
+                                    {Array.isArray(selectedDetailsBill?.items) && selectedDetailsBill.items.length > 0 ? (
+                                        <div style={{ display: 'grid', gap: '6px', fontSize: '13px' }}>
+                                            {selectedDetailsBill.items.map((item, i) => (
+                                                <div key={item?._id || i} style={{ padding: '8px 10px', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                                                    {item?.name || item?.productName || 'Item'} — Qty: {item?.quantity ?? 0} {item?.saleType || ''} — Price: ₹{item?.price ?? 0}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div style={{ fontSize: '13px', color: '#64748b' }}>No items</div>
+                                    )}
+                                </div>
+
+                                <div style={{ marginTop: '16px' }}>
+                                    <h3 style={{ margin: '0 0 8px', fontSize: '15px' }}>Payment History</h3>
+                                    {Array.isArray(selectedDetailsBill?.paymentHistory) && selectedDetailsBill.paymentHistory.length > 0 ? (
+                                        <table className="credit-info-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>DATE</th>
+                                                    <th>AMOUNT</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {selectedDetailsBill.paymentHistory.map((ph, pIdx) => (
+                                                    <tr key={ph?._id || pIdx}>
+                                                        <td>{formatDateTimeDisplay(ph?.date)}</td>
+                                                        <td>₹{ph?.amount ?? 0}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    ) : (
+                                        <div style={{ fontSize: '13px', color: '#64748b' }}>No payment history</div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
                     <div id="payModal" className="credit-modal-overlay" style={{ display: 'none' }}>
                         <div className="credit-modal-window">
