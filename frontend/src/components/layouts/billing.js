@@ -6,7 +6,7 @@ import { createBill, getBills } from '../../actions/billingActions';
 import { resetBill } from '../../slices/billSlice';
 import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
-import openingCreditBalance from './openingCreditBalance';
+import openingCreditBalance from './openingCreditBalance'
 import '../styles/billing.css';
 
 export function FloatingField({ label, helperText, hasValue, children, className = '' }) {
