@@ -6,7 +6,6 @@ import { createBill, getBills } from '../../actions/billingActions';
 import { resetBill } from '../../slices/billSlice';
 import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
-import OpeningCreditBalance from './openingCreditBalance';
 import '../styles/billing.css';
 
 export function FloatingField({ label, helperText, hasValue, children, className = '' }) {
@@ -233,7 +232,6 @@ export default function Billing() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [selectedBill, setSelectedBill] = useState(null);
   const [sharing, setSharing] = useState(false);
-  const [showOpeningModal, setShowOpeningModal] = useState(false);
 
   useEffect(() => {
     dispatch(getProducts());
@@ -474,13 +472,6 @@ export default function Billing() {
                 <p className="bill-mgr-subtitle">Create, manage, and share your customer retail invoices seamlessly.</p>
               </div>
             </div>
-            <button
-              type="button"
-              className="bill-mgr-btn bill-mgr-btn-primary"
-              onClick={() => setShowOpeningModal(true)}
-            >
-              <i className="fa-solid fa-clock-rotate-left"></i> Opening Balance
-            </button>
           </div>
 
           <div className="bill-mgr-card">
@@ -752,11 +743,6 @@ export default function Billing() {
               </table>
             </div>
           </div>
-
-          <OpeningCreditBalance
-            isOpen={showOpeningModal}
-            onClose={() => setShowOpeningModal(false)}
-          />
 
           {showShareModal && selectedBill && (
             <div

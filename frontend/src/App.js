@@ -58,7 +58,7 @@ function SocketManager() {
       console.log('User Socket Connected Successfully:', socket.id);
     };
 
-    const handleConnectError = () => {};
+    const handleConnectError = () => { };
 
     socket.on('connect', handleConnect);
     socket.on('connect_error', handleConnectError);
@@ -143,8 +143,13 @@ function App() {
 
             <Route
               path="/openingCreditBalance"
-              element={<OpeningCreditBalance />}
+              element={
+                <ProtectedRoute>
+                  <OpeningCreditBalance />
+                </ProtectedRoute>
+              }
             />
+
           </Routes>
         </HelmetProvider>
       </div>
