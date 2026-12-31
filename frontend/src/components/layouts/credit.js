@@ -36,6 +36,8 @@ export default function Credit() {
         user?.gstin || user?.GSTIN || user?.gstNumber || 'N/A';
     const loggedUserMobile =
         user?.mobile || user?.phone || user?.contact || user?.customerMobile || 'N/A';
+    const loggedUserCity =
+        user?.city || user?.district || user?.location || 'Tamil Nadu, India';
 
     useEffect(() => {
         if (typeof window === 'undefined') return undefined;
@@ -321,115 +323,118 @@ export default function Credit() {
     const buildStatementTemplateHtml = () => {
         const statementDateStr = formatLongDate(new Date());
         const refNoStr = `STMT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+        const periodStr =
+            fromDate || toDate
+                ? `${fromDate ? formatDateDisplay(fromDate) : 'Start'} to ${toDate ? formatDateDisplay(toDate) : statementDateStr}`
+                : `As of ${statementDateStr}`;
 
         const customersHtml =
             groupedStatementData.length === 0
                 ? `<div class="tpl-empty">No data</div>`
                 : groupedStatementData
                     .map((cust) => {
-                        const rowsHtml = cust.bills
+                        let runningBalance = 0;
+                        const ledgerRowsHtml = cust.bills
                             .map((bl) => {
-                                const historyItemsHtml = Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0
-                                    ? `<div class="tpl-history-wrap">
-                                          <div class="tpl-history-label">Payment History</div>
-                                          <table class="tpl-history-table">
-                                              <thead>
-                                                  <tr>
-                                                      <th class="tpl-left">Date</th>
-                                                      <th class="tpl-num">Amount</th>
-                                                  </tr>
-                                              </thead>
-                                              <tbody>
-                                                  ${bl.paymentHistory
-                                                      .map(
-                                                          (ph) =>
-                                                              `<tr>
-                                                                  <td class="tpl-left">${formatDateDisplay(ph?.date)}</td>
-                                                                  <td class="tpl-num">₹${Number(ph?.amount ?? 0)}</td>
-                                                              </tr>`
-                                                      )
-                                                      .join('')}
-                                              </tbody>
-                                          </table>
-                                       </div>`
-                                    : `<div class="tpl-history-note">No payments recorded yet</div>`;
+                                runningBalance = Number((runningBalance + Number(bl.grandTotal || 0)).toFixed(2));
+                                const invoiceRow = `
+                                    <tr class="tpl-row-alt">
+                                        <td class="tpl-date">${formatDateDisplay(bl.date)}</td>
+                                        <td class="tpl-tx">Invoice</td>
+                                        <td class="tpl-details">
+                                            <div><strong>${bl.invoiceNo}</strong> • ${bl.paymentType} • ${bl.status}</div>
+                                            <div class="tpl-sub">GSTIN: ${bl.gstin}</div>
+                                        </td>
+                                        <td class="tpl-num">₹${bl.grandTotal}</td>
+                                        <td class="tpl-num"></td>
+                                        <td class="tpl-num">₹${runningBalance}</td>
+                                    </tr>
+                                `;
 
-                                const statusLower = String(bl.status || '').toLowerCase();
-                                const badgeClass =
-                                    statusLower === 'paid'
-                                        ? 'tpl-badge-paid'
-                                        : statusLower === 'partial'
-                                            ? 'tpl-badge-partial'
-                                            : 'tpl-badge-pending';
+                                const paymentRows =
+                                    Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0
+                                        ? bl.paymentHistory
+                                            .map((ph) => {
+                                                const amt = Number(ph?.amount ?? 0);
+                                                runningBalance = Number((runningBalance - amt).toFixed(2));
+                                                return `
+                                                    <tr>
+                                                        <td class="tpl-date">${formatDateDisplay(ph?.date)}</td>
+                                                        <td class="tpl-tx">Payment Received</td>
+                                                        <td class="tpl-details">Payment for ${bl.invoiceNo}</td>
+                                                        <td class="tpl-num"></td>
+                                                        <td class="tpl-num">₹${amt}</td>
+                                                        <td class="tpl-num">₹${runningBalance}</td>
+                                                    </tr>
+                                                `;
+                                            })
+                                            .join('')
+                                        : '';
 
-                                return `
-                                  <tr>
-                                      <td>
-                                          <div class="tpl-item-header">
-                                              <span class="tpl-item-main">${bl.customerName}</span>
-                                              <span class="tpl-inv-tag">${bl.invoiceNo}</span>
-                                              <span class="tpl-badge ${badgeClass}">${bl.status}</span>
-                                          </div>
-                                          <div class="tpl-item-sub">
-                                              Date: ${formatDateDisplay(bl.date)} &nbsp;•&nbsp; GSTIN: ${bl.gstin} &nbsp;•&nbsp; Type: ${bl.paymentType}
-                                          </div>
-                                          ${historyItemsHtml}
-                                      </td>
-                                      <td class="tpl-num tpl-amt">₹${bl.grandTotal}</td>
-                                      <td class="tpl-num tpl-amt tpl-paid">₹${bl.paidAmount}</td>
-                                      <td class="tpl-num tpl-amt tpl-due">₹${bl.balanceAmount}</td>
-                                  </tr>
-                              `;
+                                return `${invoiceRow}${paymentRows}`;
                             })
                             .join('');
 
                         return `
-                              <section class="tpl-customer-block">
-                                  <div class="tpl-parties-card">
-                                      <div class="tpl-party-col">
-                                          <div class="tpl-party-caption">Billed To</div>
-                                          <div class="tpl-party-title">${cust.customerName}</div>
-                                          <div class="tpl-party-line">Mobile: ${cust.customerMobile}</div>
-                                          <div class="tpl-party-line">Credit Bills: ${cust.bills.length}</div>
-                                      </div>
-                                      <div class="tpl-party-col tpl-right">
-                                          <div class="tpl-party-caption">Statement From</div>
-                                          <div class="tpl-party-title">${loggedUserName}</div>
-                                          <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
-                                          <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
-                                      </div>
-                                  </div>
+                            <section class="tpl-customer-block">
+                                <div class="tpl-info-grid">
+                                    <div class="tpl-to-col">
+                                        <div class="tpl-to-label">To</div>
+                                        <div class="tpl-cust-name">${cust.customerName}</div>
+                                        <div class="tpl-muted">Mobile: ${cust.customerMobile}</div>
+                                        <div class="tpl-muted">Credit Bills: ${cust.bills.length}</div>
+                                    </div>
+                                    <div class="tpl-summary-col">
+                                        <table class="tpl-summary-table">
+                                            <thead>
+                                                <tr>
+                                                    <th colspan="2">Account Summary</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Opening Balance</td>
+                                                    <td class="tpl-num">₹0</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Invoiced Amount</td>
+                                                    <td class="tpl-num">₹${cust.totalAmount}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Amount Paid</td>
+                                                    <td class="tpl-num">₹${cust.totalPaid}</td>
+                                                </tr>
+                                                <tr class="tpl-summary-due-row">
+                                                    <td>Balance Due</td>
+                                                    <td class="tpl-num">₹${cust.totalDue}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
 
-                                  <table class="tpl-table">
-                                      <thead>
-                                          <tr>
-                                              <th class="tpl-left">Description & Ledger</th>
-                                              <th class="tpl-num">Total</th>
-                                              <th class="tpl-num">Paid</th>
-                                              <th class="tpl-num">Due</th>
-                                          </tr>
-                                      </thead>
-                                      <tbody>
-                                          ${rowsHtml}
-                                      </tbody>
-                                  </table>
+                                <table class="tpl-ledger-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Transactions</th>
+                                            <th>Details</th>
+                                            <th class="tpl-num">Amount</th>
+                                            <th class="tpl-num">Payments</th>
+                                            <th class="tpl-num">Balance</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${ledgerRowsHtml}
+                                    </tbody>
+                                </table>
 
-                                  <div class="tpl-summary-box">
-                                      <div class="tpl-summary-row">
-                                          <span>Total Billed</span>
-                                          <strong>₹${cust.totalAmount}</strong>
-                                      </div>
-                                      <div class="tpl-summary-row">
-                                          <span>Total Paid</span>
-                                          <strong class="tpl-paid">₹${cust.totalPaid}</strong>
-                                      </div>
-                                      <div class="tpl-total-row">
-                                          <span>Balance Due</span>
-                                          <strong class="tpl-due">₹${cust.totalDue}</strong>
-                                      </div>
-                                  </div>
-                              </section>
-                          `;
+                                <div class="tpl-footer-balance">
+                                    <span>Balance Due</span>
+                                    <strong>₹${cust.totalDue}</strong>
+                                </div>
+                            </section>
+                        `;
                     })
                     .join('');
 
@@ -442,9 +447,9 @@ export default function Credit() {
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 36px 24px;
-    background: #f1f5f9;
-    color: #0f172a;
+    padding: 28px 18px;
+    background: #e9f1f8;
+    color: #1f2937;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -453,228 +458,159 @@ export default function Credit() {
     max-width: 820px;
     margin: 0 auto;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 36px 40px;
+    padding: 44px 48px 52px 48px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
   }
-  .tpl-top-bar {
+  .tpl-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
-    padding-bottom: 20px;
-    border-bottom: 2px solid #062c54;
-    margin-bottom: 24px;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .tpl-brand-block {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #4b5563;
+  }
+  .tpl-brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 2px;
+  }
+  .tpl-title-block {
+    text-align: right;
   }
   .tpl-doc-title {
-    font-size: 32px;
+    margin: 0 0 6px 0;
+    font-size: 23px;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #062c54;
-    margin: 0;
-    line-height: 1.1;
+    color: #111827;
+    letter-spacing: -0.01em;
   }
-  .tpl-meta-col {
-    text-align: right;
+  .tpl-period {
     font-size: 12px;
-    color: #475569;
-    line-height: 1.6;
+    color: #374151;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #374151;
   }
-  .tpl-meta-col strong {
-    color: #0f172a;
+  .tpl-ref {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 5px;
   }
-  .tpl-customer-block {
-    margin-bottom: 28px;
-  }
-  .tpl-parties-card {
+  .tpl-info-grid {
     display: flex;
     justify-content: space-between;
-    gap: 24px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 14px 18px;
-    margin-bottom: 20px;
+    align-items: flex-start;
+    gap: 32px;
+    margin-bottom: 28px;
+  }
+  .tpl-to-col {
     font-size: 12.5px;
     line-height: 1.55;
   }
-  .tpl-party-caption {
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: #64748b;
-    margin-bottom: 3px;
+  .tpl-to-label {
+    color: #6b7280;
+    margin-bottom: 4px;
   }
-  .tpl-party-title {
-    font-size: 14px;
+  .tpl-cust-name {
     font-weight: 700;
-    color: #0f172a;
+    color: #111827;
+    font-size: 13.5px;
   }
-  .tpl-party-line {
-    color: #475569;
+  .tpl-muted {
+    color: #4b5563;
     font-size: 12px;
   }
-  .tpl-right {
-    text-align: right;
+  .tpl-summary-col {
+    width: 320px;
+    flex-shrink: 0;
   }
-  .tpl-table {
+  .tpl-summary-table {
     width: 100%;
     border-collapse: collapse;
-    border: 1px solid #cbd5e1;
+    font-size: 12px;
   }
-  .tpl-table thead th {
-    font-size: 11px;
+  .tpl-summary-table th {
+    text-align: left;
+    background: #e5e7eb;
+    color: #1f2937;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    padding: 8px 12px;
+  }
+  .tpl-summary-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+  }
+  .tpl-summary-due-row td {
+    font-weight: 700;
+    color: #111827;
+    border-top: 1px solid #374151;
+    border-bottom: 1px solid #374151;
+  }
+  .tpl-ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .tpl-ledger-table thead th {
+    background: #3f3f46;
     color: #ffffff;
-    background: #062c54;
-    padding: 10px 12px;
-  }
-  .tpl-table tbody td {
-    padding: 14px 12px;
-    border-bottom: 1px solid #e2e8f0;
-    vertical-align: top;
-    font-size: 12.5px;
-  }
-  .tpl-left {
+    font-weight: 600;
+    padding: 9px 10px;
     text-align: left;
   }
-  .tpl-num {
-    text-align: right;
+  .tpl-ledger-table tbody td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: top;
+    color: #1f2937;
+  }
+  .tpl-row-alt {
+    background: #f9fafb;
+  }
+  .tpl-date {
     white-space: nowrap;
-    width: 108px;
+    color: #374151;
   }
-  .tpl-amt {
-    font-weight: 600;
-    color: #0f172a;
+  .tpl-tx {
+    color: #374151;
+    white-space: nowrap;
   }
-  .tpl-paid {
-    color: #15803d;
+  .tpl-details {
+    color: #1f2937;
   }
-  .tpl-due {
-    color: #b91c1c;
-  }
-  .tpl-item-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  .tpl-item-main {
-    font-weight: 700;
-    font-size: 13px;
-    color: #0f172a;
-  }
-  .tpl-inv-tag {
+  .tpl-sub {
     font-size: 11px;
-    font-weight: 600;
-    color: #475569;
-    background: #f1f5f9;
-    padding: 2px 7px;
-    border-radius: 4px;
+    color: #6b7280;
+    margin-top: 2px;
   }
-  .tpl-badge {
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 4px;
-    text-transform: uppercase;
+  .tpl-num {
+    text-align: right !important;
+    white-space: nowrap;
   }
-  .tpl-badge-paid {
-    background: #dcfce7;
-    color: #15803d;
-  }
-  .tpl-badge-partial {
-    background: #fef3c7;
-    color: #b45309;
-  }
-  .tpl-badge-pending {
-    background: #fee2e2;
-    color: #b91c1c;
-  }
-  .tpl-item-sub {
-    font-size: 11.5px;
-    color: #64748b;
-  }
-  .tpl-history-wrap {
-    margin-top: 10px;
-    max-width: 380px;
-  }
-  .tpl-history-label {
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: #475569;
-    margin-bottom: 4px;
-  }
-  .tpl-history-table {
-    width: 100%;
-    border-collapse: collapse;
-    border: 1px solid #e2e8f0;
-  }
-  .tpl-history-table th {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: #475569;
-    background: #f8fafc;
-    padding: 5px 8px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-  .tpl-history-table td {
-    font-size: 11.5px;
-    color: #1e293b;
-    padding: 5px 8px;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  .tpl-history-table tr:last-child td {
-    border-bottom: none;
-  }
-  .tpl-history-note {
-    margin-top: 8px;
-    font-size: 11.5px;
-    color: #64748b;
-    font-style: italic;
-  }
-  .tpl-summary-box {
-    margin-left: auto;
-    width: 320px;
-    margin-top: 14px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #f8fafc;
-  }
-  .tpl-summary-row {
+  .tpl-footer-balance {
     display: flex;
-    justify-content: space-between;
-    padding: 9px 14px;
-    font-size: 12.5px;
-    color: #475569;
-    border-bottom: 1px solid #e2e8f0;
+    justify-content: flex-end;
+    gap: 54px;
+    padding: 16px 10px 12px 10px;
+    border-bottom: 1px solid #9ca3af;
+    margin-top: 18px;
+    font-size: 13px;
+    color: #111827;
   }
-  .tpl-total-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 14px;
-    background: #ffffff;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #0f172a;
-  }
-  .tpl-total-row strong {
-    font-size: 18px;
+  .tpl-customer-block {
+    margin-bottom: 36px;
   }
   .tpl-empty {
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 28px 12px;
+    padding: 36px 16px;
     text-align: center;
+    border: 1px solid #e5e7eb;
+    color: #6b7280;
     font-size: 13px;
-    color: #64748b;
   }
   @media print {
     body {
@@ -682,9 +618,8 @@ export default function Credit() {
       background: #ffffff;
     }
     .tpl-sheet {
-      border: none;
-      border-radius: 0;
-      padding: 12px 16px;
+      box-shadow: none;
+      padding: 20px 24px;
       max-width: 100%;
     }
   }
@@ -692,11 +627,17 @@ export default function Credit() {
 </head>
 <body>
   <div class="tpl-sheet">
-    <div class="tpl-top-bar">
-      <h1 class="tpl-doc-title">Statement</h1>
-      <div class="tpl-meta-col">
-        <div>Ref: <strong>${refNoStr}</strong></div>
-        <div>Date: <strong>${statementDateStr}</strong></div>
+    <div class="tpl-header">
+      <div class="tpl-brand-block">
+        <div class="tpl-brand-name">${loggedUserName}</div>
+        <div>${loggedUserCity}</div>
+        <div>Mobile: ${loggedUserMobile}</div>
+        <div>GSTIN: ${loggedUserGst}</div>
+      </div>
+      <div class="tpl-title-block">
+        <h1 class="tpl-doc-title">Statement of Accounts</h1>
+        <div class="tpl-period">${periodStr}</div>
+        <div class="tpl-ref">No. ${refNoStr}</div>
       </div>
     </div>
     ${customersHtml}
@@ -1073,7 +1014,7 @@ export default function Credit() {
                     {selectedShareBill && (
                         <div
                             className="credit-modal-overlay credit-modal-overlay--open"
-                            style={{ zIndex: 2100 }}
+                            style={{ zIndex: 2200 }}
                             onClick={(e) => {
                                 if (e.target === e.currentTarget) {
                                     closeSharePreview();
@@ -1083,6 +1024,8 @@ export default function Credit() {
                             <div
                                 className="credit-modal-window"
                                 style={{
+                                    position: 'relative',
+                                    zIndex: 2201,
                                     width: 'min(520px, 94vw)',
                                     maxWidth: '520px',
                                     padding: '24px',
