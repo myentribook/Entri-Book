@@ -333,47 +333,37 @@ export default function Credit() {
                 ? `<div class="tpl-empty">No data</div>`
                 : groupedStatementData
                     .map((cust) => {
-                        let runningBalance = 0;
-                        const ledgerRowsHtml = cust.bills
-                            .map((bl) => {
-                                runningBalance = Number((runningBalance + Number(bl.grandTotal || 0)).toFixed(2));
-                                const invoiceRow = `
-                                    <tr class="tpl-row-alt">
-                                        <td class="tpl-date">${formatDateDisplay(bl.date)}</td>
-                                        <td class="tpl-tx">Invoice</td>
-                                        <td class="tpl-details">
-                                            <div><strong>${bl.invoiceNo}</strong> • ${bl.paymentType} • ${bl.status}</div>
-                                            <div class="tpl-sub">GSTIN: ${bl.gstin}</div>
-                                        </td>
-                                        <td class="tpl-num">₹${bl.grandTotal}</td>
-                                        <td class="tpl-num"></td>
-                                        <td class="tpl-num">₹${runningBalance}</td>
-                                    </tr>
-                                `;
+                        const historyEntries = [];
+                        cust.bills.forEach((bl) => {
+                            if (Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0) {
+                                bl.paymentHistory.forEach((ph) => {
+                                    historyEntries.push({
+                                        date: ph?.date,
+                                        invoiceNo: bl.invoiceNo,
+                                        amount: Number(ph?.amount ?? 0)
+                                    });
+                                });
+                            }
+                        });
 
-                                const paymentRows =
-                                    Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0
-                                        ? bl.paymentHistory
-                                            .map((ph) => {
-                                                const amt = Number(ph?.amount ?? 0);
-                                                runningBalance = Number((runningBalance - amt).toFixed(2));
-                                                return `
-                                                    <tr>
-                                                        <td class="tpl-date">${formatDateDisplay(ph?.date)}</td>
-                                                        <td class="tpl-tx">Payment Received</td>
-                                                        <td class="tpl-details">Payment for ${bl.invoiceNo}</td>
-                                                        <td class="tpl-num"></td>
-                                                        <td class="tpl-num">₹${amt}</td>
-                                                        <td class="tpl-num">₹${runningBalance}</td>
-                                                    </tr>
-                                                `;
-                                            })
-                                            .join('')
-                                        : '';
-
-                                return `${invoiceRow}${paymentRows}`;
-                            })
-                            .join('');
+                        let runningPaid = 0;
+                        const ledgerRowsHtml =
+                            historyEntries.length > 0
+                                ? historyEntries
+                                    .map((entry, idx) => {
+                                        runningPaid = Number((runningPaid + entry.amount).toFixed(2));
+                                        return `
+                                            <tr class="${idx % 2 === 0 ? 'tpl-row-alt' : ''}">
+                                                <td class="tpl-date">${formatDateDisplay(entry.date)}</td>
+                                                <td class="tpl-tx">Payment Received</td>
+                                                <td class="tpl-details">Payment for ${entry.invoiceNo}</td>
+                                                <td class="tpl-num">₹${entry.amount}</td>
+                                                <td class="tpl-num">₹${runningPaid}</td>
+                                            </tr>
+                                        `;
+                                    })
+                                    .join('')
+                                : `<tr><td colspan="5" class="tpl-empty-row">No payment history</td></tr>`;
 
                         return `
                             <section class="tpl-customer-block">
@@ -393,19 +383,15 @@ export default function Credit() {
                                             </thead>
                                             <tbody>
                                                 <tr>
-                                                    <td>Opening Balance</td>
-                                                    <td class="tpl-num">₹0</td>
-                                                </tr>
-                                                <tr>
                                                     <td>Invoiced Amount</td>
                                                     <td class="tpl-num">₹${cust.totalAmount}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td>Amount Paid</td>
+                                                    <td>Paid Amount</td>
                                                     <td class="tpl-num">₹${cust.totalPaid}</td>
                                                 </tr>
                                                 <tr class="tpl-summary-due-row">
-                                                    <td>Balance Due</td>
+                                                    <td>Balance Amount</td>
                                                     <td class="tpl-num">₹${cust.totalDue}</td>
                                                 </tr>
                                             </tbody>
@@ -420,7 +406,6 @@ export default function Credit() {
                                             <th>Transactions</th>
                                             <th>Details</th>
                                             <th class="tpl-num">Amount</th>
-                                            <th class="tpl-num">Payments</th>
                                             <th class="tpl-num">Balance</th>
                                         </tr>
                                     </thead>
@@ -583,10 +568,10 @@ export default function Credit() {
   .tpl-details {
     color: #1f2937;
   }
-  .tpl-sub {
-    font-size: 11px;
+  .tpl-empty-row {
+    text-align: center;
     color: #6b7280;
-    margin-top: 2px;
+    padding: 18px 10px !important;
   }
   .tpl-num {
     text-align: right !important;
