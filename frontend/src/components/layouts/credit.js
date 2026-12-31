@@ -22,6 +22,7 @@ export default function Credit() {
     const [selectedShareBill, setSelectedShareBill] = useState(null);
     const [selectedDetailsBill, setSelectedDetailsBill] = useState(null);
     const [detailsTab, setDetailsTab] = useState('details');
+    const [productLookupMap, setProductLookupMap] = useState({});
     const [isMobileView, setIsMobileView] = useState(() =>
         typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
     );
@@ -67,6 +68,94 @@ export default function Credit() {
             if (modal) modal.style.display = 'none';
         }
     }, [dispatch, isLoggedIn]);
+
+    const extractProductId = (item) => {
+        const raw =
+            item?.productId ??
+            item?.product?._id ??
+            item?.product?.id ??
+            item?.product ??
+            null;
+        if (!raw) return '';
+        if (typeof raw === 'object') {
+            return String(raw._id || raw.id || '').trim();
+        }
+        return String(raw).trim();
+    };
+
+    const resolveProductNameFromDb = (item) => {
+        const directName =
+            item?.productName ||
+            item?.product?.name ||
+            item?.product?.title ||
+            item?.name ||
+            '';
+        const prodId = extractProductId(item);
+        const mappedName = prodId ? productLookupMap[prodId] : '';
+        return String(mappedName || directName || '').trim();
+    };
+
+    useEffect(() => {
+        if (!isLoggedIn || !Array.isArray(Credit) || Credit.length === 0) return;
+
+        const idsToFetch = new Set();
+        Credit.forEach((bill) => {
+            if (!Array.isArray(bill?.items)) return;
+            bill.items.forEach((item) => {
+                const pid = extractProductId(item);
+                const inlineName =
+                    item?.productName ||
+                    item?.product?.name ||
+                    item?.product?.title ||
+                    item?.name ||
+                    '';
+                if (pid && !inlineName && !productLookupMap[pid]) {
+                    idsToFetch.add(pid);
+                }
+            });
+        });
+
+        if (idsToFetch.size === 0) return;
+
+        let cancelled = false;
+        const fetchProducts = async () => {
+            const entries = await Promise.all(
+                Array.from(idsToFetch).map(async (pid) => {
+                    const endpoints = [
+                        `/api/v1/product/${pid}`,
+                        `/api/v1/products/${pid}`
+                    ];
+                    for (const url of endpoints) {
+                        try {
+                            const res = await fetch(url, { credentials: 'include' });
+                            if (!res.ok) continue;
+                            const data = await res.json();
+                            const prod = data?.product || data?.data || data;
+                            const name = prod?.name || prod?.productName || prod?.title || '';
+                            if (name) return [pid, String(name).trim()];
+                        } catch (_) {
+                            // Ignore individual lookup failure
+                        }
+                    }
+                    return [pid, ''];
+                })
+            );
+
+            if (cancelled) return;
+            setProductLookupMap((prev) => {
+                const next = { ...prev };
+                entries.forEach(([pid, name]) => {
+                    if (pid && name) next[pid] = name;
+                });
+                return next;
+            });
+        };
+
+        fetchProducts();
+        return () => {
+            cancelled = true;
+        };
+    }, [Credit, isLoggedIn, productLookupMap]);
 
     const openModal = (id, name, balance) => {
         if (!isLoggedIn) return;
@@ -134,7 +223,9 @@ export default function Credit() {
         try {
             await dispatch(
                 shareCreditBill(bill._id, {
-                    customerMobile: bill?.customerMobile
+                    customerMobile: bill?.customerMobile,
+                    dateOfBill: getInitialPaymentDate(bill),
+                    itemsSummary: getCreditBillPreviewItems(bill)
                 })
             );
 
@@ -164,11 +255,27 @@ export default function Credit() {
             const quantity = Number(item?.quantity ?? 1);
             const unit = String(item?.saleType || 'unit');
             const price = Number(item?.price ?? 0);
+            const prodName = resolveProductNameFromDb(item);
+            const label = prodName ? `${prodName} - ` : '';
 
-            return `${formatTemplateNumber(quantity)} ${unit} × ${formatTemplateNumber(price)}`;
+            return `${label}${formatTemplateNumber(quantity)} ${unit} × ${formatTemplateNumber(price)}`;
         }).join(', ');
 
         return (rawText.length > 250 ? `${rawText.slice(0, 247)}...` : rawText).replace(/[\r\n]+/g, ' ');
+    };
+
+    const getDetailsProductSummary = (bill) => {
+        if (!Array.isArray(bill?.items) || bill.items.length === 0) {
+            return 'No data';
+        }
+        const parts = bill.items.map((item) => {
+            const name = resolveProductNameFromDb(item);
+            const qty = item?.quantity ?? 0;
+            if (!name) return null;
+            return `${name} (Qty: ${qty})`;
+        }).filter(Boolean);
+
+        return parts.length > 0 ? parts.join(', ') : 'No data';
     };
 
     // Payment status for template {{7}}
@@ -308,6 +415,7 @@ export default function Credit() {
                 paidAmount: billPaid,
                 balanceAmount: billDue,
                 status: b?.status || 'PENDING',
+                items: Array.isArray(b?.items) ? b.items : [],
                 paymentHistory: Array.isArray(b?.paymentHistory) ? b.paymentHistory : []
             });
         });
@@ -333,36 +441,78 @@ export default function Credit() {
                 ? `<div class="tpl-empty">No data</div>`
                 : groupedStatementData
                     .map((cust) => {
-                        const historyEntries = [];
-                        cust.bills.forEach((bl) => {
-                            if (Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0) {
-                                bl.paymentHistory.forEach((ph) => {
-                                    historyEntries.push({
-                                        date: ph?.date,
-                                        invoiceNo: bl.invoiceNo,
-                                        amount: Number(ph?.amount ?? 0)
-                                    });
-                                });
-                            }
-                        });
+                        const individualBillsHtml = cust.bills
+                            .map((bl, bIdx) => {
+                                const productRows =
+                                    Array.isArray(bl.items) && bl.items.length > 0
+                                        ? bl.items
+                                            .map((item) => {
+                                                const pName = resolveProductNameFromDb(item);
+                                                const qty = item?.quantity ?? 0;
+                                                const price = item?.price ?? 0;
+                                                if (!pName && !qty) {
+                                                    return `<tr><td colspan="3" class="tpl-empty-row">no data</td></tr>`;
+                                                }
+                                                return `
+                                                    <tr>
+                                                        <td>${pName || 'no data'}</td>
+                                                        <td class="tpl-num">${qty}</td>
+                                                        <td class="tpl-num">₹${price}</td>
+                                                    </tr>
+                                                `;
+                                            })
+                                            .join('')
+                                        : `<tr><td colspan="3" class="tpl-empty-row">no data</td></tr>`;
 
-                        let runningPaid = 0;
-                        const ledgerRowsHtml =
-                            historyEntries.length > 0
-                                ? historyEntries
-                                    .map((entry, idx) => {
-                                        runningPaid = Number((runningPaid + entry.amount).toFixed(2));
-                                        return `
-                                            <tr class="${idx % 2 === 0 ? 'tpl-row-alt' : ''}">
-                                                <td class="tpl-date">${formatDateDisplay(entry.date)}</td>
-                                                <td class="tpl-tx">Payment Received</td>
-                                                <td class="tpl-details">Payment for ${entry.invoiceNo}</td>
-                                                <td class="tpl-num">₹${entry.amount}</td>
-                                            </tr>
-                                        `;
-                                    })
-                                    .join('')
-                                : `<tr><td colspan="5" class="tpl-empty-row">No payment history</td></tr>`;
+                                const historyRows =
+                                    Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0
+                                        ? bl.paymentHistory
+                                            .map((ph, pIdx) => `
+                                                <tr class="${pIdx % 2 === 0 ? 'tpl-row-alt' : ''}">
+                                                    <td class="tpl-date">${formatDateDisplay(ph?.date)}</td>
+                                                    <td class="tpl-tx">Payment Received</td>
+                                                    <td class="tpl-details">Payment for ${bl.invoiceNo}</td>
+                                                    <td class="tpl-num">₹${Number(ph?.amount ?? 0)}</td>
+                                                </tr>
+                                            `)
+                                            .join('')
+                                        : `<tr><td colspan="4" class="tpl-empty-row">No payment history</td></tr>`;
+
+                                return `
+                                    <div class="tpl-bill-card">
+                                        <div class="tpl-bill-head">
+                                            <div><strong>Bill #${bIdx + 1}</strong> (${bl.invoiceNo}) — Date: ${formatDateDisplay(bl.date)}</div>
+                                            <div>Total: <strong>₹${bl.grandTotal}</strong> | Paid: <strong>₹${bl.paidAmount}</strong> | Balance: <strong>₹${bl.balanceAmount}</strong></div>
+                                        </div>
+                                        <table class="tpl-ledger-table" style="margin-bottom: 10px;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Product</th>
+                                                    <th class="tpl-num">Quantity</th>
+                                                    <th class="tpl-num">Price</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${productRows}
+                                            </tbody>
+                                        </table>
+                                        <table class="tpl-ledger-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Transactions</th>
+                                                    <th>Details</th>
+                                                    <th class="tpl-num">Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${historyRows}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                `;
+                            })
+                            .join('');
 
                         return `
                             <section class="tpl-customer-block">
@@ -398,19 +548,7 @@ export default function Credit() {
                                     </div>
                                 </div>
 
-                                <table class="tpl-ledger-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Date</th>
-                                            <th>Transactions</th>
-                                            <th>Details</th>
-                                            <th class="tpl-num">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        ${ledgerRowsHtml}
-                                    </tbody>
-                                </table>
+                                ${individualBillsHtml}
 
                                 <div class="tpl-footer-balance">
                                     <span>Balance Due</span>
@@ -533,6 +671,23 @@ export default function Credit() {
     color: #111827;
     border-top: 1px solid #374151;
     border-bottom: 1px solid #374151;
+  }
+  .tpl-bill-card {
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 16px;
+    page-break-inside: avoid;
+  }
+  .tpl-bill-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
   }
   .tpl-ledger-table {
     width: 100%;
@@ -847,6 +1002,10 @@ export default function Credit() {
                                                         <td>{selectedDetailsBill?.paymentType || 'CREDIT'}</td>
                                                     </tr>
                                                     <tr>
+                                                        <th>Product & Qty</th>
+                                                        <td>{getDetailsProductSummary(selectedDetailsBill)}</td>
+                                                    </tr>
+                                                    <tr>
                                                         <th>Grand Total</th>
                                                         <td>₹{selectedDetailsBill?.grandTotal ?? 0}</td>
                                                     </tr>
@@ -1106,7 +1265,7 @@ export default function Credit() {
                                             <span>Date of Bill</span>
 
                                             <strong>
-                                                {formatLongDate(selectedShareBill.createdAt)}
+                                                {formatLongDate(getInitialPaymentDate(selectedShareBill))}
                                             </strong>
                                         </div>
 
