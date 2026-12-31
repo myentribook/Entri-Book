@@ -405,19 +405,16 @@ body {
 }
 
 .credit-details-actions-footer {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 20px;
-}
-
-.credit-details-actions-footer > div,
-.credit-details-actions-footer {
     width: 100%;
 }
 
-.credit-details-actions-footer > button:nth-child(n+2) {
+.credit-details-actions-footer > button {
     width: 100%;
+    min-height: 42px;
     justify-content: center;
 }
 

@@ -330,13 +330,13 @@ export default function Credit() {
                         const rowsHtml = cust.bills
                             .map((bl) => {
                                 const historyItemsHtml = Array.isArray(bl.paymentHistory) && bl.paymentHistory.length > 0
-                                    ? `<div class="tpl-history-box">
-                                          <div class="tpl-history-title">Payment History</div>
+                                    ? `<div class="tpl-history-wrap">
+                                          <div class="tpl-history-label">Payment History</div>
                                           <table class="tpl-history-table">
                                               <thead>
                                                   <tr>
                                                       <th class="tpl-left">Date</th>
-                                                      <th class="tpl-num">Amount Paid</th>
+                                                      <th class="tpl-num">Amount</th>
                                                   </tr>
                                               </thead>
                                               <tbody>
@@ -352,18 +352,32 @@ export default function Credit() {
                                               </tbody>
                                           </table>
                                        </div>`
-                                    : `<div class="tpl-history-box"><div class="tpl-history-line">Payment History: No payments recorded</div></div>`;
+                                    : `<div class="tpl-history-note">No payments recorded yet</div>`;
+
+                                const statusLower = String(bl.status || '').toLowerCase();
+                                const badgeClass =
+                                    statusLower === 'paid'
+                                        ? 'tpl-badge-paid'
+                                        : statusLower === 'partial'
+                                            ? 'tpl-badge-partial'
+                                            : 'tpl-badge-pending';
 
                                 return `
                                   <tr>
                                       <td>
-                                          <div class="tpl-item-main">${bl.customerName} (${bl.invoiceNo})</div>
-                                          <div class="tpl-item-sub">Credit Date: ${formatDateDisplay(bl.date)} • GSTIN: ${bl.gstin} • Type: ${bl.paymentType} • Status: ${bl.status}</div>
+                                          <div class="tpl-item-header">
+                                              <span class="tpl-item-main">${bl.customerName}</span>
+                                              <span class="tpl-inv-tag">${bl.invoiceNo}</span>
+                                              <span class="tpl-badge ${badgeClass}">${bl.status}</span>
+                                          </div>
+                                          <div class="tpl-item-sub">
+                                              Date: ${formatDateDisplay(bl.date)} &nbsp;•&nbsp; GSTIN: ${bl.gstin} &nbsp;•&nbsp; Type: ${bl.paymentType}
+                                          </div>
                                           ${historyItemsHtml}
                                       </td>
-                                      <td class="tpl-num">₹${bl.grandTotal}</td>
-                                      <td class="tpl-num">₹${bl.paidAmount}</td>
-                                      <td class="tpl-num">₹${bl.balanceAmount}</td>
+                                      <td class="tpl-num tpl-amt">₹${bl.grandTotal}</td>
+                                      <td class="tpl-num tpl-amt tpl-paid">₹${bl.paidAmount}</td>
+                                      <td class="tpl-num tpl-amt tpl-due">₹${bl.balanceAmount}</td>
                                   </tr>
                               `;
                             })
@@ -371,13 +385,15 @@ export default function Credit() {
 
                         return `
                               <section class="tpl-customer-block">
-                                  <div class="tpl-parties-row">
+                                  <div class="tpl-parties-card">
                                       <div class="tpl-party-col">
+                                          <div class="tpl-party-caption">Billed To</div>
                                           <div class="tpl-party-title">${cust.customerName}</div>
                                           <div class="tpl-party-line">Mobile: ${cust.customerMobile}</div>
                                           <div class="tpl-party-line">Credit Bills: ${cust.bills.length}</div>
                                       </div>
                                       <div class="tpl-party-col tpl-right">
+                                          <div class="tpl-party-caption">Statement From</div>
                                           <div class="tpl-party-title">${loggedUserName}</div>
                                           <div class="tpl-party-line">GSTIN: ${loggedUserGst}</div>
                                           <div class="tpl-party-line">Mobile: ${loggedUserMobile}</div>
@@ -387,7 +403,7 @@ export default function Credit() {
                                   <table class="tpl-table">
                                       <thead>
                                           <tr>
-                                              <th class="tpl-left">Description</th>
+                                              <th class="tpl-left">Description & Ledger</th>
                                               <th class="tpl-num">Total</th>
                                               <th class="tpl-num">Paid</th>
                                               <th class="tpl-num">Due</th>
@@ -398,18 +414,18 @@ export default function Credit() {
                                       </tbody>
                                   </table>
 
-                                  <div class="tpl-summary-wrap">
+                                  <div class="tpl-summary-box">
                                       <div class="tpl-summary-row">
-                                          <span class="tpl-summary-label">Total Billed</span>
-                                          <span class="tpl-summary-val">₹${cust.totalAmount}</span>
+                                          <span>Total Billed</span>
+                                          <strong>₹${cust.totalAmount}</strong>
                                       </div>
                                       <div class="tpl-summary-row">
-                                          <span class="tpl-summary-label">Total Paid</span>
-                                          <span class="tpl-summary-val">₹${cust.totalPaid}</span>
+                                          <span>Total Paid</span>
+                                          <strong class="tpl-paid">₹${cust.totalPaid}</strong>
                                       </div>
                                       <div class="tpl-total-row">
-                                          <span class="tpl-total-label">Total Amount Due</span>
-                                          <span class="tpl-total-val">₹${cust.totalDue}</span>
+                                          <span>Balance Due</span>
+                                          <strong class="tpl-due">₹${cust.totalDue}</strong>
                                       </div>
                                   </div>
                               </section>
@@ -426,50 +442,77 @@ export default function Credit() {
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 40px 48px;
-    background: #ececec;
-    color: #262626;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 36px 24px;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .tpl-sheet {
-    max-width: 780px;
+    max-width: 820px;
     margin: 0 auto;
-    background: #ececec;
-    padding: 12px 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 36px 40px;
+  }
+  .tpl-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #062c54;
+    margin-bottom: 24px;
   }
   .tpl-doc-title {
-    font-size: 46px;
-    font-weight: 500;
+    font-size: 32px;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    color: #2b2b2b;
-    margin: 0 0 12px 0;
-    line-height: 1.05;
+    color: #062c54;
+    margin: 0;
+    line-height: 1.1;
   }
-  .tpl-meta-row {
-    display: flex;
-    gap: 44px;
-    font-size: 12.5px;
-    color: #525252;
-    margin-bottom: 34px;
+  .tpl-meta-col {
+    text-align: right;
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.6;
+  }
+  .tpl-meta-col strong {
+    color: #0f172a;
   }
   .tpl-customer-block {
-    margin-bottom: 36px;
+    margin-bottom: 28px;
   }
-  .tpl-parties-row {
+  .tpl-parties-card {
     display: flex;
     justify-content: space-between;
     gap: 24px;
-    margin-bottom: 34px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
     font-size: 12.5px;
     line-height: 1.55;
-    color: #3f3f46;
+  }
+  .tpl-party-caption {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #64748b;
+    margin-bottom: 3px;
   }
   .tpl-party-title {
-    font-weight: 500;
-    color: #262626;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
   }
   .tpl-party-line {
-    color: #525252;
+    color: #475569;
+    font-size: 12px;
   }
   .tpl-right {
     text-align: right;
@@ -479,20 +522,20 @@ export default function Credit() {
     border-collapse: collapse;
     border: 1px solid #cbd5e1;
   }
-  .tpl-table th {
-    font-size: 12px;
-    font-weight: 600;
-    color: #334155;
-    background: #f1f5f9;
-    padding: 10px 10px;
-    border-bottom: 1px solid #cbd5e1;
+  .tpl-table thead th {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+    background: #062c54;
+    padding: 10px 12px;
   }
-  .tpl-table td {
-    padding: 12px 10px;
+  .tpl-table tbody td {
+    padding: 14px 12px;
     border-bottom: 1px solid #e2e8f0;
     vertical-align: top;
     font-size: 12.5px;
-    color: #2b2b2b;
   }
   .tpl-left {
     text-align: left;
@@ -500,116 +543,148 @@ export default function Credit() {
   .tpl-num {
     text-align: right;
     white-space: nowrap;
-    width: 110px;
+    width: 108px;
   }
-  .tpl-item-main {
+  .tpl-amt {
     font-weight: 600;
     color: #0f172a;
+  }
+  .tpl-paid {
+    color: #15803d;
+  }
+  .tpl-due {
+    color: #b91c1c;
+  }
+  .tpl-item-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 4px;
+  }
+  .tpl-item-main {
+    font-weight: 700;
+    font-size: 13px;
+    color: #0f172a;
+  }
+  .tpl-inv-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .tpl-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .tpl-badge-paid {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .tpl-badge-partial {
+    background: #fef3c7;
+    color: #b45309;
+  }
+  .tpl-badge-pending {
+    background: #fee2e2;
+    color: #b91c1c;
   }
   .tpl-item-sub {
     font-size: 11.5px;
     color: #64748b;
   }
-  .tpl-history-box {
+  .tpl-history-wrap {
     margin-top: 10px;
-    padding: 8px 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    max-width: 380px;
   }
-  .tpl-history-title {
-    font-size: 11px;
+  .tpl-history-label {
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: #475569;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .tpl-history-table {
     width: 100%;
     border-collapse: collapse;
-    background: #ffffff;
     border: 1px solid #e2e8f0;
   }
   .tpl-history-table th {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     color: #475569;
-    background: #f1f5f9;
-    padding: 6px 8px;
+    background: #f8fafc;
+    padding: 5px 8px;
     border-bottom: 1px solid #e2e8f0;
   }
   .tpl-history-table td {
     font-size: 11.5px;
     color: #1e293b;
-    padding: 6px 8px;
+    padding: 5px 8px;
     border-bottom: 1px solid #f1f5f9;
   }
   .tpl-history-table tr:last-child td {
     border-bottom: none;
   }
-  .tpl-history-line {
+  .tpl-history-note {
+    margin-top: 8px;
     font-size: 11.5px;
-    color: #475569;
-    line-height: 1.45;
+    color: #64748b;
+    font-style: italic;
   }
-  .tpl-summary-wrap {
+  .tpl-summary-box {
+    margin-left: auto;
+    width: 320px;
     margin-top: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8fafc;
   }
   .tpl-summary-row {
     display: flex;
-    justify-content: flex-end;
-    gap: 56px;
-    padding: 8px 10px;
+    justify-content: space-between;
+    padding: 9px 14px;
     font-size: 12.5px;
-    color: #3f3f46;
-  }
-  .tpl-summary-label {
-    color: #525252;
-  }
-  .tpl-summary-val {
-    min-width: 110px;
-    text-align: right;
-    color: #262626;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
   }
   .tpl-total-row {
     display: flex;
-    justify-content: flex-end;
-    align-items: baseline;
-    gap: 44px;
-    padding: 14px 10px 8px 10px;
-    border-top: 1px solid #c9c9c9;
-    margin-top: 6px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
   }
-  .tpl-total-label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #3f3f46;
-  }
-  .tpl-total-val {
-    font-size: 24px;
-    font-weight: 600;
-    color: #262626;
-    min-width: 110px;
-    text-align: right;
+  .tpl-total-row strong {
+    font-size: 18px;
   }
   .tpl-empty {
-    border-top: 1px solid #c9c9c9;
-    border-bottom: 1px solid #c9c9c9;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
     padding: 28px 12px;
     text-align: center;
     font-size: 13px;
-    color: #525252;
+    color: #64748b;
   }
   @media print {
     body {
-      padding: 16px 24px;
+      padding: 0;
       background: #ffffff;
     }
     .tpl-sheet {
-      background: #ffffff;
-      padding: 0;
+      border: none;
+      border-radius: 0;
+      padding: 12px 16px;
       max-width: 100%;
     }
   }
@@ -617,10 +692,12 @@ export default function Credit() {
 </head>
 <body>
   <div class="tpl-sheet">
-    <h1 class="tpl-doc-title">Statement</h1>
-    <div class="tpl-meta-row">
-      <span>no. ${refNoStr}</span>
-      <span>${statementDateStr}</span>
+    <div class="tpl-top-bar">
+      <h1 class="tpl-doc-title">Statement</h1>
+      <div class="tpl-meta-col">
+        <div>Ref: <strong>${refNoStr}</strong></div>
+        <div>Date: <strong>${statementDateStr}</strong></div>
+      </div>
     </div>
     ${customersHtml}
   </div>
