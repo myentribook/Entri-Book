@@ -686,8 +686,6 @@ export default function Credit() {
                                 <tbody>
                                     {filteredBills.length > 0 ? (
                                         filteredBills.map((bill, idx) => {
-                                            const isPaid = String(bill?.status || '').toLowerCase() === 'paid';
-                                            const isSharingRow = sharingBillId === bill?._id && sharingCreditLoading;
                                             const firstHistoryDate = bill?.paymentHistory?.[0]?.date;
 
                                             return (
@@ -704,88 +702,15 @@ export default function Credit() {
                                                     <td data-label="Total">{bill?.grandTotal ?? 0}</td>
                                                     <td data-label="Due">{bill?.balanceAmount ?? 0}</td>
                                                     <td data-label="Action">
-                                                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                                                        <div className="credit-action-group">
                                                             <button
                                                                 type="button"
-                                                                title="Full Details"
-                                                                aria-label="Full Details"
+                                                                className="credit-details-button"
                                                                 onClick={() => setSelectedDetailsBill(bill)}
-                                                                style={{
-                                                                    display: 'inline-flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    width: '34px',
-                                                                    height: '34px',
-                                                                    borderRadius: '10px',
-                                                                    border: '1px solid #cbd5e1',
-                                                                    backgroundColor: '#f8fafc',
-                                                                    color: '#0f172a',
-                                                                    cursor: 'pointer'
-                                                                }}
                                                             >
                                                                 <i className="fa-solid fa-eye"></i>
+                                                                <span>Details</span>
                                                             </button>
-
-                                                            <button
-                                                                type="button"
-                                                                className="credit-pay-button"
-                                                                onClick={() => openModal(bill?._id, bill?.customerName, bill?.balanceAmount)}
-                                                                disabled={isPaid}
-                                                                style={{
-                                                                    opacity: isPaid ? 0.6 : 1,
-                                                                    cursor: isPaid ? 'not-allowed' : 'pointer'
-                                                                }}
-                                                            >
-                                                                <i className="fa-solid fa-wallet"></i> Receive
-                                                            </button>
-
-                                                            {isMobileView && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleCallCustomer(bill?.customerMobile)}
-                                                                    style={{
-                                                                        display: 'inline-flex',
-                                                                        alignItems: 'center',
-                                                                        gap: '6px',
-                                                                        padding: '7px 14px',
-                                                                        borderRadius: '10px',
-                                                                        border: '1px solid #062c54',
-                                                                        backgroundColor: '#062c54',
-                                                                        color: '#ffffff',
-                                                                        fontWeight: 600,
-                                                                        fontSize: '13px',
-                                                                        cursor: 'pointer'
-                                                                    }}
-                                                                >
-                                                                    <i className="fa-solid fa-phone"></i>
-                                                                    <span>Call</span>
-                                                                </button>
-                                                            )}
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleShareCreditWhatsapp(bill)}
-                                                                disabled={isSharingRow}
-                                                                style={{
-                                                                    display: 'inline-flex',
-                                                                    alignItems: 'center',
-                                                                    gap: '6px',
-                                                                    padding: '7px 14px',
-                                                                    borderRadius: '10px',
-                                                                    border: '1px solid #86efac',
-                                                                    backgroundColor: '#eefcf3',
-                                                                    color: '#15803d',
-                                                                    fontWeight: 600,
-                                                                    fontSize: '13px',
-                                                                    cursor: isSharingRow ? 'not-allowed' : 'pointer',
-                                                                    opacity: isSharingRow ? 0.65 : 1
-                                                                }}
-                                                            >
-                                                                <i className={`fa-brands fa-whatsapp ${isSharingRow ? 'fa-spin' : ''}`}></i>
-                                                                <span>{isSharingRow ? 'Sharing...' : 'Share'}</span>
-                                                            </button>
-
-
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -893,6 +818,71 @@ export default function Credit() {
                                     ) : (
                                         <div style={{ fontSize: '13px', color: '#64748b' }}>No payment history</div>
                                     )}
+                                </div>
+
+                                <div className="credit-details-actions-footer">
+                                    <button
+                                        type="button"
+                                        className="credit-pay-button"
+                                        onClick={() => {
+                                            const billToPay = selectedDetailsBill;
+                                            setSelectedDetailsBill(null);
+                                            openModal(billToPay?._id, billToPay?.customerName, billToPay?.balanceAmount);
+                                        }}
+                                        disabled={String(selectedDetailsBill?.status || '').toLowerCase() === 'paid'}
+                                        style={{
+                                            opacity: String(selectedDetailsBill?.status || '').toLowerCase() === 'paid' ? 0.6 : 1,
+                                            cursor: String(selectedDetailsBill?.status || '').toLowerCase() === 'paid' ? 'not-allowed' : 'pointer'
+                                        }}
+                                    >
+                                        <i className="fa-solid fa-wallet"></i> Receive
+                                    </button>
+
+                                    {isMobileView && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCallCustomer(selectedDetailsBill?.customerMobile)}
+                                            style={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                                padding: '7px 14px',
+                                                borderRadius: '10px',
+                                                border: '1px solid #062c54',
+                                                backgroundColor: '#062c54',
+                                                color: '#ffffff',
+                                                fontWeight: 600,
+                                                fontSize: '13px',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            <i className="fa-solid fa-phone"></i>
+                                            <span>Call</span>
+                                        </button>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleShareCreditWhatsapp(selectedDetailsBill)}
+                                        disabled={sharingBillId === selectedDetailsBill?._id && sharingCreditLoading}
+                                        style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            padding: '7px 14px',
+                                            borderRadius: '10px',
+                                            border: '1px solid #86efac',
+                                            backgroundColor: '#eefcf3',
+                                            color: '#15803d',
+                                            fontWeight: 600,
+                                            fontSize: '13px',
+                                            cursor: (sharingBillId === selectedDetailsBill?._id && sharingCreditLoading) ? 'not-allowed' : 'pointer',
+                                            opacity: (sharingBillId === selectedDetailsBill?._id && sharingCreditLoading) ? 0.65 : 1
+                                        }}
+                                    >
+                                        <i className={`fa-brands fa-whatsapp ${(sharingBillId === selectedDetailsBill?._id && sharingCreditLoading) ? 'fa-spin' : ''}`}></i>
+                                        <span>{(sharingBillId === selectedDetailsBill?._id && sharingCreditLoading) ? 'Sharing...' : 'Share'}</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>

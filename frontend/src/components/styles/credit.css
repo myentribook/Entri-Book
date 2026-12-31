@@ -271,6 +271,50 @@ body {
 
 /* ---------------- BUTTON ---------------- */
 
+.credit-action-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.credit-details-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.credit-details-button:hover {
+    background: #eef2f6;
+}
+
+.credit-details-actions-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.credit-details-actions-footer > div,
+.credit-details-actions-footer {
+    width: 100%;
+}
+
+.credit-details-actions-footer > button:nth-child(n+2) {
+    width: 100%;
+    justify-content: center;
+}
+
 .credit-pay-button {
     display: inline-flex;
     align-items: center;
@@ -736,6 +780,8 @@ body {
         animation: none;
     }
 
+    .credit-action-group,
+    .credit-details-button,
     .credit-pay-button {
         width: 100%;
     }
