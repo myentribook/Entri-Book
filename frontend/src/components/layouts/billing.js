@@ -6,7 +6,7 @@ import { createBill, getBills } from '../../actions/billingActions';
 import { resetBill } from '../../slices/billSlice';
 import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
-import openingCreditBalance from './openingCreditBalance'
+import OpeningCreditBalance from './openingCreditBalance';
 import '../styles/billing.css';
 
 export function FloatingField({ label, helperText, hasValue, children, className = '' }) {
@@ -100,8 +100,8 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
   const filteredOptions =
     searchable && searchTerm.trim()
       ? safeOptions.filter((opt) =>
-          String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
-        )
+        String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
+      )
       : safeOptions;
   const hasValue =
     Boolean(selectedOption) ||
@@ -443,15 +443,15 @@ export default function Billing() {
   const filteredBills =
     safeBills.length > 0
       ? safeBills
-          .filter((bill) => {
-            const pType = String(bill?.paymentType ?? bill?.paymentMode ?? 'CASH').trim().toUpperCase();
-            return pType === 'CASH' || pType === '';
-          })
-          .filter(
-            (bill) =>
-              String(bill?.customerName ?? '').toLowerCase().includes(normalizedKeyword) ||
-              String(bill?.invoiceNo ?? '').toLowerCase().includes(normalizedKeyword)
-          )
+        .filter((bill) => {
+          const pType = String(bill?.paymentType ?? bill?.paymentMode ?? 'CASH').trim().toUpperCase();
+          return pType === 'CASH' || pType === '';
+        })
+        .filter(
+          (bill) =>
+            String(bill?.customerName ?? '').toLowerCase().includes(normalizedKeyword) ||
+            String(bill?.invoiceNo ?? '').toLowerCase().includes(normalizedKeyword)
+        )
       : [];
 
   return (
@@ -753,7 +753,10 @@ export default function Billing() {
             </div>
           </div>
 
-          <openingCreditBalance isOpen={showOpeningModal} onClose={() => setShowOpeningModal(false)} />
+          <OpeningCreditBalance
+            isOpen={showOpeningModal}
+            onClose={() => setShowOpeningModal(false)}
+          />
 
           {showShareModal && selectedBill && (
             <div
@@ -812,7 +815,7 @@ export default function Billing() {
                       <span>Date</span>
                       <strong>
                         {String(selectedBill?.invoiceNo || '').startsWith('OPEN-') &&
-                        selectedBill?.paymentHistory?.[0]?.date
+                          selectedBill?.paymentHistory?.[0]?.date
                           ? String(selectedBill.paymentHistory[0].date).split('T')[0]
                           : selectedBill?.createdAt
                             ? String(selectedBill.createdAt).split('T')[0]
@@ -828,14 +831,14 @@ export default function Billing() {
                       <strong style={{ textAlign: 'right', maxWidth: '65%', overflowWrap: 'anywhere' }}>
                         {Array.isArray(selectedBill?.items) && selectedBill.items.length > 0
                           ? selectedBill.items.map((it, i) => (
-                              <div
-                                key={i}
-                                style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}
-                              >
-                                {it?.product?.name || it?.productName || 'Product'} ({it?.saleType || 'N/A'}) - Qty:{' '}
-                                {it?.quantity ?? 0} | ₹{it?.total ?? 0}
-                              </div>
-                            ))
+                            <div
+                              key={i}
+                              style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}
+                            >
+                              {it?.product?.name || it?.productName || 'Product'} ({it?.saleType || 'N/A'}) - Qty:{' '}
+                              {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                            </div>
+                          ))
                           : '(no data)'}
                       </strong>
                     </div>

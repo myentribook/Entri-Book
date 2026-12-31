@@ -1,3 +1,4 @@
+
 import './App.css';
 import Home from './components/Home';
 import Header from './components/layouts/header';
@@ -9,7 +10,7 @@ import Product from './components/layouts/product';
 import Login from './components/user/Login';
 import Register from './components/user/Register';
 import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux'; // useSelector-ah import panniyachu
+import { useDispatch, useSelector } from 'react-redux';
 import { loadUser } from './actions/userActions';
 import Profile from './components/user/profile';
 import ProtectedRoute from './components/route/protectedRoute';
@@ -25,20 +26,23 @@ import SearchProduct from './components/layouts/dashboard';
 import Subscription from './components/layouts/subscription';
 import Review from './components/layouts/review';
 import Admin from './components/admin/adminComponent';
+
+// Correct filename: openingCreditBalance.js
 import OpeningCreditBalance from './components/layouts/openingCreditBalance';
-import io from 'socket.io-client'; // Socket.io import panniyachu
 
-// const SOCKET_URL = 'https://16.171.148.56:8000'; // Ungaloda backend port
+import io from 'socket.io-client';
 
-const SOCKET_URL = 'https://www.myentribook.in'
+const SOCKET_URL = 'https://www.myentribook.in';
 
-// === Local Socket Connector Component ===
 function SocketManager() {
-  const { user } = useSelector((state) => state.authState || state.userState || {});
+  const { user } = useSelector(
+    (state) => state.authState || state.userState || {}
+  );
+
   const userId = user?._id || user?.id;
 
   useEffect(() => {
-    if (!user || !userId) return; // User login panniruntha mattum socket connect aaganum
+    if (!user || !userId) return;
 
     const socket = io(SOCKET_URL, {
       auth: {
@@ -51,12 +55,10 @@ function SocketManager() {
     });
 
     const handleConnect = () => {
-      console.log("User Socket Connected Successfully:", socket.id);
+      console.log('User Socket Connected Successfully:', socket.id);
     };
 
-    const handleConnectError = () => {
-      // Handle transient socket connection errors safely
-    };
+    const handleConnectError = () => {};
 
     socket.on('connect', handleConnect);
     socket.on('connect_error', handleConnectError);
@@ -85,30 +87,64 @@ function App() {
       <div className="App">
         <HelmetProvider>
           <Header />
-          <ToastContainer theme='dark' position='bottom-right' newestOnTop limit={3} />
 
-          {/* Inga SocketManager-ah add panniyachu */}
+          <ToastContainer
+            theme="dark"
+            position="bottom-right"
+            newestOnTop
+            limit={3}
+          />
+
           <SocketManager />
 
           <Routes>
-            <Route path='/' element={<Home />} />
-            <Route path='/product' element={<Product />} />
-            <Route path='/login' element={<Login />} />
-            <Route path='/register' element={<Register />} />
-            <Route path='/myprofile' element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-            <Route path='/myprofile/update' element={<ProtectedRoute><UpdateProfile /></ProtectedRoute>} />
-            <Route path='/myprofile/update/password' element={<ProtectedRoute><UpdatePassword /></ProtectedRoute>} />
-            <Route path='/password/forgot' element={<ForgotPassword />} />
-            <Route path='/password/reset/:token' element={<ResetPassword />} />
-            <Route path='/purchase' element={<Purchase />} />
-            <Route path='/billing' element={<Billing />} />
-            <Route path='/credit' element={<Credit />} />
-            <Route path='/privacy' element={<LegalInformation />} />
-            <Route path='/search/product' element={<SearchProduct />} />
-            <Route path='/subscription' element={<Subscription />} />
-            <Route path='/review' element={<Review />} />
-            <Route path='/admin' element={<Admin />} />
-            <Route path='/openingCreditBalance' element={<OpeningCreditBalance/>}/>
+            <Route path="/" element={<Home />} />
+            <Route path="/product" element={<Product />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+
+            <Route
+              path="/myprofile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/myprofile/update"
+              element={
+                <ProtectedRoute>
+                  <UpdateProfile />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/myprofile/update/password"
+              element={
+                <ProtectedRoute>
+                  <UpdatePassword />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route path="/password/forgot" element={<ForgotPassword />} />
+            <Route path="/password/reset/:token" element={<ResetPassword />} />
+            <Route path="/purchase" element={<Purchase />} />
+            <Route path="/billing" element={<Billing />} />
+            <Route path="/credit" element={<Credit />} />
+            <Route path="/privacy" element={<LegalInformation />} />
+            <Route path="/search/product" element={<SearchProduct />} />
+            <Route path="/subscription" element={<Subscription />} />
+            <Route path="/review" element={<Review />} />
+            <Route path="/admin" element={<Admin />} />
+
+            <Route
+              path="/openingCreditBalance"
+              element={<OpeningCreditBalance />}
+            />
           </Routes>
         </HelmetProvider>
       </div>

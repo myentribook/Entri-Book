@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
@@ -5,9 +6,12 @@ import { createOpeningBill } from '../../actions/billingActions';
 import { FloatingField } from './billing';
 import '../styles/openingCreditBalance.css';
 
-export default function OpeningBalanceModal({ isOpen, onClose }) {
+export default function OpeningCreditBalance({ isOpen, onClose }) {
   const dispatch = useDispatch();
-  const { openingLoading } = useSelector((state) => state?.billingState || {});
+
+  const { openingLoading } = useSelector(
+    (state) => state?.billingState || {}
+  );
 
   const [openingCustomerName, setOpeningCustomerName] = useState('');
   const [openingMobile, setOpeningMobile] = useState('');
@@ -18,8 +22,16 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const openingTotalNum = Number(openingTotal) || 0;
-  const openingPaidNum = openingPaid === '' ? 0 : Math.max(0, Number(openingPaid) || 0);
-  const openingDueNum = Math.max(0, openingTotalNum - openingPaidNum);
+
+  const openingPaidNum =
+    openingPaid === ''
+      ? 0
+      : Math.max(0, Number(openingPaid) || 0);
+
+  const openingDueNum = Math.max(
+    0,
+    openingTotalNum - openingPaidNum
+  );
 
   const resetForm = () => {
     setOpeningCustomerName('');
@@ -38,17 +50,42 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
 
   const handleSaveOpeningBalance = async (e) => {
     e.preventDefault();
-    const trimmedName = String(openingCustomerName || '').trim();
-    const cleanMobile = String(openingMobile || '').replace(/[^0-9]/g, '');
 
-    if (!trimmedName) return toast.error('Please enter customer name');
-    if (cleanMobile.length !== 10) return toast.error('Please enter a valid 10-digit mobile number');
-    if (!openingDate) return toast.error('Please select date of bill');
-    if (!Number.isFinite(openingTotalNum) || openingTotalNum <= 0) {
+    const trimmedName = String(openingCustomerName || '').trim();
+
+    const cleanMobile = String(openingMobile || '').replace(
+      /[^0-9]/g,
+      ''
+    );
+
+    if (!trimmedName) {
+      return toast.error('Please enter customer name');
+    }
+
+    if (cleanMobile.length !== 10) {
+      return toast.error(
+        'Please enter a valid 10-digit mobile number'
+      );
+    }
+
+    if (!openingDate) {
+      return toast.error('Please select date of bill');
+    }
+
+    if (
+      !Number.isFinite(openingTotalNum) ||
+      openingTotalNum <= 0
+    ) {
       return toast.error('Please enter a valid total amount');
     }
-    if (openingPaidNum < 0 || openingPaidNum > openingTotalNum + 0.001) {
-      return toast.error('Paid amount cannot exceed total amount');
+
+    if (
+      openingPaidNum < 0 ||
+      openingPaidNum > openingTotalNum + 0.001
+    ) {
+      return toast.error(
+        'Paid amount cannot exceed total amount'
+      );
     }
 
     const result = await dispatch(
@@ -67,6 +104,7 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
     }
 
     toast.success('Opening credit balance saved!');
+
     resetForm();
     onClose();
   };
@@ -75,38 +113,64 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
     <div
       className="opening-modal-overlay"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !openingLoading) handleClose();
+        if (
+          e.target === e.currentTarget &&
+          !openingLoading
+        ) {
+          handleClose();
+        }
       }}
     >
-      <form className="opening-modal-window" onSubmit={handleSaveOpeningBalance}>
-        <h2 className="opening-modal-title">Opening Credit Balance</h2>
+      <form
+        className="opening-modal-window"
+        onSubmit={handleSaveOpeningBalance}
+      >
+        <h2 className="opening-modal-title">
+          Opening Credit Balance
+        </h2>
+
         <p className="opening-modal-subtitle">
           Products, SubTotal, CGST, SGST, and Total Tax are skipped.
         </p>
 
         <div className="opening-modal-form-grid">
-          <FloatingField label="Customer Name" hasValue={openingCustomerName.trim().length > 0}>
+          <FloatingField
+            label="Customer Name"
+            hasValue={openingCustomerName.trim().length > 0}
+          >
             <input
               className="bill-mgr-input bill-mgr-floating-control"
               type="text"
               value={openingCustomerName}
-              onChange={(e) => setOpeningCustomerName(e.target.value)}
+              onChange={(e) =>
+                setOpeningCustomerName(e.target.value)
+              }
               required
             />
           </FloatingField>
 
-          <FloatingField label="Mobile Number" hasValue={openingMobile.trim().length > 0}>
+          <FloatingField
+            label="Mobile Number"
+            hasValue={openingMobile.trim().length > 0}
+          >
             <input
               className="bill-mgr-input bill-mgr-floating-control"
               type="text"
               maxLength="10"
               value={openingMobile}
-              onChange={(e) => setOpeningMobile(e.target.value.replace(/[^0-9]/g, ''))}
+              onChange={(e) =>
+                setOpeningMobile(
+                  e.target.value.replace(/[^0-9]/g, '')
+                )
+              }
               required
             />
           </FloatingField>
 
-          <FloatingField label="Date of Bill" hasValue={Boolean(openingDate)}>
+          <FloatingField
+            label="Date of Bill"
+            hasValue={Boolean(openingDate)}
+          >
             <input
               className="bill-mgr-input bill-mgr-floating-control"
               type="date"
@@ -116,7 +180,10 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
             />
           </FloatingField>
 
-          <FloatingField label="Total Amount" hasValue={openingTotal !== ''}>
+          <FloatingField
+            label="Total Amount"
+            hasValue={openingTotal !== ''}
+          >
             <input
               className="bill-mgr-input bill-mgr-floating-control"
               type="number"
@@ -128,7 +195,10 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
             />
           </FloatingField>
 
-          <FloatingField label="Paid Amount" hasValue={openingPaid !== ''}>
+          <FloatingField
+            label="Paid Amount"
+            hasValue={openingPaid !== ''}
+          >
             <input
               className="bill-mgr-input bill-mgr-floating-control"
               type="number"
@@ -154,12 +224,15 @@ export default function OpeningBalanceModal({ isOpen, onClose }) {
           >
             Cancel
           </button>
+
           <button
             type="submit"
             className="opening-modal-btn opening-modal-btn--save"
             disabled={openingLoading}
           >
-            {openingLoading ? 'Saving...' : 'Save Opening Balance'}
+            {openingLoading
+              ? 'Saving...'
+              : 'Save Opening Balance'}
           </button>
         </div>
       </form>
