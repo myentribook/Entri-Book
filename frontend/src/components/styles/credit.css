@@ -284,9 +284,9 @@ body {
     gap: 7px;
     padding: 8px 14px;
     border-radius: 10px;
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    color: #0f172a;
+    border: 1px solid #86efac;
+    background: #eefcf3;
+    color: #15803d;
     cursor: pointer;
     font-size: 0.84rem;
     font-weight: 600;
@@ -295,7 +295,113 @@ body {
 }
 
 .credit-details-button:hover {
-    background: #eef2f6;
+    background: #dcfce7;
+}
+
+.credit-details-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.credit-details-close-btn {
+    flex: 0 0 auto !important;
+    padding: 8px 16px !important;
+}
+
+.credit-details-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 4px;
+    background: #f1f5f9;
+    border-radius: 10px;
+    margin-bottom: 16px;
+}
+
+.credit-details-tab-btn {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #475569;
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.credit-details-tab-btn.active {
+    background: #ffffff;
+    color: #062c54;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.credit-details-table-wrap {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.credit-details-kv-table,
+.credit-details-history-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.credit-details-kv-table th,
+.credit-details-kv-table td {
+    padding: 11px 14px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: left;
+}
+
+.credit-details-kv-table th {
+    width: 44%;
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+}
+
+.credit-details-kv-table td {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.credit-details-kv-table tr:last-child th,
+.credit-details-kv-table tr:last-child td {
+    border-bottom: none;
+}
+
+.credit-details-history-table th {
+    text-align: left;
+    padding: 11px 14px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.credit-details-history-table td {
+    padding: 12px 14px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #0f172a;
+}
+
+.credit-details-empty {
+    padding: 20px 14px;
+    text-align: center;
+    font-size: 0.86rem;
+    color: #64748b;
 }
 
 .credit-details-actions-footer {
