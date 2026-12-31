@@ -1,14 +1,15 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { useState, useEffect, useRef } from 'react';
-import toast, { Toaster } from "react-hot-toast";
+import toast, { Toaster } from 'react-hot-toast';
 import axios from 'axios';
-import { createBill, createOpeningBill, getBills } from '../../actions/billingActions';
+import { createBill, getBills } from '../../actions/billingActions';
 import { resetBill } from '../../slices/billSlice';
 import { getProducts } from '../../actions/productAction';
 import Loader from '../layouts/loader';
+import OpeningBalanceModal from './OpeningBalanceModal';
 import '../styles/billing.css';
 
-function FloatingField({ label, helperText, hasValue, children, className = '' }) {
+export function FloatingField({ label, helperText, hasValue, children, className = '' }) {
   return (
     <div className={`bill-mgr-input-group ${className}`}>
       <div className={`bill-mgr-floating-box ${hasValue ? 'has-value' : ''}`}>
@@ -96,12 +97,16 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
 
   const safeOptions = Array.isArray(options) ? options : [];
   const selectedOption = safeOptions.find((opt) => String(opt.value) === String(value));
-  const filteredOptions = searchable && searchTerm.trim()
-    ? safeOptions.filter((opt) =>
-      String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
-    )
-    : safeOptions;
-  const hasValue = Boolean(selectedOption) || (searchable && searchTerm.trim().length > 0) || (Boolean(placeholderOption) && value !== '');
+  const filteredOptions =
+    searchable && searchTerm.trim()
+      ? safeOptions.filter((opt) =>
+          String(opt.label || '').toLowerCase().includes(searchTerm.trim().toLowerCase())
+        )
+      : safeOptions;
+  const hasValue =
+    Boolean(selectedOption) ||
+    (searchable && searchTerm.trim().length > 0) ||
+    (Boolean(placeholderOption) && value !== '');
 
   const emitChange = (nextValue) => {
     if (typeof onChange === 'function') {
@@ -131,8 +136,8 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
               ref={searchInputRef}
               type="text"
               className="bill-mgr-combo-input"
-              value={isOpen ? searchTerm : (selectedOption ? selectedOption.label : '')}
-              placeholder={isOpen ? (selectedOption?.label || placeholderOption || '') : (placeholderOption || '')}
+              value={isOpen ? searchTerm : selectedOption ? selectedOption.label : ''}
+              placeholder={isOpen ? selectedOption?.label || placeholderOption || '' : placeholderOption || ''}
               onFocus={() => {
                 setIsOpen(true);
                 setSearchTerm('');
@@ -167,14 +172,16 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
             type="button"
             className="bill-mgr-input bill-mgr-floating-control bill-mgr-custom-select-trigger"
             aria-expanded={isOpen}
-            onClick={() => setIsOpen((prev) => {
-              const next = !prev;
-              if (!next) setSearchTerm('');
-              return next;
-            })}
+            onClick={() =>
+              setIsOpen((prev) => {
+                const next = !prev;
+                if (!next) setSearchTerm('');
+                return next;
+              })
+            }
           >
             <span className={`bill-mgr-custom-select-text ${!selectedOption ? 'is-placeholder' : ''}`}>
-              {selectedOption ? selectedOption.label : (placeholderOption || '')}
+              {selectedOption ? selectedOption.label : placeholderOption || ''}
             </span>
             <i className={`fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} bill-mgr-custom-select-arrow`}></i>
           </button>
@@ -216,8 +223,8 @@ function FloatingSelect({ label, value, onChange, options, placeholderOption, se
 export default function Billing() {
   const dispatch = useDispatch();
 
-  const { bills = [], loading, error, message, openingLoading } = useSelector(state => state?.billingState || {});
-  const { products = [] } = useSelector(state => state?.productState || { products: [] });
+  const { bills = [], loading, error, message } = useSelector((state) => state?.billingState || {});
+  const { products = [] } = useSelector((state) => state?.productState || { products: [] });
 
   const safeProducts = Array.isArray(products) ? products : [];
   const safeBills = Array.isArray(bills) ? bills : [];
@@ -226,18 +233,14 @@ export default function Billing() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [selectedBill, setSelectedBill] = useState(null);
   const [sharing, setSharing] = useState(false);
-
   const [showOpeningModal, setShowOpeningModal] = useState(false);
-  const [openingCustomerName, setOpeningCustomerName] = useState('');
-  const [openingMobile, setOpeningMobile] = useState('');
-  const [openingDate, setOpeningDate] = useState('');
-  const [openingTotal, setOpeningTotal] = useState('');
-  const [openingPaid, setOpeningPaid] = useState('');
 
   useEffect(() => {
     dispatch(getProducts());
     dispatch(getBills());
-    return () => { dispatch(resetBill()); };
+    return () => {
+      dispatch(resetBill());
+    };
   }, [dispatch]);
 
   const [customerName, setCustomerName] = useState('');
@@ -252,7 +255,7 @@ export default function Billing() {
   const [price, setPrice] = useState('');
   const [tempItems, setTempItems] = useState([]);
 
-  const selectedProductObj = safeProducts.find(p => String(p?._id) === String(selectedProductId));
+  const selectedProductObj = safeProducts.find((p) => String(p?._id) === String(selectedProductId));
   const rawConversionFactor = selectedProductObj?.conversionFactor;
   const hasConversionFactor =
     rawConversionFactor !== null &&
@@ -284,33 +287,34 @@ export default function Billing() {
     (itemsSubTotal * (Number(sgstPercent) || 0)) / 100;
 
   const rawPayingNum = paidAmount === '' ? 0 : Number(paidAmount);
-  const payingAmountError = paymentType === 'CREDIT'
-    ? (!Number.isFinite(rawPayingNum) || rawPayingNum < 0
-      ? 'Paying amount must be 0 or greater.'
-      : (rawPayingNum > computedGrandTotal + 0.001
-        ? `Paying amount cannot exceed Grand Total (₹${computedGrandTotal.toFixed(2)}).`
-        : ''))
-    : '';
+  const payingAmountError =
+    paymentType === 'CREDIT'
+      ? !Number.isFinite(rawPayingNum) || rawPayingNum < 0
+        ? 'Paying amount must be 0 or greater.'
+        : rawPayingNum > computedGrandTotal + 0.001
+          ? `Paying amount cannot exceed Grand Total (₹${computedGrandTotal.toFixed(2)}).`
+          : ''
+      : '';
 
-  const numericPaidAmount = paymentType === 'CREDIT'
-    ? (payingAmountError ? 0 : Math.max(0, Math.min(rawPayingNum, computedGrandTotal)))
-    : computedGrandTotal;
-  const computedBalanceAmount = paymentType === 'CREDIT'
-    ? Math.max(0, computedGrandTotal - numericPaidAmount)
-    : 0;
-
-  const openingTotalNum = Number(openingTotal) || 0;
-  const openingPaidNum = openingPaid === '' ? 0 : Math.max(0, Number(openingPaid) || 0);
-  const openingDueNum = Math.max(0, openingTotalNum - openingPaidNum);
+  const numericPaidAmount =
+    paymentType === 'CREDIT'
+      ? payingAmountError
+        ? 0
+        : Math.max(0, Math.min(rawPayingNum, computedGrandTotal))
+      : computedGrandTotal;
+  const computedBalanceAmount =
+    paymentType === 'CREDIT' ? Math.max(0, computedGrandTotal - numericPaidAmount) : 0;
 
   const handleAddTemp = () => {
     const qtyNum = Number(quantity);
     const priceNum = Number(price);
-    if (!selectedProductId || quantity === '' || price === '') return toast.error("Please fill all product fields");
-    if (!Number.isFinite(qtyNum) || qtyNum <= 0 || !Number.isFinite(priceNum) || priceNum < 0) {
-      return toast.error("Please enter valid quantity and price");
+    if (!selectedProductId || quantity === '' || price === '') {
+      return toast.error('Please fill all product fields');
     }
-    const selectedProduct = safeProducts.find(p => String(p?._id) === String(selectedProductId));
+    if (!Number.isFinite(qtyNum) || qtyNum <= 0 || !Number.isFinite(priceNum) || priceNum < 0) {
+      return toast.error('Please enter valid quantity and price');
+    }
+    const selectedProduct = safeProducts.find((p) => String(p?._id) === String(selectedProductId));
     const productCf = selectedProduct?.conversionFactor;
     const productHasCf =
       productCf !== null &&
@@ -319,49 +323,49 @@ export default function Billing() {
       Number.isFinite(Number(productCf)) &&
       Number(productCf) > 0;
     if (saleType === 'kg' && !productHasCf) {
-      return toast.error("Kg sale is not available for products without conversion factor");
+      return toast.error('Kg sale is not available for products without conversion factor');
     }
     const newItem = {
       product: selectedProductId,
-      productName: selectedProduct?.name || "Unknown",
-      saleType: saleType,
+      productName: selectedProduct?.name || 'Unknown',
+      saleType,
       quantity: qtyNum,
       price: priceNum,
-      total: qtyNum * priceNum
+      total: qtyNum * priceNum,
     };
-    setTempItems(prev => [...prev, newItem]);
-    setQuantity(''); setPrice(''); setSelectedProductId('');
+    setTempItems((prev) => [...prev, newItem]);
+    setQuantity('');
+    setPrice('');
+    setSelectedProductId('');
   };
 
   const handleRemoveTempItem = (indexToRemove) => {
-    setTempItems(prev => prev.filter((_, idx) => idx !== indexToRemove));
+    setTempItems((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleSaveInvoice = async () => {
     const trimmedCustomerName = String(customerName || '').trim();
     const cleanMobile = String(mobilenumber || '').replace(/[^0-9]/g, '');
-    if (!trimmedCustomerName || tempItems.length === 0) return toast.error("Please add details and items");
-    if (cleanMobile.length !== 10) return toast.error("Please enter a valid 10-digit mobile number");
+    if (!trimmedCustomerName || tempItems.length === 0) return toast.error('Please add details and items');
+    if (cleanMobile.length !== 10) return toast.error('Please enter a valid 10-digit mobile number');
     if (paymentType === 'CREDIT' && payingAmountError) return toast.error(payingAmountError);
 
     const safeCgst = Number.isFinite(Number(cgstPercent)) ? Number(cgstPercent) : 0;
     const safeSgst = Number.isFinite(Number(sgstPercent)) ? Number(sgstPercent) : 0;
-    const parsedPaid = paymentType === 'CREDIT'
-      ? (paidAmount.trim() === '' ? 0 : Number(paidAmount))
-      : computedGrandTotal;
+    const parsedPaid =
+      paymentType === 'CREDIT' ? (paidAmount.trim() === '' ? 0 : Number(paidAmount)) : computedGrandTotal;
 
     if (paymentType === 'CREDIT') {
       if (!Number.isFinite(parsedPaid) || parsedPaid < 0) {
-        return toast.error("Please enter a valid paying amount");
+        return toast.error('Please enter a valid paying amount');
       }
       if (parsedPaid > computedGrandTotal + 0.001) {
-        return toast.error("Paying amount cannot exceed grand total");
+        return toast.error('Paying amount cannot exceed grand total');
       }
     }
 
-    const payloadPaidAmount = paymentType === 'CREDIT'
-      ? Number(parsedPaid.toFixed(2))
-      : Number(computedGrandTotal.toFixed(2));
+    const payloadPaidAmount =
+      paymentType === 'CREDIT' ? Number(parsedPaid.toFixed(2)) : Number(computedGrandTotal.toFixed(2));
 
     const billPayload = {
       customerName: trimmedCustomerName,
@@ -371,12 +375,12 @@ export default function Billing() {
       paidAmount: payloadPaidAmount,
       cgstPercent: safeCgst,
       sgstPercent: safeSgst,
-      items: tempItems.map(item => ({
+      items: tempItems.map((item) => ({
         product: item.product,
         saleType: item.saleType,
         quantity: item.quantity,
-        price: item.price
-      }))
+        price: item.price,
+      })),
     };
 
     const result = await dispatch(createBill(billPayload));
@@ -401,38 +405,6 @@ export default function Billing() {
     dispatch(getProducts());
   };
 
-  const handleSaveOpeningBalance = async (e) => {
-    e.preventDefault();
-    const trimmedName = String(openingCustomerName || '').trim();
-    const cleanMobile = String(openingMobile || '').replace(/[^0-9]/g, '');
-    if (!trimmedName) return toast.error("Please enter customer name");
-    if (cleanMobile.length !== 10) return toast.error("Please enter a valid 10-digit mobile number");
-    if (!openingDate) return toast.error("Please select date of bill");
-    if (!Number.isFinite(openingTotalNum) || openingTotalNum <= 0) return toast.error("Please enter a valid total amount");
-    if (openingPaidNum < 0 || openingPaidNum > openingTotalNum + 0.001) return toast.error("Paid amount cannot exceed total amount");
-
-    const result = await dispatch(createOpeningBill({
-      customerName: trimmedName,
-      customerMobile: `91${cleanMobile}`,
-      billDate: openingDate,
-      totalAmount: Number(openingTotalNum.toFixed(2)),
-      paidAmount: Number(openingPaidNum.toFixed(2))
-    }));
-
-    if (result?.error) {
-      toast.error(String(result.error));
-      return;
-    }
-
-    toast.success("Opening credit balance saved!");
-    setShowOpeningModal(false);
-    setOpeningCustomerName('');
-    setOpeningMobile('');
-    setOpeningDate('');
-    setOpeningTotal('');
-    setOpeningPaid('');
-  };
-
   const handleOpenShareModal = (bill) => {
     setSelectedBill(bill || null);
     setShowShareModal(true);
@@ -440,7 +412,7 @@ export default function Billing() {
 
   const handleConfirmShare = async () => {
     if (!selectedBill || !selectedBill._id) {
-      toast.error("Please select a bill");
+      toast.error('Please select a bill');
       return;
     }
 
@@ -453,14 +425,14 @@ export default function Billing() {
       );
 
       if (data?.success) {
-        toast.success("WhatsApp message accepted by Meta!");
+        toast.success('WhatsApp message accepted by Meta!');
         setShowShareModal(false);
         setSelectedBill(null);
       } else {
-        toast.error(data?.message || "WhatsApp message could not be sent");
+        toast.error(data?.message || 'WhatsApp message could not be sent');
       }
     } catch (err) {
-      toast.error(err?.response?.data?.message || err?.message || "Failed to send WhatsApp message");
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to send WhatsApp message');
     } finally {
       setSharing(false);
     }
@@ -468,26 +440,35 @@ export default function Billing() {
 
   const normalizedKeyword = String(keyword || '').toLowerCase();
 
-  const filteredBills = safeBills.length > 0
-    ? safeBills
-      .filter(bill => {
-        const pType = String(bill?.paymentType ?? bill?.paymentMode ?? "CASH").trim().toUpperCase();
-        return pType === 'CASH' || pType === '';
-      })
-      .filter(bill =>
-        String(bill?.customerName ?? "").toLowerCase().includes(normalizedKeyword) ||
-        String(bill?.invoiceNo ?? "").toLowerCase().includes(normalizedKeyword)
-      )
-    : [];
+  const filteredBills =
+    safeBills.length > 0
+      ? safeBills
+          .filter((bill) => {
+            const pType = String(bill?.paymentType ?? bill?.paymentMode ?? 'CASH').trim().toUpperCase();
+            return pType === 'CASH' || pType === '';
+          })
+          .filter(
+            (bill) =>
+              String(bill?.customerName ?? '').toLowerCase().includes(normalizedKeyword) ||
+              String(bill?.invoiceNo ?? '').toLowerCase().includes(normalizedKeyword)
+          )
+      : [];
 
   return (
     <>
       <Toaster />
-      {loading ? <Loader /> : (
+      {loading ? (
+        <Loader />
+      ) : (
         <div className="bill-mgr-wrapper">
-          <div className="bill-mgr-header-row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div
+            className="bill-mgr-header-row"
+            style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div className="bill-mgr-badge-icon"><i className="fa-solid fa-file-invoice"></i></div>
+              <div className="bill-mgr-badge-icon">
+                <i className="fa-solid fa-file-invoice"></i>
+              </div>
               <div className="bill-mgr-header-text">
                 <h2 className="bill-mgr-title">Invoice & Bill Management</h2>
                 <p className="bill-mgr-subtitle">Create, manage, and share your customer retail invoices seamlessly.</p>
@@ -537,7 +518,7 @@ export default function Billing() {
                 }}
                 options={[
                   { value: 'CASH', label: 'Cash' },
-                  { value: 'CREDIT', label: 'Credit' }
+                  { value: 'CREDIT', label: 'Credit' },
                 ]}
               />
             </div>
@@ -549,7 +530,7 @@ export default function Billing() {
                 onChange={(e) => setSelectedProductId(e.target.value)}
                 placeholderOption="Select Item"
                 searchable={true}
-                options={safeProducts.map(p => ({ value: p._id, label: p.name }))}
+                options={safeProducts.map((p) => ({ value: p._id, label: p.name }))}
               />
 
               <FloatingSelect
@@ -558,7 +539,7 @@ export default function Billing() {
                 onChange={(e) => setSaleType(e.target.value)}
                 options={[
                   { value: 'bag', label: 'Unit' },
-                  { value: 'kg', label: 'Kg', disabled: Boolean(selectedProductId) && !hasConversionFactor }
+                  { value: 'kg', label: 'Kg', disabled: Boolean(selectedProductId) && !hasConversionFactor },
                 ]}
               />
 
@@ -603,11 +584,21 @@ export default function Billing() {
                   {tempItems.length > 0 ? (
                     tempItems.map((item, idx) => (
                       <tr key={idx}>
-                        <td className="bill-mgr-td" data-label="Product Name">{item.productName}</td>
-                        <td className="bill-mgr-td" data-label="Type">{item.saleType}</td>
-                        <td className="bill-mgr-td" data-label="Quantity">{item.quantity}</td>
-                        <td className="bill-mgr-td" data-label="Price">{item.price}</td>
-                        <td className="bill-mgr-td" data-label="Total">{item.total}</td>
+                        <td className="bill-mgr-td" data-label="Product Name">
+                          {item.productName}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Type">
+                          {item.saleType}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Quantity">
+                          {item.quantity}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Price">
+                          {item.price}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Total">
+                          {item.total}
+                        </td>
                         <td className="bill-mgr-td" data-label="Action">
                           <button
                             type="button"
@@ -682,7 +673,7 @@ export default function Billing() {
                     disabled={loading}
                   >
                     <i className="fa-regular fa-floppy-disk"></i>
-                    {loading ? "Saving..." : "Save Invoice →"}
+                    {loading ? 'Saving...' : 'Save Invoice →'}
                   </button>
                 </div>
               </div>
@@ -692,7 +683,9 @@ export default function Billing() {
           <div className="bill-mgr-card bill-mgr-history-card">
             <div className="bill-mgr-section-header">
               <h2 className="bill-mgr-subheading">
-                <span className="bill-mgr-history-icon"><i className="fa-solid fa-clock-rotate-left"></i></span>
+                <span className="bill-mgr-history-icon">
+                  <i className="fa-solid fa-clock-rotate-left"></i>
+                </span>
                 Invoice History
               </h2>
               <div className="bill-mgr-search-box">
@@ -719,19 +712,33 @@ export default function Billing() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredBills.length > 0 ? filteredBills.map((bill, idx) => (
-                    <tr key={bill?._id || idx}>
-                      <td className="bill-mgr-td" data-label="Customer">{bill?.customerName || 'N/A'} ({bill?.invoiceNo || 'N/A'})</td>
-                      <td className="bill-mgr-td" data-label="Date">{bill?.createdAt ? String(bill.createdAt).split('T')[0] : 'N/A'}</td>
-                      <td className="bill-mgr-td" data-label="Item">{Array.isArray(bill?.items) && bill.items.length > 0 ? bill.items.length : '(no data)'}</td>
-                      <td className="bill-mgr-td" data-label="Price">₹{bill?.grandTotal ?? 0}</td>
-                      <td className="bill-mgr-td" data-label="Action">
-                        <button type="button" onClick={() => handleOpenShareModal(bill)} className="bill-mgr-btn bill-mgr-btn-view">
-                          <i className="fa-brands fa-whatsapp"></i> Share
-                        </button>
-                      </td>
-                    </tr>
-                  )) : (
+                  {filteredBills.length > 0 ? (
+                    filteredBills.map((bill, idx) => (
+                      <tr key={bill?._id || idx}>
+                        <td className="bill-mgr-td" data-label="Customer">
+                          {bill?.customerName || 'N/A'} ({bill?.invoiceNo || 'N/A'})
+                        </td>
+                        <td className="bill-mgr-td" data-label="Date">
+                          {bill?.createdAt ? String(bill.createdAt).split('T')[0] : 'N/A'}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Item">
+                          {Array.isArray(bill?.items) && bill.items.length > 0 ? bill.items.length : '(no data)'}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Price">
+                          ₹{bill?.grandTotal ?? 0}
+                        </td>
+                        <td className="bill-mgr-td" data-label="Action">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenShareModal(bill)}
+                            className="bill-mgr-btn bill-mgr-btn-view"
+                          >
+                            <i className="fa-brands fa-whatsapp"></i> Share
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
                     <tr>
                       <td className="bill-mgr-td bill-mgr-empty-cell" colSpan="5">
                         <div className="bill-mgr-empty-state">
@@ -746,55 +753,7 @@ export default function Billing() {
             </div>
           </div>
 
-          {showOpeningModal && (
-            <div
-              className="credit-modal-overlay credit-modal-overlay--open"
-              style={{ zIndex: 2100 }}
-              onClick={(e) => {
-                if (e.target === e.currentTarget && !openingLoading) setShowOpeningModal(false);
-              }}
-            >
-              <form
-                className="credit-modal-window"
-                style={{ width: 'min(480px, 94vw)', maxWidth: '480px', padding: '24px', maxHeight: '85vh', overflowY: 'auto' }}
-                onSubmit={handleSaveOpeningBalance}
-              >
-                <h2 style={{ margin: 0, fontSize: '20px' }}>Opening Credit Balance</h2>
-                <p style={{ margin: '6px 0 18px', color: '#64748b', fontSize: '13px' }}>
-                  Products, SubTotal, CGST, SGST, and Total Tax are skipped.
-                </p>
-
-                <div style={{ display: 'grid', gap: '12px' }}>
-                  <FloatingField label="Customer Name" hasValue={openingCustomerName.trim().length > 0}>
-                    <input className="bill-mgr-input bill-mgr-floating-control" type="text" value={openingCustomerName} onChange={(e) => setOpeningCustomerName(e.target.value)} required />
-                  </FloatingField>
-                  <FloatingField label="Mobile Number" hasValue={openingMobile.trim().length > 0}>
-                    <input className="bill-mgr-input bill-mgr-floating-control" type="text" maxLength="10" value={openingMobile} onChange={(e) => setOpeningMobile(e.target.value.replace(/[^0-9]/g, ''))} required />
-                  </FloatingField>
-                  <FloatingField label="Date of Bill" hasValue={Boolean(openingDate)}>
-                    <input className="bill-mgr-input bill-mgr-floating-control" type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} required />
-                  </FloatingField>
-                  <FloatingField label="Total Amount" hasValue={openingTotal !== ''}>
-                    <input className="bill-mgr-input bill-mgr-floating-control" type="number" min="0.01" step="0.01" value={openingTotal} onChange={(e) => setOpeningTotal(e.target.value)} required />
-                  </FloatingField>
-                  <FloatingField label="Paid Amount" hasValue={openingPaid !== ''}>
-                    <input className="bill-mgr-input bill-mgr-floating-control" type="number" min="0" step="0.01" value={openingPaid} onChange={(e) => setOpeningPaid(e.target.value)} />
-                  </FloatingField>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', fontSize: '13px' }}>
-                    <span>Due Amount</span>
-                    <strong>₹{openingDueNum.toFixed(2)}</strong>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-                  <button type="button" className="credit-modal-action-btn credit-modal-cancel-btn" onClick={() => setShowOpeningModal(false)} disabled={openingLoading}>Cancel</button>
-                  <button type="submit" className="credit-modal-action-btn credit-modal-confirm-btn" disabled={openingLoading}>
-                    {openingLoading ? "Saving..." : "Save Opening Balance"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
+          <OpeningBalanceModal isOpen={showOpeningModal} onClose={() => setShowOpeningModal(false)} />
 
           {showShareModal && selectedBill && (
             <div
@@ -804,22 +763,41 @@ export default function Billing() {
                 if (e.target === e.currentTarget && !sharing) setShowShareModal(false);
               }}
             >
-              <div className="credit-modal-window" style={{ width: 'min(520px, 94vw)', maxWidth: '520px', padding: '24px', maxHeight: '85vh', overflowY: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '18px' }}>
+              <div
+                className="credit-modal-window"
+                style={{ width: 'min(520px, 94vw)', maxWidth: '520px', padding: '24px', maxHeight: '85vh', overflowY: 'auto' }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                    marginBottom: '18px',
+                  }}
+                >
                   <div>
                     <h2 style={{ margin: 0, fontSize: '20px' }}>Bill Details Preview</h2>
-                    <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '13px' }}>Review the details before sending on WhatsApp.</p>
+                    <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '13px' }}>
+                      Review the details before sending on WhatsApp.
+                    </p>
                   </div>
                   <i className="fa-brands fa-whatsapp" style={{ color: '#16a34a', fontSize: '28px' }}></i>
                 </div>
 
                 <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px', background: '#ffffff' }}>
                   <div style={{ textAlign: 'left', paddingBottom: '14px', borderBottom: '1px dashed #cbd5e1' }}>
-                    <strong style={{ display: 'block', fontSize: '17px', color: '#0f172a' }}>Bill Summary Notification</strong>
-                    <p style={{ margin: '8px 0 0', color: '#475569', fontSize: '13px' }}>Dear {selectedBill?.customerName || 'N/A'},</p>
+                    <strong style={{ display: 'block', fontSize: '17px', color: '#0f172a' }}>
+                      Bill Summary Notification
+                    </strong>
+                    <p style={{ margin: '8px 0 0', color: '#475569', fontSize: '13px' }}>
+                      Dear {selectedBill?.customerName || 'N/A'},
+                    </p>
                   </div>
 
-                  <p style={{ margin: '14px 0', fontSize: '13px', color: '#334155' }}>Please find your bill summary below:</p>
+                  <p style={{ margin: '14px 0', fontSize: '13px', color: '#334155' }}>
+                    Please find your bill summary below:
+                  </p>
 
                   <div style={{ display: 'grid', gap: '12px', fontSize: '13px', color: '#334155' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
@@ -833,9 +811,12 @@ export default function Billing() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
                       <span>Date</span>
                       <strong>
-                        {String(selectedBill?.invoiceNo || '').startsWith('OPEN-') && selectedBill?.paymentHistory?.[0]?.date
+                        {String(selectedBill?.invoiceNo || '').startsWith('OPEN-') &&
+                        selectedBill?.paymentHistory?.[0]?.date
                           ? String(selectedBill.paymentHistory[0].date).split('T')[0]
-                          : (selectedBill?.createdAt ? String(selectedBill.createdAt).split('T')[0] : 'N/A')}
+                          : selectedBill?.createdAt
+                            ? String(selectedBill.createdAt).split('T')[0]
+                            : 'N/A'}
                       </strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
@@ -847,10 +828,14 @@ export default function Billing() {
                       <strong style={{ textAlign: 'right', maxWidth: '65%', overflowWrap: 'anywhere' }}>
                         {Array.isArray(selectedBill?.items) && selectedBill.items.length > 0
                           ? selectedBill.items.map((it, i) => (
-                            <div key={i} style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}>
-                              {it?.product?.name || it?.productName || "Product"} ({it?.saleType || 'N/A'}) - Qty: {it?.quantity ?? 0} | ₹{it?.total ?? 0}
-                            </div>
-                          ))
+                              <div
+                                key={i}
+                                style={{ fontWeight: 600, marginBottom: i < selectedBill.items.length - 1 ? '4px' : 0 }}
+                              >
+                                {it?.product?.name || it?.productName || 'Product'} ({it?.saleType || 'N/A'}) - Qty:{' '}
+                                {it?.quantity ?? 0} | ₹{it?.total ?? 0}
+                              </div>
+                            ))
                           : '(no data)'}
                       </strong>
                     </div>
@@ -858,22 +843,52 @@ export default function Billing() {
                       <span>SubTotal</span>
                       <strong>₹{selectedBill?.subTotal ?? 0}</strong>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', paddingTop: '11px', borderTop: '1px solid #e2e8f0' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        paddingTop: '11px',
+                        borderTop: '1px solid #e2e8f0',
+                      }}
+                    >
                       <span>Grand Total</span>
                       <strong style={{ color: '#062c54', fontSize: '15px' }}>₹{selectedBill?.grandTotal ?? 0}</strong>
                     </div>
                   </div>
 
-                  <div style={{ margin: '16px 0 0', paddingTop: '12px', borderTop: '1px dashed #cbd5e1', textAlign: 'left' }}>
+                  <div
+                    style={{
+                      margin: '16px 0 0',
+                      paddingTop: '12px',
+                      borderTop: '1px dashed #cbd5e1',
+                      textAlign: 'left',
+                    }}
+                  >
                     <p style={{ margin: 0, color: '#475569', fontSize: '12.5px' }}>Thank you for your business.</p>
-                    <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '12px' }}>Entri Book - Digital Billing Ledger</p>
+                    <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '12px' }}>
+                      Entri Book - Digital Billing Ledger
+                    </p>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-                  <button type="button" className="credit-modal-action-btn credit-modal-cancel-btn" onClick={() => setShowShareModal(false)} disabled={sharing}>Cancel</button>
-                  <button type="button" className="credit-modal-action-btn credit-modal-confirm-btn" onClick={handleConfirmShare} disabled={sharing} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px' }}>
-                    <i className="fa-brands fa-whatsapp"></i> {sharing ? "Sending..." : "Confirm & Send"}
+                  <button
+                    type="button"
+                    className="credit-modal-action-btn credit-modal-cancel-btn"
+                    onClick={() => setShowShareModal(false)}
+                    disabled={sharing}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="credit-modal-action-btn credit-modal-confirm-btn"
+                    onClick={handleConfirmShare}
+                    disabled={sharing}
+                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px' }}
+                  >
+                    <i className="fa-brands fa-whatsapp"></i> {sharing ? 'Sending...' : 'Confirm & Send'}
                   </button>
                 </div>
               </div>

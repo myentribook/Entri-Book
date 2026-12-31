@@ -60,7 +60,9 @@ export default function Header() {
                                 <Dropdown.Item as={Link} className='text-dark' to="/myprofile" style={{ fontWeight: 'bold' }}>
                                     Profile
                                 </Dropdown.Item>
-
+                                 <Dropdown.Item as={Link} className='text-dark' to="/openingCreditBalance" style={{ fontWeight: 'bold' }}>
+                                    credit opening balance
+                                </Dropdown.Item>
                                 <Dropdown.Item
                                     onClick={logoutHandler}
                                     className='text-danger'

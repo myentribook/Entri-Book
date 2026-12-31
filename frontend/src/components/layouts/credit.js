@@ -1296,7 +1296,7 @@ export default function Credit() {
                                             <span>Total Amount</span>
 
                                             <strong>
-                                                INR {formatTemplateNumber(selectedShareBill.grandTotal ?? 0)}
+                                                {formatTemplateNumber(selectedShareBill.grandTotal ?? 0)}
                                             </strong>
                                         </div>
 
@@ -1309,7 +1309,7 @@ export default function Credit() {
                                             <span>Amount Paid</span>
 
                                             <strong>
-                                                INR {formatTemplateNumber(selectedShareBill.paidAmount ?? 0)}
+                                                {formatTemplateNumber(selectedShareBill.paidAmount ?? 0)}
                                             </strong>
                                         </div>
 
@@ -1322,7 +1322,7 @@ export default function Credit() {
                                             <span>Balance Due</span>
 
                                             <strong>
-                                                INR {formatTemplateNumber(
+                                                {formatTemplateNumber(
                                                     selectedShareBill.balanceAmount ??
                                                     Math.max(
                                                         Number(selectedShareBill.grandTotal ?? 0) -
