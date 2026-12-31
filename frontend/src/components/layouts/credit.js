@@ -358,7 +358,6 @@ export default function Credit() {
                                                 <td class="tpl-tx">Payment Received</td>
                                                 <td class="tpl-details">Payment for ${entry.invoiceNo}</td>
                                                 <td class="tpl-num">₹${entry.amount}</td>
-                                                <td class="tpl-num">₹${runningPaid}</td>
                                             </tr>
                                         `;
                                     })
@@ -406,7 +405,6 @@ export default function Credit() {
                                             <th>Transactions</th>
                                             <th>Details</th>
                                             <th class="tpl-num">Amount</th>
-                                            <th class="tpl-num">Balance</th>
                                         </tr>
                                     </thead>
                                     <tbody>
